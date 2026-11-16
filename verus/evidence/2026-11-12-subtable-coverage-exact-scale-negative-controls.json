@@ -1,0 +1,11 @@
+{
+  "control": "wrong-normalized-root-scale",
+  "exit": 101,
+  "verified": 594,
+  "errors": 6,
+  "expected_diagnostic": "postcondition not satisfied",
+  "mutated_file_sha256": "9D74B7C21F525A94EF8524A340B5009F58E64F195FF7D4A2B983D024EA0A405A",
+  "mutated_files_sha256": {
+    "specs\\subtable_coverage.rs": "9D74B7C21F525A94EF8524A340B5009F58E64F195FF7D4A2B983D024EA0A405A"
+  }
+}

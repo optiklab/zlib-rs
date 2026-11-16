@@ -39,8 +39,8 @@ Completed kernel subtasks and verification counts do not measure library coverag
 |---|---|---|
 | 1. Scope/toolchain | Pinned authorities, target theorem and reproducible same-source verifier | Baseline established; interpretation review remains in stage8 |
 | 2. Scalar Adler | Actual scalar caller, overflow/access safety and concatenation | Qualified within its documented scalar boundary |
-| 3. CRC | Actual generators/combine/byte/word/braid producers refine CRC semantics | Partial; generator, concatenation and optimized joins open |
-| 4. DEFLATE decoder | Actual input, trees, block/literal/match/history transitions and exact partial/error state | **Current: local native header mode/metadata join; dispatch persistence, reset/copy and pointer ownership open; complete decoder open** |
+| 3. CRC | Actual generators/combine/byte/word/braid producers refine CRC semantics | Partial; actual table/byte, cached-power generator and Rust combine/concatenation joins qualified; word/braid, dispatch, ISA and C-ABI joins open |
+| 4. DEFLATE decoder | Actual input, trees, block/literal/match/history transitions and exact partial/error state | **Current: wire-to-table, symbol consumption/source-prefix, native interpretation, length/distance extras, distance read/state composition, match-segment planning, literal output, scalar/nonoverlap matches and borrowed-slice output qualified; cross-call dispatch/reset/copy, Window/Writer state/ownership and remaining copy backends open; complete decoder open** |
 | 5. zlib/gzip wrappers | Headers, dictionaries, checksums/trailers and member/error policy | Open |
 | 6. Encoder | Token validity, serialization and RFC roundtrip for actual input | Open |
 | 7. Public/platform boundary | Streaming, allocation, Rust/C API, unsafe and every supported backend/dispatch join | Open |
@@ -59,16 +59,116 @@ The real decoder-state and physical reader joins remain outstanding.
 |---|---|---|
 | Qualify the constructor/header kernel source | Complete full inventory and exact-source/paired-proof audit; preserve genuine records | **Done atbf63835/628**:153 equivalents/475 intended rejections;96 live/acceptance/frozen/baseline identities,60288 case hashes and1260 unchanged independent proof hashes in45 pairs reconcile. Genuine full controls/source records retained hash-identically; genuinebf63 acceptance retained and identity rechecked. Failed3b06/d405 runs remain preserved/unqualified. This closes kernel qualification, not actual State/pointer establishment |
 | Close reader-state preservation | Derive clean counted buffers across bounded fills, consumption and the actual header register path; then join `BitReader` pointer provenance, empty/nonempty slices, cursor bounds and input replacement to kernel contracts | Header exports qualify820/594; fill820/12; native fast-entry fix/budget821/9; count/alphabet/header exports qualify fa74821/16; priming/bound induction qualify a40b831/6; actual reset producer qualifies f0fa833/3 at5610 with96 identities/288 case hashes and genuine records retained; State/pointer joins open |
-| Repair the actual sync null-input boundary | Buffered complete/partial markers with `next_in = null`, `avail_in = 0` must return the same result/accounting as nonnull empty input, without constructing an invalid empty slice | **Fixed:** zero-input slice construction uses `&[]`; four public marker/input combinations and original external probes return `Z_OK`/`Z_DATA_ERROR` with unchanged pointer/availability/totals. Native149, FFI21/1 ignored, release3, qualified lint and formatting pass. Six confirmed defects, all fixed; native pointer/State proof remains open |
+| Validate native synchronization boundaries | Preserve the public input and accounting contracts across supported streaming states | Native149, FFI21/1 ignored, release3, qualified lint and formatting pass. Detailed boundary investigations and reproduction artifacts are retained locally and excluded from this checkpoint; native pointer/State proof remains open |
 | Prove the actual header phase invariant | `LenLens`: valid counts and wire prefix through `have`; `CodeLens`: valid counts, decoded prefix, root-cell bounds, `Codes::Codes` selector and a stable nineteen-length alphabet witness despite scratch-array overwrites | **Kernel transition qualified:** production State/BitReader use shared `header_phase::read_header_phase`; focused two-module4/0 and fresh3a68839/0 with112 production bindings pass. All12 affected controlse5ed pass:4 equivalents/8 intended rejections;98 identities/1176 case hashes reconcile and3 genuine records are retained hash-identically. Targeted split/retry/frame tests and public dynamic-header/sync suites pass. Thin native Mode/selector persistence, reset/copy and pointer ownership remain open |
 | Join local native header mode and table selection | Reconstruct the phase from real metadata, apply every returned header step to actual count/selector/root/used fields and native Mode, and retain phase/storage/reader guarantees with exact suspend/error/completion routing | **Qualified:** actual State/BitReader call safe `header_state::read_header_state`; function focus1/0 and two-module11/0 pass. Fresh46ab passes847/0 with116 bindings. All10 selected controls5124 pass:3 equivalents/7 intended rejections;99 identities/990 case hashes reconcile and3 genuine records are retained hash-identically. Native21 targeted header tests, public4+3 tests and lint/formats pass; no full650 replay. Persisted dispatch exits, reset/copy and physical pointer ownership remain separate open joins |
+| Persist header suspension and reset metadata | At each NeedInput return establish the phase invariant over actual saved `self.mode`; preserve saved mode on other outcomes; establish Head/Fixed/zero metadata at reset without assuming cleared scratch | **Qualified:** shared `read_header_state` performs the actual saved-mode store and native `reset_keep` calls checked `reset_header_state`. Function focus1/0, fresh module focus9/0 and unrestricted70ee848/0 with117 bindings pass. All8 selected controls5dd4 pass:2 equivalents/6 intended rejections;99 identities/792 case hashes reconcile and3 genuine records are retained hash-identically. Native22 targeted header tests, public4+3 and lint/formats pass; no full657 replay. General normal/error dispatch exits, full reset/copy and physical ownership remain open |
 | Join count-aware CodeLens resumption | Carry separate actual `nlen`/`ndist` through the reader; derive combined<=316, completion/EOB/constructor premises, partial storage frames and independent header semantics | **Kernel join qualified:** production State/BitReader call `dynamic_resume::resume_dynamic_header`; freshfcb1836/0 and all6 controls ataeb1 pass:2 equivalents/4 intended rejections.97 identities/582 case hashes reconcile; all3 genuine records retained hash-identically. Native150/FFI21 plus1 ignored/lint/formats pass. Full State establishment of the input phase premises remains open |
-| Discharge real constructor-entry premises | From actual completion derive `have == nlen + ndist <= 316`, nonzero EOB, all combined lengths <=15, both native slice extents and fixed-array/workspace premises; preserve exact failure/storage frames | Actual completed-header adapters derive slice/value premises from count/decoded-prefix/EOB contracts without accepted-tree assumptions; qualify fd93835/6 at8326 with96 identities/576 case hashes and genuine records retained. State establishment of those contracts remains open |
-| Extend the actual decoder transition proof | Join literal/length and distance decoding, invalid/reserved operations, overlapping match/history copies, block transitions, partial output/input and progress | Open; precedes wrapper/API composition |
+| Discharge real constructor-entry premises | From actual completion derive `have == nlen + ndist <= 316`, nonzero EOB, all combined lengths <=15, both native slice extents and fixed-array/workspace premises; preserve exact failure/storage frames | **Qualified local composition:** actual shared `header_tables::read_header_and_tables` derives the completed-adapter preconditions and installs both results through `install_header_tables`, without accepted-tree assumptions. Module focus6/0 and fresh4ea4854/0 with121 production bindings pass. All8 selected controls at `dcdbea` pass:2 equivalent854/0 and6 intended853/1;101 identities/808 case hashes reconcile and3 genuine records are retained hash-identically. Native23 targeted header tests, public4+3 and lint/formats pass. Exact literal-first failures, partial metadata, intermediate workspace and Len_/Len/Dist/used-sum success are specified; no full665 replay. Physical State/reader entry establishment remains open |
+| Export the complete wire-to-installed-tree relation | Connect the native phase transitions and parsed length sequences to consumed RFC header bits across suspension, then carry that relation through both installed constructor results | **Per-call composition qualified:** the actual phase reader, native mode routing and installation export the independent wire relation, including parser-to-constructor workspace identity. Focus18/0 and fresha4da854/0 with121 bindings pass. All8 selected controlscadc pass:2 equivalent854/0 and6 intended853/1;102 identities/816 hashes reconcile and3 genuine records are retained. Native23/public4+3 and qualified lint/formats pass. Cross-call public streaming induction and physical entry ownership remain open; the pinned zlib count profile remains explicit |
+| Extend the actual decoder transition proof | Join literal/length and distance decoding, invalid/reserved operations, overlapping match/history copies, block transitions, partial output/input and progress | **Root and child consumers qualified:** root1b6c860/8 and child0b5a866/10 have exact-source audits and genuine retained records. The actual three child loops preserve first-ready loading, root prefix, cache/stream state, branch predicates and drop/back/error routing. Child controls c241 pass3 equivalents/7 intended rejections;108 identities/1080 hashes reconcile. Native160/public4+3 and qualified lint/formats pass. Earlier7e3e resource-only rejection remains unqualified. Combined symbol consumption, interpretation, output/history and progress remain open |
+| Compose root and child symbol reads | Establish combined readiness from actual fixed/dynamic producers, exact two-stage suspension and bit contribution, canonical selected leaf and total refill bound in the real slow decoder callers | **Qualified:** actual three call sites use shared `payload_symbol::read_symbol`; canonical56/0 then10/0 and fresh9acb876/0 with124 bindings pass. Nine0aa5 controls pass3 equivalents/6 intended rejections;111 identities/999 hashes/62 unchanged proof hashes in two pairs reconcile, with3 genuine records retained. Native161/public4+3 and qualified lint/formats pass. No full698 replay |
+| Consume the decoded symbol and connect it to source bits | Execute the real register drop, prove exact raw/cache/stream state, connect canonical leaves to the source prefix and full symbol length, then interpret native payload modes/errors | **Qualified:** all three real slow sites use checked read-and-consume; canonical2/0 and freshb70c878/0 with125 bindings pass. Eight51cd controls pass3 equivalent878/0 and5 semantic877/1;114 identities/912 hashes/64 unchanged proof hashes in two pairs reconcile, with3 genuine records retained. Native162/public4+3 and qualified lint/formats pass. No full706 replay; invalid-hole rejection remains separate |
+| Interpret native payload symbols | Relate literal/length/EOB/reserved and distance branches to canonical source symbols, preserving metadata, suspension and error priority | **Qualified jointly with length extras:** fresh233f903/0 with130 bindings and all17 selected5d88 controls pass6 equivalent903/0 and11 semantic902/1;121 identities/2057 hashes/136 unchanged proof hashes in four pairs reconcile and3 genuine records are retained. Earlier0998 and source-drifted7fe7/ae71 remain unqualified. Complete distance read/state composition remains separate |
+| Complete length extra bits | Read the physical field without partial drops, establish entry bounds from the literal producer, preserve suspended metadata and derive RFC length/next-distance bounds | **Qualified:** both LenExt sites use the checked helper. Isolated12/0 and combined canonical25/0 pass; exact raw/cache/stream frames, length3..258 and next-distance `back`<=20 are proved. Native166/public4+3+2 and qualified lint/formats pass. Joint233f903/0 and17-control5d88 qualification has a complete121-input live audit and genuine records. No full723 replay |
+| Establish public match-position accounting | Preserve the public current-code bit count on both normal and resumed distance paths | Two public regressions pass. Detailed findings and the main-based PR recipe remain in local, uncommitted reports; full formal mark/State accounting remains open |
+| Compose the actual distance read and state transition | Join the real read/drop, complete bit-counter update and metadata classification, with exact suspension and canonical source-width accounting | **Qualified:** both native sites use the shared helper; canonical2/0 and paired B07 reintroduction1/1 pass. Freshabb5905/0 with131 bindings and eighta5b3 controls pass3 equivalents/5 semantic rejections;124 identities/992 hashes/70 unchanged proof hashes in two pairs reconcile, with3 genuine records retained. Native167/public4+3+2 and qualified lint/formats pass. No full731 replay; general State/mark induction remains open |
+| Complete distance extra bits and match entry | Derive field-reader entry bounds, decode the physical extra field, establish RFC distance bounds and preserve the configured maximum-distance policy/error timing | **Qualified:** both DistExt branches call the checked helper; canonical9/0 and fresh617e914/0 with132 bindings pass. Nine997c controls pass3 equivalents/6 semantic rejections;127 identities/1143 hashes/72 unchanged proof hashes in two pairs reconcile, with3 genuine records retained. Native168/public4+3+2 and qualified lint/formats pass. No full740 replay; strict checking remains disabled, without a zlib-wrapper window-compliance or history-copy claim |
+| Plan actual match-copy segments | Select window/current-output regions with exact exhaustion/error priority, valid physical ranges, bounded progress and chronological source identity | **Qualified:** both Match branches use the checked planner. Canonical7/0 and freshaa1a921/0 with133 bindings pass; nine8adc controls pass3 equivalents/6 semantic rejections. All131 identities/1179 hashes/74 unchanged proof hashes in two pairs reconcile, with3 genuine records retained. Native169/public4+3+2+1 and qualified lint/formats pass. Independent112-byte fixture covers wraparound, window-to-output transition and partial resumption. No full749 replay; Window/Writer ownership, byte-copy/backends and global state induction remain open |
+| Append the actual literal byte | Bind the physical MaybeUninit write and filled counter to initialized output-prefix extension, exact unchanged storage and the canonical decoded literal | **Qualified:** actual Writer::push uses the shared helper; canonical4/0 and fresh60a8925/0 with134 bindings pass. Nineb523 controls pass3 equivalents/6 semantic rejections;135 identities/1215 hashes/114 unchanged proof hashes in three pairs reconcile, with3 genuine records retained. Native170/public4+3+2+1 plus qualified lint/formats pass. No full758 replay. Uses pinned vstd MaybeUninit contracts without project admissions. Raw ownership, capacity establishment and complete cross-call state/output composition remain open |
+| Execute scalar forward matches | Prove actual overlapping cell copies, initialized output extension, exact prefix/tail and independent RFC backreference recurrence | **Qualified:** both Writer forward loops call the checked helper; canonical6/0 and fresh1078931/0 with135 bindings pass. Ten9381 controls pass3 equivalent931/0,5 semantic930/1 and paired927/4 plus928/3. All138 identities/1380 hashes/117 unchanged proof hashes across three pairs reconcile, with3 genuine records retained. Native171/public4+3+2+1 and qualified lint/formats pass. An unchanged-state continue is rejected specifically by the decreases obligation. No full768 replay. Single-byte fill, chunk/vector paths and physical caller establishment remain separate |
+| Execute the nonoverlap match fallback | Connect the actual copy_within operation and selected source/destination to RFC backreferences, initialized output and exact storage frames | **Qualified:** actual Writer fallback uses the shared helper; canonical3/0 and fresh3648934/0 with136 bindings pass. Nine8b0f controls pass3 equivalent934/0,4 semantic933/1 and paired929/5 plus931/3. All140 identities/1260 hashes/120 unchanged proof hashes across three pairs reconcile;3 genuine records retained. Native172/public4+3+2+1 and qualified lint/formats pass. Includes planner-entry bounds and pinned upstream copy_within semantics; no full775 replay |
+| Execute borrowed-slice output copies | Bind the actual ordinary/window-fallback copy_from_slice body to exact source bytes, storage frames, initialization and circular-history correspondence | **Qualified:** both Writer sites call the shared helper; canonical4/0 and fresh95af938/0 with137 bindings pass. Nine1e57 controls pass3 equivalent938/0,4 semantic937/1 and2 paired936/2. All143 identities/1287 hashes/123 unchanged proof hashes across three pairs reconcile;3 genuine records retained. Native173/public4+3+2+1 and qualified lint/formats pass. Initial6439/e422 remains unqualified; checked concatenation associativity repairs the equivalent-control failure without changing the model or executable. No full784 replay; raw conversion, physical ownership and caller metadata establishment remain open |
+| Preserve actual window append metadata | Derive split bounds, exact retained-byte count and circular cursor, including empty input, exact end, wrap and full replacement | **Qualified append kernels:** actual Window::extend calls three shared helpers; canonical7/0 and fresh693e945/0 with140 bindings pass. Elevena44a controls pass3 equivalent945/0,6 semantic944/1 and2 paired942/3. All147 identities/1617 hashes/126 unchanged proof hashes across three pairs reconcile;3 genuine records retained. Five targeted window tests, public match1 and qualified lint/formats pass. No full795 replay. Incoming constructor/reset/setter invariants, byte history and physical ownership remain separate |
+| Join actual unchecksummed window byte history | Bind the three native region copies and metadata results to exact chronological suffix history, preserving padding | **Qualified local composition:** canonical5/0 and fresh371f950/0 with141 bindings pass. Ten7f51 controls pass3 equivalent950/0,5 semantic949/1 and paired946/4 plus947/3. All150 identities/1500 hashes/129 unchanged proof hashes across three pairs reconcile;3 genuine records retained. Six named window tests/public match1 and qualified lint/formats pass. No full805 replay. Constructor/raw wrapper induction and checksum-copy backends remain open |
+| Compose borrowed-copy output accounting | Execute the physical copy and filled increment together, preserving the exact reported initialized prefix and storage frames | **Qualified:** both actual Writer callers use the shared append helper; canonical and equivalent-source focus each pass1/0. Freshe016951/0 with142 bindings and ninec151 controls pass3 equivalent951/0,4 semantic950/1 and paired948/3 plus949/2. All151 identities/1359 hashes/129 unchanged proof hashes across three pairs reconcile;3 genuine records retained. Targeted ordinary/fallback/empty/chunk accounting and public match regressions plus qualified lint/formats pass. Initialfdb4/9729 remains unqualified; checked extensionality repairs its equivalent-control failure. No full811 replay; raw entry and other copy backends remain open |
+| Execute composed unchecksummed window append | Join actual byte copies, split/full/partial metadata and chronological history in one executing safe-slice body | **Qualified:** actual Window::extend calls the helper; canonical and equivalent-paired focus each pass1/0. Fresh7f3c952/0 with143 bindings and nine5e74 controls pass3 equivalent952/0,4 semantic951/1 and paired948/4 plus949/3. All152 identities/1368 hashes/129 unchanged proof hashes across three pairs reconcile;3 genuine records retained. Seven named native window tests/public match1 and qualified lint/formats pass. Initial5080/ba93 remains unqualified; local history subproofs repair equivalent-case resource exhaustion without increasing budgets. No full817 replay; raw entry and checksum backends remain open |
+| Compose scalar match accounting and slice extent | Bind both real forward-copy sites to exact reported RFC output, preserve filled-before-copy order, and derive slice bounds from selected counts | **Qualified:** canonical3/0 and all11 focused controls pass. Fresh4023955/0 with145 bindings and eleven65b3 controls pass3 equivalent955/0,6 semantic954/1 and paired950/5 plus952/3. All154 identities/1694 hashes/132 unchanged proof hashes across three pairs reconcile;3 genuine records retained. Seven named Writer tests/public match1 and qualified lint/formats pass. Both actual extent expressions use the checked helper; the planner bridge retains explicit incoming capacity/slack premises. No full825 replay; physical entry, fill/chunk and nonoverlap counter composition remain open |
+| Join partial-match state and RFC prefix induction | Execute remaining-length/mode updates in both Match branches and connect arbitrary window/output segments to the original RFC match prefix | **Qualified:** isolated/canonical6/0 and fresh56d6961/0 with146 bindings pass. Twelve5b47 controls pass4 equivalent961/0,4 semantic960/1 and paired954/7, two958/3 and959/2. All156 identities/1872 hashes/270 unchanged proof hashes across six pairs reconcile;3 genuine records retained. Public match1/mark2 and qualified lint/formats pass. Split and window-segment induction independently reject paired constant-source corruption0/1 each. No full831 replay; physical State/Writer entry, complete cross-call induction and remaining backends stay open |
+| Execute distance-one fill and accounting | Replace unsupported slice fill in production with a terminating checked loop; compose exact RFC output, initialized prefix, storage frames and reported count at both real Writer sites | **Qualified:** canonical3/0 and all12 focused controls pass. Fresh2676964/0 with148 bindings and twelvee654 controls pass3 equivalent964/0,7 semantic963/1 and paired957/7 plus961/3. All157 identities/1884 hashes/135 unchanged proof hashes across three pairs reconcile;3 genuine records retained. Seven Writer tests/public match1+mark2 and qualified lint/formats pass. Native differential6993 cases and identical normalized48-line optimized x86_64 MSVC assembly support the deliberate production replacement; other-platform performance remains unvalidated. No full840 replay; raw entry and other backends remain open |
+| Establish Window initialization/reset metadata | Bind real constructors and reset to valid empty metadata and derive empty chronological history independently of stored bytes | **Qualified:** canonical10/0 and10 focused controls pass. Fresh70a6967/0 with150 bindings and tene0e2 controls pass3 equivalent967/0,4 direct966/1, history-model963/4 and two paired962/5. All157 identities/1570 hashes/135 unchanged independent proof hashes across three pairs reconcile;3 genuine records retained. Eight Window tests/public match1+mark2 and qualified lint/formats pass, including wrapped reset/append without clearing storage. Initial71d8/9473 remains unqualified after a diagnostic-file mismatch; correcting the expected proof path changes neither mutation nor acceptance criteria. No full847 replay; unsafe setter, cloning, raw ownership and complete cross-call induction remain open |
 
-The phase invariant must cover both local `mode` and persisted `self.mode`,
-including early NeedCounts/NeedAlphabet/NeedInput returns, normal dispatch
-exit, reset-to-Head and state-copy restoration. The writer audit covers
+The pinned verifier rejects the original slice `fill` operation as unsupported.
+This is a tool-support boundary, not a library defect or semantic negative-control
+result. Both actual Writer distance-one paths now use the qualified checked loop,
+preserving counter-before-copy order. No local `assume_specification` or toolchain
+change was added. Host code-generation comparison is not a timing benchmark or
+a cross-platform performance claim.
+
+The ordinary slice-copy obligation now covers the exact body shared by
+`Writer::extend` and the non-chunk window fallback: copy the borrowed source
+into the current output region, preserve both surrounding regions and extend
+the initialized byte prefix. Compose that result with the established
+window-origin/history relation. The raw byte-to-MaybeUninit slice conversion,
+physical ownership and aliasing callback path remain separate obligations.
+The next producer joins are actual Window history metadata and Writer output
+accounting: establish the window invariant after each append/wrap/reset and
+derive each copy helper's capacity/initialized-prefix premises from real
+constructor and state transitions. Safe-slice helper proofs do not establish
+raw ownership, callback aliasing, or the remaining chunk/vector implementations.
+
+Window append metadata is now qualified through shared split/full/partial
+helpers as recorded above.
+The next byte-history join is the existing unchecksummed `copy_from_slice`
+operations, starting with full replacement: retain exactly the newest window
+capacity bytes, preserve padding and relate physical storage to chronological
+history. Checksum-copy backends and physical ownership remain separate.
+Integrated byte-copy/history proofs pass5/0, including full and partial/wrapped
+chronological-history composition. Both history theorems inspect the copy
+relation directly, without borrowing the separate frame theorem's postcondition.
+Paired source/model corruption is rejected0/1 by each history theorem.
+
+The qualified Writer accounting join composes the existing borrowed-slice copy
+with its actual filled-counter increment. Require exact reported-prefix
+length, capacity preservation, initialized-byte append and unchanged storage
+outside the output region. Chunk/callback counter paths and raw entry
+establishment remain separate; this is not just an isolated addition lemma.
+Both native borrowed-copy callers now execute the composition. The existing
+chunk branch retains its original increment inside that branch; its ordinary
+and empty-copy accounting is regression-tested without an exact chunk-tail
+frame claim. A shortened reported count is rejected despite correctly copied bytes.
+
+The qualified executing Window append composition combines the byte-copy
+and metadata helpers, exporting chronological history, retained count, cursor
+and padding in one actual call. Native dispatch uses that body when checksum
+updating is disabled; checksum operations and their ordering are preserved.
+Zero/full/partial/wrapped windows and next==size entry are covered. Omitting
+the wrapped copy fails at the history theorem's copy-relation premise.
+Actual constructor/reset metadata now uses qualified producers, with an
+independent empty-history theorem and a wrapped-reset/append native regression.
+The next state-establishment obligations are unsafe setter/cloning entries,
+physical ownership and cross-call induction; checksum-copy and other output
+backends remain separate. The callback decoder's partial `set_have` retains
+cursor zero and uses unpadded capacity, so it needs a separate state/history
+invariant rather than the ordinary append predicate.
+
+Scalar forward matches now compose their real filled increment with physical
+copying. The qualified match-resumption join connects remaining length/mode
+changes to the RFC prefix after each window/current-output segment. Its six
+checks include arbitrary split/overlap induction and mark accounting;
+paired constant-source corruption is independently rejected0/1 by both the
+split theorem and the window-segment theorem. Both actual Match branches use
+the checked remaining-length/mode transition. Complete raw State and public
+cross-call induction are still separate obligations.
+
+Output-frame scope also needs independent compatibility review:
+`Writer::copy_chunk_unchecked` intentionally permits up to N-1 additional
+writes within supplied capacity. An exact literal-write tail frame does not
+establish blanket untouched-tail behavior for chunk-copy backends. Resolve
+the target theorem's unused-region wording before a whole-API claim.
+A public-C-API witness now confirms the distinction: raw input
+`73 74 72 06 22 00` produces exactly `ABCABC` and reports6 output bytes, yet
+changes output-relative offsets6..34 within a patterned64-byte supplied region
+on the current host. Sampled guards outside that region remain unchanged.
+This is a counterexample to preservation of all unreported tail bytes, not a
+newly classified library defect. The target is not silently weakened; independent
+API compatibility review must settle the frame or require a runtime change.
+
+The phase invariant must cover both local `mode` and persisted `self.mode`.
+Early header NeedInput returns now perform checked persistence, and reset's
+Head/Fixed/zero metadata stores have a checked producer. Normal/error dispatch
+exits, whole-reset composition and state-copy restoration remain open.
+The writer audit covers
 `State::new`, `State::dispatch`, `reset_keep` and `copy` in
 `zlib-rs\src\inflate.rs`. The callback decoder in `inflate\infback.rs` writes
 the same scratch fields through a different path and remains a separate
@@ -955,6 +1055,34 @@ the production binary loop and its cached powers. The induction path is:
    dispatch proofs remain separate even after a correct shared generator.
 
 This is a source-grounded pending induction plan, not an established theorem.
+The algebraic prerequisites now pass focused verification: shift composition,
+right-linearity/shift transport, reflected identity, commutativity, universal
+monomial transport and polynomial reduction (CRC proof module61/0; explicit
+CRC production/proof scope71/0). The proof uses finite coefficient decomposition
+instead of assuming ring laws or irreducibility. All ten focused controls pass,
+with independent function-only0/1 rejections for paired OR-for-XOR corruption
+and a missing high-count shift. Fresh ed6a/b6b6 qualifies992/0 with150
+production bindings and all ten selected controls: three equivalents and seven
+intended semantic rejections. All157 source identities/1570 case hashes/90
+unchanged independent proof hashes across two pairs reconcile; three genuine
+records are retained. The25 added checks are algebraic proof obligations,
+not new production functions. No full855-control or full177-test native replay.
+The algebraic tranche alone does not establish the actual cache, its wrap/period
+or the binary generator/caller joins; the target stays the independent linear
+shift recurrence.
+The subsequent actual-cache/generator continuation now passes focused104/0:
+all cached squares/wrap, the derived32-index period, a64-iteration/index budget,
+the real all-`u64` generator and Rust combine kernel, and independent affine
+checksum concatenation (arbitrary first seed, second seed zero). Fourteen
+focused controls and independent cache/concatenation-seed rejections pass.
+Fresh4110/e0d5 qualifies1025/0 with153 production bindings and fourteen selected
+controls:3 equivalent1025/0,8 rejections1024/1, wrong second-seed1023/2,
+high-shift1022/3 and paired OR-for-XOR1016/9. All158 identities/2212 case hashes/
+92 unchanged independent proof hashes across two pairs reconcile;3 genuine
+records are retained. The actual generator covers every `u64` length, with
+private index overflow excluded by the checked64-iteration entry bound.
+No full866-control or full177-test native replay. C-ABI conversion and optimized
+CRC backend/dispatch joins remain separate.
 The relevant direct callers are `crc32\combine.rs`, `crc32\acle.rs` and
 `crc32\loongarch.rs`; the actual cached powers live in `combine.rs`.
 

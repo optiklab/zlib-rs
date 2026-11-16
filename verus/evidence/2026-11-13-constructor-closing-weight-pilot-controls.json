@@ -1,0 +1,11 @@
+{
+  "control": "equivalent-closing-cell-weight",
+  "exit": 0,
+  "verified": 744,
+  "errors": 0,
+  "expected_diagnostic": null,
+  "mutated_file_sha256": "2E12E0027C8A511221A03CAC86C4107B7EBC93124E40C693D01AA481F2740AA7",
+  "mutated_files_sha256": {
+    "specs\\closing_cost.rs": "2E12E0027C8A511221A03CAC86C4107B7EBC93124E40C693D01AA481F2740AA7"
+  }
+}

@@ -3,7 +3,9 @@
 use super::{DynamicHeaderOutcome, HeaderOutcome, HeaderReadOutcome};
 use crate::Code;
 #[cfg(verus_keep_ghost)]
-use crate::{bit_specs, dynamic_header_specs, huffman_specs};
+use crate::{
+    bit_specs, dynamic_header_specs, header_loop_specs, header_transition_specs, huffman_specs,
+};
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
@@ -118,6 +120,13 @@ pub(crate) open spec fn step_follows(phase: HeaderPhase, step: HeaderStep) -> bo
     ensures result.0 <= input.len(), *final(count) <= 64,
         step_valid(result.1, final(lens)@, *final(have) as nat, final(table)@),
         step_follows(phase, result.1),
+        header_transition_specs::phase_result(phase,
+            header_loop_specs::state(old(lens)@, *old(have) as nat, *old(word), *old(count), 0, 0),
+            header_loop_specs::state(final(lens)@, *final(have) as nat, *final(word), *final(count),
+                result.0 as nat,
+                (*old(count) as int + 8 * result.0 as int - *final(count) as int) as nat),
+            bit_specs::input_bits(input@), old(table)@, final(table)@,
+            old(work)@, final(work)@, result.1),
         *final(count) as int <= *old(count) as int + 8 * result.0 as int,
         final(lens)@.len() == old(lens)@.len(),
         final(table)@.len() == old(table)@.len(),

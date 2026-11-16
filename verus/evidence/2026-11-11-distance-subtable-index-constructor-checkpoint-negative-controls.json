@@ -1,0 +1,11 @@
+{
+  "control": "omitted-header-table-construction",
+  "exit": 101,
+  "verified": 448,
+  "errors": 1,
+  "expected_diagnostic": "assertion failed",
+  "mutated_file_sha256": "F78DA645377AA988B887E608EDA3F661C1E841E479684CA665EA5BAF47B17C78",
+  "mutated_files_sha256": {
+    "zlib-rs\\src\\inflate\\inftrees.rs": "F78DA645377AA988B887E608EDA3F661C1E841E479684CA665EA5BAF47B17C78"
+  }
+}

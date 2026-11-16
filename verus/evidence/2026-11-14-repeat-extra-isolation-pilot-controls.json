@@ -1,0 +1,26 @@
+[
+  {
+    "control": "equivalent-paired-repeat-extra-width",
+    "exit": 0,
+    "verified": 814,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "03BA8B0E17067260FB6453667A98CF1B4C0E987BBB11C8042F6D68D986094E81",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "03BA8B0E17067260FB6453667A98CF1B4C0E987BBB11C8042F6D68D986094E81",
+      "specs\\dynamic_header.rs": "9F084C3D248143FF431D89CD194E6A0ACD7C7458B44F6D40C0DB107A95F95389"
+    }
+  },
+  {
+    "control": "paired-wrong-repeat-extra-width",
+    "exit": 101,
+    "verified": 807,
+    "errors": 7,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "88A0F233502BD55C0EFAB449AA94D7A6FC393616EA81761798775AB6427F6087",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "88A0F233502BD55C0EFAB449AA94D7A6FC393616EA81761798775AB6427F6087",
+      "specs\\dynamic_header.rs": "6C40475D243FA0F798D98B63232164C7A8AF8D1C91EEB653D778C7C0D47E29DF"
+    }
+  }
+]

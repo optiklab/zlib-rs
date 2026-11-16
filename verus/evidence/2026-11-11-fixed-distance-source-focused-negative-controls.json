@@ -1,0 +1,158 @@
+[
+  {
+    "control": "equivalent-fixed-cell-constructor",
+    "exit": 0,
+    "verified": 504,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0BFDE6E81A40E3F9DBA102D1C5EBCE93A1473A8B98CD8F6045C614ACA6934663",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "0BFDE6E81A40E3F9DBA102D1C5EBCE93A1473A8B98CD8F6045C614ACA6934663"
+    }
+  },
+  {
+    "control": "wrong-fixed-cell-constructor",
+    "exit": 101,
+    "verified": 503,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A3D4BC4BD61693C600E10DBA3084FD042279F6429CEA9B17A5ED6182169F760F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "A3D4BC4BD61693C600E10DBA3084FD042279F6429CEA9B17A5ED6182169F760F"
+    }
+  },
+  {
+    "control": "equivalent-fixed-distance-actual-base",
+    "exit": 0,
+    "verified": 504,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "72C9B7252BCCB8E0D10905CC6C6508AD5BE7E003E7233D2FD39E0C78BABEBA38",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "72C9B7252BCCB8E0D10905CC6C6508AD5BE7E003E7233D2FD39E0C78BABEBA38"
+    }
+  },
+  {
+    "control": "wrong-fixed-distance-actual-base",
+    "exit": 101,
+    "verified": 503,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "5067EC1038BAF6CC8A17FA457D23ED4F85509D58EA52266B2C67156240CD9752",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "5067EC1038BAF6CC8A17FA457D23ED4F85509D58EA52266B2C67156240CD9752"
+    }
+  },
+  {
+    "control": "wrong-fixed-distance-actual-order",
+    "exit": 101,
+    "verified": 503,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "DDD16EB65140208DE9CB353B442BF81B626CFE67C597E9B086C14DE3D0ABCCF9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "DDD16EB65140208DE9CB353B442BF81B626CFE67C597E9B086C14DE3D0ABCCF9"
+    }
+  },
+  {
+    "control": "wrong-fixed-distance-actual-reserved",
+    "exit": 101,
+    "verified": 503,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "8A4359DD25EBDEE4ACAF1B210468DDD9B93AD52AED969EAFA1640233A0E49AB8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "8A4359DD25EBDEE4ACAF1B210468DDD9B93AD52AED969EAFA1640233A0E49AB8"
+    }
+  },
+  {
+    "control": "wrong-fixed-distance-actual-largest-base",
+    "exit": 101,
+    "verified": 503,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "979BDC32AF40F24189C976C5C4CAB174DC1EB9D2CCCFE3089587E509165B46FD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "979BDC32AF40F24189C976C5C4CAB174DC1EB9D2CCCFE3089587E509165B46FD"
+    }
+  },
+  {
+    "control": "wrong-fixed-distance-getter-source",
+    "exit": 101,
+    "verified": 503,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "3E24EFC240112F838EAC00763503F3487056C35AA447EF97B9A56BC2D0C825C2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "3E24EFC240112F838EAC00763503F3487056C35AA447EF97B9A56BC2D0C825C2"
+    }
+  },
+  {
+    "control": "wrong-fixed-distance-reversal",
+    "exit": 101,
+    "verified": 501,
+    "errors": 3,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "D02BD7095550587CAFF61B312CF397E44FAE7EE56932F0301AA7C2235BC4D7EE",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "D02BD7095550587CAFF61B312CF397E44FAE7EE56932F0301AA7C2235BC4D7EE"
+    }
+  },
+  {
+    "control": "equivalent-fixed-distance-reversal",
+    "exit": 0,
+    "verified": 504,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "3234F768BEA836538BF3A16EABBA38D2F02B64B873BD0C1B5F18FC5C7FC2F4F7",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "3234F768BEA836538BF3A16EABBA38D2F02B64B873BD0C1B5F18FC5C7FC2F4F7"
+    }
+  },
+  {
+    "control": "wrong-fixed-distance-model-reserved",
+    "exit": 101,
+    "verified": 501,
+    "errors": 3,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "2E7D34D25CB146D15CA80B145FEF3BA0076C58F6D63D672A23FC5AC3413233B8",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "2E7D34D25CB146D15CA80B145FEF3BA0076C58F6D63D672A23FC5AC3413233B8"
+    }
+  },
+  {
+    "control": "paired-wrong-fixed-distance-reserved",
+    "exit": 101,
+    "verified": 502,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "0F9C04A3DC8CBF0D6CEB27ABE64A55D6F89AD9D3E549805233663D1FB61E6FD1",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "0F9C04A3DC8CBF0D6CEB27ABE64A55D6F89AD9D3E549805233663D1FB61E6FD1",
+      "specs\\fixed_trees.rs": "2E7D34D25CB146D15CA80B145FEF3BA0076C58F6D63D672A23FC5AC3413233B8"
+    }
+  },
+  {
+    "control": "equivalent-paired-fixed-distance-reserved",
+    "exit": 0,
+    "verified": 504,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "529619C406AD43A2CDE8A02ABFB10EA11B29D086B607D3B0FDDA2F822B096738",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "529619C406AD43A2CDE8A02ABFB10EA11B29D086B607D3B0FDDA2F822B096738",
+      "specs\\fixed_trees.rs": "8B46C17D02297A8F9D77E5025283B4258F4FF3713203BAB19990E0A6326DE316"
+    }
+  },
+  {
+    "control": "false-independent-fixed-distance-cell",
+    "exit": 101,
+    "verified": 503,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1DE9D401B3EB65F5B7C0BA857730D1F3B0E91BC55EBC27DF75F7F0AE8A7892EF",
+    "mutated_files_sha256": {
+      "proofs\\fixed_trees.rs": "1DE9D401B3EB65F5B7C0BA857730D1F3B0E91BC55EBC27DF75F7F0AE8A7892EF"
+    }
+  }
+]

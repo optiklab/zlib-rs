@@ -1,0 +1,202 @@
+[
+  {
+    "control": "equivalent-fixed-literal-flattening",
+    "exit": 0,
+    "verified": 550,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D801C903CBC346C6BA85E6B75D8F3E2D3A7544D09B7F425871F5587D64B8B857",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "D801C903CBC346C6BA85E6B75D8F3E2D3A7544D09B7F425871F5587D64B8B857"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-flattening",
+    "exit": 101,
+    "verified": 549,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied at end of loop body",
+    "mutated_file_sha256": "D82DDD009BF3EACE93B7D3F9502A0D0CBD434B10D932D6D86A24CD3F50A8CF1D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "D82DDD009BF3EACE93B7D3F9502A0D0CBD434B10D932D6D86A24CD3F50A8CF1D"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-block-order",
+    "exit": 101,
+    "verified": 549,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied before loop",
+    "mutated_file_sha256": "7D06BF518754537B8ED5E0132840FB5D265E28AFB8CFD3EA3AA9E10165B6526F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "7D06BF518754537B8ED5E0132840FB5D265E28AFB8CFD3EA3AA9E10165B6526F"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-block-base",
+    "exit": 101,
+    "verified": 548,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "53F5B880491116AFEAD9763081408942C981F3EE6F79365302627EED62B85752",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "53F5B880491116AFEAD9763081408942C981F3EE6F79365302627EED62B85752"
+    }
+  },
+  {
+    "control": "equivalent-fixed-literal-actual-eob",
+    "exit": 0,
+    "verified": 550,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "7A573D5A8B1C9E0B246DF016F11CE9A895831C102B79DEB598838F8B1BCF7516",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "7A573D5A8B1C9E0B246DF016F11CE9A895831C102B79DEB598838F8B1BCF7516"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-actual-eob",
+    "exit": 101,
+    "verified": 549,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "48D4DAB12154916EE5EE0A8DAE2FDBD2345D68CA9FE7ACC1CB1360D44659F32C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "48D4DAB12154916EE5EE0A8DAE2FDBD2345D68CA9FE7ACC1CB1360D44659F32C"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-actual-literal",
+    "exit": 101,
+    "verified": 549,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "B9F36AE6051D8EC61BD08E88352DE58EE8EE9F0ECD5CEF26C047D403153B5744",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "B9F36AE6051D8EC61BD08E88352DE58EE8EE9F0ECD5CEF26C047D403153B5744"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-seven-bit-replica",
+    "exit": 101,
+    "verified": 549,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "8B285FB738C24635A29D4736CF09499E9CC662D62EC92323E435DB4B9EBD8994",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "8B285FB738C24635A29D4736CF09499E9CC662D62EC92323E435DB4B9EBD8994"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-eight-bit-replica",
+    "exit": 101,
+    "verified": 549,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "671677BC7BCA69D2CC134667BEF277CCDABC0DBB1E6AA4B2DF2AEFD09F8EC2D7",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "671677BC7BCA69D2CC134667BEF277CCDABC0DBB1E6AA4B2DF2AEFD09F8EC2D7"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-getter-source",
+    "exit": 101,
+    "verified": 549,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "A63CB64A0E88E5FEBE894B4246DF1EA2EA0F20806E7A9BF1CFD5C5BA789AD8DE",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "A63CB64A0E88E5FEBE894B4246DF1EA2EA0F20806E7A9BF1CFD5C5BA789AD8DE"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-reversal",
+    "exit": 101,
+    "verified": 516,
+    "errors": 34,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "531799CC93903573124351D1D040F0E33533C82ED1FF69379E3855DD9FC52B9D",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "531799CC93903573124351D1D040F0E33533C82ED1FF69379E3855DD9FC52B9D"
+    }
+  },
+  {
+    "control": "equivalent-fixed-literal-reversal",
+    "exit": 0,
+    "verified": 550,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "7EF9EACAEB25986673479449653C44F02821A3E042DE8E062A88A1CFD310FAFF",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "7EF9EACAEB25986673479449653C44F02821A3E042DE8E062A88A1CFD310FAFF"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-middle-range",
+    "exit": 101,
+    "verified": 546,
+    "errors": 4,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "521CA349604D82C7880409A27E23882A5C5BEF18438F04C2CF58D1792EF303EE",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "521CA349604D82C7880409A27E23882A5C5BEF18438F04C2CF58D1792EF303EE"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-model-eob",
+    "exit": 101,
+    "verified": 544,
+    "errors": 6,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "FDDBB59061F30C1699CC2B87FA6CF7E1A5FA469486692D91B5C4BA09A32AC160",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "FDDBB59061F30C1699CC2B87FA6CF7E1A5FA469486692D91B5C4BA09A32AC160"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-model-reserved",
+    "exit": 101,
+    "verified": 544,
+    "errors": 6,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "41D0FABB6320C36471E310C4EAD15D1F41BC1673B4E56BB6D28516AED0D8DE56",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "41D0FABB6320C36471E310C4EAD15D1F41BC1673B4E56BB6D28516AED0D8DE56"
+    }
+  },
+  {
+    "control": "paired-wrong-fixed-literal-reserved",
+    "exit": 101,
+    "verified": 548,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "745766AFEB4807D06F5246778CBD6A7C1772D4BF28BA722FAB3480BE01E1DB82",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "745766AFEB4807D06F5246778CBD6A7C1772D4BF28BA722FAB3480BE01E1DB82",
+      "specs\\fixed_trees.rs": "41D0FABB6320C36471E310C4EAD15D1F41BC1673B4E56BB6D28516AED0D8DE56"
+    }
+  },
+  {
+    "control": "equivalent-paired-fixed-literal-reserved",
+    "exit": 0,
+    "verified": 550,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "125A81377B0E2CEC7F2E4D3E68434FEE95781996C2DD9852250AB401B30DAF59",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inffixed_tbl.rs": "125A81377B0E2CEC7F2E4D3E68434FEE95781996C2DD9852250AB401B30DAF59",
+      "specs\\fixed_trees.rs": "7006CFC41F36B26618981E6B6735C08CBAFB7F2D35E104DE9A3EFD290B17F4FA"
+    }
+  },
+  {
+    "control": "false-independent-fixed-literal-eob",
+    "exit": 101,
+    "verified": 549,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7B4F189617C221AD2591ABBF455C64989EEC7281352346C521135A451E3DB9C1",
+    "mutated_files_sha256": {
+      "proofs\\fixed_trees.rs": "7B4F189617C221AD2591ABBF455C64989EEC7281352346C521135A451E3DB9C1"
+    }
+  }
+]

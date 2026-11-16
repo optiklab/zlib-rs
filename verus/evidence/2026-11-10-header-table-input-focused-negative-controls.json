@@ -1,0 +1,50 @@
+[
+  {
+    "control": "equivalent-header-constructor-readiness",
+    "exit": 0,
+    "verified": 355,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "76EF6BE6FF04DC86560C5AD20F3A506C0A7E0E155144DBE2D03352A8706A34F6"
+  },
+  {
+    "control": "premature-header-table-construction",
+    "exit": 101,
+    "verified": 354,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "BACE4EAE53CE270E2087D20CB80C6ED2CE6362CE8150822E171F9DE064546D39"
+  },
+  {
+    "control": "omitted-header-table-construction",
+    "exit": 101,
+    "verified": 354,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "B6058F5938B5A9F16A775C6C79BEE7BBD795A25315AADCA96D3D769B56BAEE0B"
+  },
+  {
+    "control": "rejected-valid-header-table-outcome",
+    "exit": 101,
+    "verified": 354,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "91152BE385B407D78C9A601388745031B5257CA0740C124FCF7F1105ABE6E01B"
+  },
+  {
+    "control": "wrong-header-table-byte-accounting",
+    "exit": 101,
+    "verified": 354,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A380E54370D23589D7E96DC7E15677B62FDDFA39588678013218CE640C77FFDB"
+  },
+  {
+    "control": "false-independent-header-padding-policy",
+    "exit": 101,
+    "verified": 353,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "11D07818637CDC2C907855CCA51AA2CCF3DAB194225E024BDC0A82F8F54D58A7"
+  }
+]

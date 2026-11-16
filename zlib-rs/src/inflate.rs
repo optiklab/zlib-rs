@@ -9,10 +9,31 @@ use core::ops::ControlFlow;
 mod bitreader;
 mod header_lengths;
 mod header_state;
+mod header_tables;
 mod infback;
 mod inffixed_tbl;
 mod inftrees;
+mod literal_output;
+mod match_append;
+mod match_copy;
+mod match_fill;
+mod match_nonoverlap;
+mod match_progress;
+mod output_append;
+mod output_copy;
+mod payload_child;
+mod payload_decode;
+mod payload_distance;
+mod payload_distance_extra;
+mod payload_extra;
+mod payload_match;
+mod payload_root;
+mod payload_state;
+mod payload_symbol;
 mod window;
+mod window_append;
+mod window_copy;
+mod window_metadata;
 mod writer;
 
 use crate::allocate::Allocator;
@@ -33,7 +54,6 @@ pub use self::window::Window;
 use self::{
     bitreader::BitReader,
     header_state::{Codes, HeaderAction, Table},
-    inftrees::{inflate_completed_distance_table, inflate_completed_literal_table, InflateTable},
 };
 
 const INFLATE_STRICT: bool = false;
@@ -591,63 +611,33 @@ impl State<'_> {
                             return ControlFlow::Continue(());
                         }
 
-                        self.back = 0;
-
                         // get a literal, length, or end-of-block code
-                        let mut here;
-                        loop {
-                            here = inftrees::lookup_root_entry(
-                                len_table,
-                                self.len_table.bits,
-                                bit_reader.hold(),
-                            );
-
-                            if here.bits <= bit_reader.bits_in_buffer() {
-                                break;
-                            }
-
-                            if let Err(return_code) = bit_reader.pull_byte() {
+                        let next = match bit_reader.read_payload_literal(
+                            len_table,
+                            self.len_table.bits,
+                            &mut self.back,
+                            &mut self.length,
+                            &mut self.extra,
+                        ) {
+                            Ok(mode) => mode,
+                            Err(return_code) => {
                                 restore!();
                                 return ControlFlow::Break(return_code);
-                            };
-                        }
-
-                        if here.op != 0 && here.op & 0xf0 == 0 {
-                            let last = here;
-                            loop {
-                                let bits = bit_reader.bits((last.bits + last.op) as usize) as u16;
-                                here = len_table[(last.val + (bits >> last.bits)) as usize];
-                                if last.bits + here.bits <= bit_reader.bits_in_buffer() {
-                                    break;
-                                }
-
-                                if let Err(return_code) = bit_reader.pull_byte() {
-                                    restore!();
-                                    return ControlFlow::Break(return_code);
-                                };
                             }
+                        };
 
-                            bit_reader.drop_bits(last.bits);
-                            self.back += last.bits as usize;
-                        }
-
-                        bit_reader.drop_bits(here.bits);
-                        self.back += here.bits as usize;
-                        self.length = here.val as usize;
-
-                        if here.op == 0 {
+                        if matches!(next, Mode::Lit) {
                             break 'top Mode::Lit;
-                        } else if here.op & 32 != 0 {
+                        } else if matches!(next, Mode::Type) {
                             // end of block
 
                             traceln!("inflate:         end of block");
 
-                            self.back = usize::MAX;
                             mode = Mode::Type;
 
                             restore!();
                             return ControlFlow::Continue(());
-                        } else if here.op & 64 != 0 {
+                        } else if matches!(next, Mode::Bad) {
                             mode = Mode::Bad;
                             {
                                 restore!();
@@ -660,7 +650,6 @@ impl State<'_> {
                             }
                         } else {
                             // length code
-                            self.extra = (here.op & MAX_BITS) as usize;
                             break 'top Mode::LenExt;
                         }
                     }
@@ -678,25 +667,17 @@ impl State<'_> {
                     }
                     Mode::LenExt => {
                         // NOTE: this branch must be kept in sync with its counterpart in `dispatch`
-                        let extra = self.extra;
-
-                        // get extra bits, if any
-                        if extra != 0 {
-                            match bit_reader.need_bits(extra) {
-                                Err(return_code) => {
-                                    restore!();
-                                    return ControlFlow::Break(return_code);
-                                }
-                                Ok(v) => v,
-                            };
-                            self.length += bit_reader.bits(extra) as usize;
-                            bit_reader.drop_bits(extra as u8);
-                            self.back += extra;
+                        if let Err(return_code) = bit_reader.read_payload_length_extra(
+                            self.extra,
+                            &mut self.length,
+                            &mut self.back,
+                            &mut self.was,
+                        ) {
+                            restore!();
+                            return ControlFlow::Break(return_code);
                         }
 
                         traceln!("inflate: length {}", self.length);
-
-                        self.was = self.length;
 
                         break 'top Mode::Dist;
                     }
@@ -704,77 +685,45 @@ impl State<'_> {
                         // NOTE: this branch must be kept in sync with its counterpart in `dispatch`
 
                         // get distance code
-                        let mut here;
-                        loop {
-                            here = inftrees::lookup_root_entry(
-                                dist_table,
-                                self.dist_table.bits,
-                                bit_reader.hold(),
-                            );
-                            if here.bits <= bit_reader.bits_in_buffer() {
-                                break;
-                            }
-
-                            if let Err(return_code) = bit_reader.pull_byte() {
+                        let next = match bit_reader.read_payload_distance(
+                            dist_table,
+                            self.dist_table.bits,
+                            &mut self.back,
+                            &mut self.offset,
+                            &mut self.extra,
+                        ) {
+                            Ok(mode) => mode,
+                            Err(return_code) => {
                                 restore!();
                                 return ControlFlow::Break(return_code);
-                            };
-                        }
-
-                        if here.op & 0xf0 == 0 {
-                            let last = here;
-
-                            loop {
-                                let index =
-                                    inftrees::lookup_subtable_index(bit_reader.hold(), last);
-                                here = dist_table[index];
-
-                                if last.bits + here.bits <= bit_reader.bits_in_buffer() {
-                                    break;
-                                }
-
-                                if let Err(return_code) = bit_reader.pull_byte() {
-                                    restore!();
-                                    return ControlFlow::Break(return_code);
-                                };
                             }
+                        };
 
-                            bit_reader.drop_bits(last.bits);
-                            self.back += last.bits as usize;
-                        }
-
-                        bit_reader.drop_bits(here.bits);
-
-                        if here.op & 64 != 0 {
+                        if matches!(next, Mode::Bad) {
                             restore!();
                             self.mode = Mode::Bad;
                             return ControlFlow::Break(self.bad("invalid distance code\0"));
                         }
 
-                        self.offset = here.val as usize;
-
-                        self.extra = (here.op & MAX_BITS) as usize;
-
                         break 'top Mode::DistExt;
                     }
                     Mode::DistExt => {
                         // NOTE: this branch must be kept in sync with its counterpart in `dispatch`
-                        let extra = self.extra;
+                        let next = match bit_reader.read_payload_distance_extra(
+                            self.extra,
+                            &mut self.offset,
+                            &mut self.back,
+                            self.dmax,
+                            INFLATE_STRICT,
+                        ) {
+                            Ok(mode) => mode,
+                            Err(return_code) => {
+                                restore!();
+                                return ControlFlow::Break(return_code);
+                            }
+                        };
 
-                        if extra > 0 {
-                            match bit_reader.need_bits(extra) {
-                                Err(return_code) => {
-                                    restore!();
-                                    return ControlFlow::Break(return_code);
-                                }
-                                Ok(v) => v,
-                            };
-                            self.offset += bit_reader.bits(extra) as usize;
-                            bit_reader.drop_bits(extra as u8);
-                            self.back += extra;
-                        }
-
-                        if INFLATE_STRICT && self.offset > self.dmax {
+                        if matches!(next, Mode::Bad) {
                             restore!();
                             self.mode = Mode::Bad;
                             return ControlFlow::Break(
@@ -788,24 +737,25 @@ impl State<'_> {
                     }
                     Mode::Match => {
                         // NOTE: this branch must be kept in sync with its counterpart in `dispatch`
-                        if writer.is_full() {
-                            restore!();
-                            traceln!(
-                                "BufError: writer is full ({} bytes)",
-                                self.writer.capacity()
-                            );
-                            return ControlFlow::Break(ReturnCode::Ok);
-                        }
-
-                        let left = writer.remaining();
-                        let copy = writer.len();
-
-                        let copy = if self.offset > copy {
-                            // copy from window to output
-
-                            let mut copy = self.offset - copy;
-
-                            if copy > self.window.have() {
+                        let plan = payload_match::plan_copy(
+                            self.offset,
+                            self.length,
+                            writer.len(),
+                            writer.remaining(),
+                            self.window.have(),
+                            self.window.next(),
+                            self.window.size(),
+                        );
+                        let copy = match plan {
+                            payload_match::CopyPlan::NeedOutput => {
+                                restore!();
+                                traceln!(
+                                    "BufError: writer is full ({} bytes)",
+                                    self.writer.capacity()
+                                );
+                                return ControlFlow::Break(ReturnCode::Ok);
+                            }
+                            payload_match::CopyPlan::InvalidDistance => {
                                 if self.flags.contains(Flags::SANE) {
                                     restore!();
                                     self.mode = Mode::Bad;
@@ -817,39 +767,17 @@ impl State<'_> {
                                 // TODO INFLATE_ALLOW_INVALID_DISTANCE_TOOFAR_ARRR
                                 panic!("INFLATE_ALLOW_INVALID_DISTANCE_TOOFAR_ARRR")
                             }
-
-                            let wnext = self.window.next();
-                            let wsize = self.window.size();
-
-                            let from = if copy > wnext {
-                                copy -= wnext;
-                                wsize - copy
-                            } else {
-                                wnext - copy
-                            };
-
-                            copy = Ord::min(copy, self.length);
-                            copy = Ord::min(copy, left);
-
-                            writer.extend_from_window(&self.window, from..from + copy);
-
-                            copy
-                        } else {
-                            let copy = Ord::min(self.length, left);
-                            writer.copy_match(self.offset, copy);
-
-                            copy
+                            payload_match::CopyPlan::Window { start, count } => {
+                                writer.extend_from_window(&self.window, start..start + count);
+                                count
+                            }
+                            payload_match::CopyPlan::Output { count } => {
+                                writer.copy_match(self.offset, count);
+                                count
+                            }
                         };
 
-                        self.length -= copy;
-
-                        if self.length == 0 {
-                            break 'top Mode::Len;
-                        } else {
-                            // otherwise it seems to recurse?
-                            // self.match_()
-                            break 'top Mode::Match;
-                        }
+                        break 'top match_progress::finish_copy(&mut self.length, copy);
                     }
                     _ => unsafe { core::hint::unreachable_unchecked() },
                 }
@@ -860,18 +788,6 @@ impl State<'_> {
     fn dispatch(&mut self) -> ReturnCode {
         // Note: All early returns must save mode into self.mode again.
         let mut mode = self.mode;
-
-        macro_rules! pull_byte {
-            ($self:expr) => {
-                match $self.bit_reader.pull_byte() {
-                    Err(return_code) => {
-                        self.mode = mode;
-                        return $self.inflate_leave(return_code);
-                    }
-                    Ok(_) => (),
-                }
-            };
-        }
 
         macro_rules! need_bits {
             ($self:expr, $n:expr) => {
@@ -1406,19 +1322,17 @@ impl State<'_> {
                     }
                     Mode::LenExt => {
                         // NOTE: this branch must be kept in sync with its counterpart in `len_and_friends`
-                        let extra = self.extra;
-
-                        // get extra bits, if any
-                        if extra != 0 {
-                            need_bits!(self, extra);
-                            self.length += self.bit_reader.bits(extra) as usize;
-                            self.bit_reader.drop_bits(extra as u8);
-                            self.back += extra;
+                        if let Err(return_code) = self.bit_reader.read_payload_length_extra(
+                            self.extra,
+                            &mut self.length,
+                            &mut self.back,
+                            &mut self.was,
+                        ) {
+                            self.mode = mode;
+                            return self.inflate_leave(return_code);
                         }
 
                         traceln!("inflate: length {}", self.length);
-
-                        self.was = self.length;
 
                         break 'blk Mode::Dist;
                     }
@@ -1437,61 +1351,50 @@ impl State<'_> {
                         // NOTE: this branch must be kept in sync with its counterpart in `len_and_friends`
 
                         // get distance code
-                        let mut here;
-                        loop {
-                            let bits = self.bit_reader.bits(self.dist_table.bits) as usize;
-                            here = self.dist_table_get(bits);
-                            if here.bits <= self.bit_reader.bits_in_buffer() {
-                                break;
+                        let table = match self.dist_table.codes {
+                            Codes::Fixed => &self::inffixed_tbl::fixed_distance_table()[..],
+                            Codes::Codes => &self.codes_codes,
+                            Codes::Len => &self.len_codes,
+                            Codes::Dist => &self.dist_codes,
+                        };
+                        let next = match self.bit_reader.read_payload_distance(
+                            table,
+                            self.dist_table.bits,
+                            &mut self.back,
+                            &mut self.offset,
+                            &mut self.extra,
+                        ) {
+                            Ok(mode) => mode,
+                            Err(return_code) => {
+                                self.mode = mode;
+                                return self.inflate_leave(return_code);
                             }
+                        };
 
-                            pull_byte!(self);
-                        }
-
-                        if here.op & 0xf0 == 0 {
-                            let last = here;
-
-                            loop {
-                                let index =
-                                    inftrees::lookup_subtable_index(self.bit_reader.hold(), last);
-                                here = self.dist_table_get(index);
-
-                                if last.bits + here.bits <= self.bit_reader.bits_in_buffer() {
-                                    break;
-                                }
-
-                                pull_byte!(self);
-                            }
-
-                            self.bit_reader.drop_bits(last.bits);
-                            self.back += last.bits as usize;
-                        }
-
-                        self.bit_reader.drop_bits(here.bits);
-
-                        if here.op & 64 != 0 {
+                        if matches!(next, Mode::Bad) {
                             mode = Mode::Bad;
                             break 'label self.bad("invalid distance code\0");
                         }
-
-                        self.offset = here.val as usize;
-
-                        self.extra = (here.op & MAX_BITS) as usize;
 
                         break 'blk Mode::DistExt;
                     }
                     Mode::DistExt => {
                         // NOTE: this branch must be kept in sync with its counterpart in `len_and_friends`
-                        let extra = self.extra;
+                        let next = match self.bit_reader.read_payload_distance_extra(
+                            self.extra,
+                            &mut self.offset,
+                            &mut self.back,
+                            self.dmax,
+                            INFLATE_STRICT,
+                        ) {
+                            Ok(mode) => mode,
+                            Err(return_code) => {
+                                self.mode = mode;
+                                return self.inflate_leave(return_code);
+                            }
+                        };
 
-                        if extra > 0 {
-                            need_bits!(self, extra);
-                            self.offset += self.bit_reader.bits(extra) as usize;
-                            self.bit_reader.drop_bits(extra as u8);
-                            self.back += extra;
-                        }
-
-                        if INFLATE_STRICT && self.offset > self.dmax {
+                        if matches!(next, Mode::Bad) {
                             mode = Mode::Bad;
                             break 'label self.bad("invalid distance code too far back\0");
                         }
@@ -1504,23 +1407,24 @@ impl State<'_> {
                         // NOTE: this branch must be kept in sync with its counterpart in `len_and_friends`
 
                         'match_: loop {
-                            if self.writer.is_full() {
-                                traceln!(
-                                    "BufError: writer is full ({} bytes)",
-                                    self.writer.capacity()
-                                );
-                                break 'label self.inflate_leave(ReturnCode::Ok);
-                            }
-
-                            let left = self.writer.remaining();
-                            let copy = self.writer.len();
-
-                            let copy = if self.offset > copy {
-                                // copy from window to output
-
-                                let mut copy = self.offset - copy;
-
-                                if copy > self.window.have() {
+                            let plan = payload_match::plan_copy(
+                                self.offset,
+                                self.length,
+                                self.writer.len(),
+                                self.writer.remaining(),
+                                self.window.have(),
+                                self.window.next(),
+                                self.window.size(),
+                            );
+                            let copy = match plan {
+                                payload_match::CopyPlan::NeedOutput => {
+                                    traceln!(
+                                        "BufError: writer is full ({} bytes)",
+                                        self.writer.capacity()
+                                    );
+                                    break 'label self.inflate_leave(ReturnCode::Ok);
+                                }
+                                payload_match::CopyPlan::InvalidDistance => {
                                     if self.flags.contains(Flags::SANE) {
                                         mode = Mode::Bad;
                                         break 'label self.bad("invalid distance too far back\0");
@@ -1529,34 +1433,21 @@ impl State<'_> {
                                     // TODO INFLATE_ALLOW_INVALID_DISTANCE_TOOFAR_ARRR
                                     panic!("INFLATE_ALLOW_INVALID_DISTANCE_TOOFAR_ARRR")
                                 }
-
-                                let wnext = self.window.next();
-                                let wsize = self.window.size();
-
-                                let from = if copy > wnext {
-                                    copy -= wnext;
-                                    wsize - copy
-                                } else {
-                                    wnext - copy
-                                };
-
-                                copy = Ord::min(copy, self.length);
-                                copy = Ord::min(copy, left);
-
-                                self.writer
-                                    .extend_from_window(&self.window, from..from + copy);
-
-                                copy
-                            } else {
-                                let copy = Ord::min(self.length, left);
-                                self.writer.copy_match(self.offset, copy);
-
-                                copy
+                                payload_match::CopyPlan::Window { start, count } => {
+                                    self.writer
+                                        .extend_from_window(&self.window, start..start + count);
+                                    count
+                                }
+                                payload_match::CopyPlan::Output { count } => {
+                                    self.writer.copy_match(self.offset, count);
+                                    count
+                                }
                             };
 
-                            self.length -= copy;
-
-                            if self.length == 0 {
+                            if matches!(
+                                match_progress::finish_copy(&mut self.length, copy),
+                                Mode::Len
+                            ) {
                                 break 'blk Mode::Len;
                             } else {
                                 // otherwise it seems to recurse?
@@ -1565,59 +1456,31 @@ impl State<'_> {
                         }
                     }
                     Mode::Table | Mode::LenLens | Mode::CodeLens => {
-                        let action = self.bit_reader.read_header_state(
+                        let result = self.bit_reader.read_header_and_tables(
                             &mut mode,
+                            &mut self.mode,
                             &mut self.nlen,
                             &mut self.ndist,
                             &mut self.ncode,
                             &mut self.len_table,
+                            &mut self.dist_table,
                             &mut self.next,
                             &mut self.lens,
                             &mut self.have,
                             &mut self.codes_codes,
-                            &mut self.work,
-                        );
-                        if let Some(message) = action.error_message() {
-                            break 'label self.bad(message);
-                        }
-                        if action == HeaderAction::NeedInput {
-                            self.mode = mode;
-                            return self.inflate_leave(ReturnCode::Ok);
-                        }
-
-                        // build code tables
-
-                        let InflateTable::Success { root, used } = inflate_completed_literal_table(
-                            &self.lens,
-                            self.nlen,
-                            self.ndist,
                             &mut self.len_codes,
-                            &mut self.work,
-                        ) else {
-                            mode = Mode::Bad;
-                            break 'label self.bad("invalid literal/lengths set\0");
-                        };
-
-                        self.len_table.codes = Codes::Len;
-                        self.len_table.bits = root;
-                        self.next = used;
-
-                        let InflateTable::Success { root, used } = inflate_completed_distance_table(
-                            &self.lens,
-                            self.nlen,
-                            self.ndist,
                             &mut self.dist_codes,
                             &mut self.work,
-                        ) else {
-                            mode = Mode::Bad;
-                            break 'label self.bad("invalid distances set\0");
-                        };
-
-                        self.dist_table.bits = root;
-                        self.dist_table.codes = Codes::Dist;
-                        self.next += used;
-
-                        mode = Mode::Len_;
+                        );
+                        if let Some(message) = result.error_message() {
+                            break 'label self.bad(message);
+                        }
+                        if matches!(
+                            result,
+                            header_tables::HeaderResult::Reading(HeaderAction::NeedInput)
+                        ) {
+                            return self.inflate_leave(ReturnCode::Ok);
+                        }
 
                         if matches!(self.flush, InflateFlush::Trees) {
                             break 'label self.inflate_leave(ReturnCode::Ok);
@@ -2204,7 +2067,12 @@ pub fn reset_keep(stream: &mut InflateStream) -> ReturnCode {
         stream.adler = (state.wrap & 1) as _;
     }
 
-    state.mode = Mode::Head;
+    header_state::reset_header_state(
+        &mut state.mode,
+        &mut state.next,
+        &mut state.len_table,
+        &mut state.dist_table,
+    );
     state.checksum = crate::ADLER32_INITIAL_VALUE as u32;
 
     state.flags.update(Flags::IS_LAST_BLOCK, false);
@@ -2214,10 +2082,6 @@ pub fn reset_keep(stream: &mut InflateStream) -> ReturnCode {
     state.dmax = 32768;
     state.head = None;
     state.bit_reader = BitReader::new(&[]);
-
-    state.next = 0;
-    state.len_table = Table::default();
-    state.dist_table = Table::default();
 
     state.back = usize::MAX;
 
@@ -2572,6 +2436,354 @@ pub unsafe fn get_dictionary(stream: &InflateStream<'_>, dictionary: *mut u8) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn payload_child_dynamic_splits_and_null_retries_preserve_progress() {
+        fn append(input: &mut Vec<u8>, position: &mut usize, value: u16, width: usize) {
+            for bit in 0..width {
+                if *position % 8 == 0 {
+                    input.push(0);
+                }
+                input[*position / 8] |= (((value >> bit) & 1) as u8) << (*position % 8);
+                *position += 1;
+            }
+        }
+
+        for prefix in [28usize, 30] {
+            let mut input = Vec::new();
+            let mut position = 0;
+            append(&mut input, &mut position, 5, 3);
+            append(&mut input, &mut position, 1, 5);
+            append(&mut input, &mut position, 10, 5);
+            append(&mut input, &mut position, 15, 4);
+            // A complete four-bit code-length alphabet for symbols 0..15.
+            for index in 0..19 {
+                append(&mut input, &mut position, if index < 3 { 0 } else { 4 }, 3);
+            }
+            // Literal chain: A..J have lengths 1..10; EOB and length 3 have 11.
+            for symbol in 0..258 {
+                let length: u16 = match symbol {
+                    65..=74 => symbol - 64,
+                    256..=257 => 11,
+                    _ => 0,
+                };
+                append(&mut input, &mut position, length.reverse_bits() >> 12, 4);
+            }
+            // Distance chain: lengths 1..9,10,10, hence a child below root 9.
+            for symbol in 0u16..11 {
+                let length = (symbol + 1).min(10);
+                append(&mut input, &mut position, length.reverse_bits() >> 12, 4);
+            }
+            let header_bits = position;
+            for _ in 0..prefix {
+                append(&mut input, &mut position, 0, 1);
+            }
+            append(&mut input, &mut position, 0x1ff, 10); // J
+            append(&mut input, &mut position, 0x7ff, 11); // length 3
+            append(&mut input, &mut position, 0x1ff, 10); // distance symbol 9
+            append(&mut input, &mut position, 0, 3); // distance 25
+            append(&mut input, &mut position, 0x3ff, 11); // EOB
+            let literal_boundary = header_bits + prefix + 10 + 10;
+            let distance_boundary = header_bits + prefix + 10 + 11 + 9;
+            let child_boundary = if prefix == 28 {
+                distance_boundary
+            } else {
+                literal_boundary
+            };
+            assert_eq!(child_boundary % 8, 0);
+
+            for split in 1..input.len() {
+                let mut output = [0xa5; 36];
+                let mut stream = InflateStream::new(InflateConfig { window_bits: -15 });
+                stream.next_in = input.as_ptr().cast_mut();
+                stream.avail_in = split as u32;
+                stream.next_out = output.as_mut_ptr();
+                stream.avail_out = output.len() as u32;
+                // SAFETY: all nonempty input and output buffers remain live.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::Ok
+                );
+                assert_eq!(stream.total_in as usize, split);
+                if split * 8 == child_boundary {
+                    assert_eq!(
+                        (stream.state.len_table.bits, stream.state.dist_table.bits),
+                        (10, 9)
+                    );
+                    if prefix == 28 {
+                        assert!(matches!(stream.state.mode, Mode::Dist));
+                        assert_eq!(stream.state.bit_reader.bits_in_buffer(), 9);
+                    } else {
+                        assert!(matches!(stream.state.mode, Mode::Len));
+                        assert_eq!(stream.state.bit_reader.bits_in_buffer(), 10);
+                    }
+                }
+                let before = (
+                    stream.total_in,
+                    stream.total_out,
+                    stream.state.bit_reader.hold(),
+                    stream.state.bit_reader.bits_in_buffer(),
+                    stream.state.mode as u8,
+                    stream.state.back,
+                );
+                stream.next_in = core::ptr::null_mut();
+                stream.avail_in = 0;
+                // SAFETY: empty input permits null; the output buffer remains live.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::BufError
+                );
+                assert_eq!(
+                    (
+                        stream.total_in,
+                        stream.total_out,
+                        stream.state.bit_reader.hold(),
+                        stream.state.bit_reader.bits_in_buffer(),
+                        stream.state.mode as u8,
+                        stream.state.back,
+                    ),
+                    before
+                );
+                stream.next_in = input[split..].as_ptr().cast_mut();
+                stream.avail_in = (input.len() - split) as u32;
+                // SAFETY: the remaining input and output buffers remain live.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::StreamEnd
+                );
+                assert_eq!(
+                    (stream.total_in as usize, stream.total_out as usize),
+                    (input.len(), prefix + 4)
+                );
+                assert!(output[..prefix].iter().all(|byte| *byte == b'A'));
+                assert_eq!(&output[prefix..prefix + 4], b"JAAA");
+                assert!(output[prefix + 4..].iter().all(|byte| *byte == 0xa5));
+                end(&mut stream);
+            }
+        }
+    }
+
+    #[test]
+    fn payload_root_fixed_splits_and_null_retries_preserve_progress() {
+        for (input, output_len) in [
+            (&[0x73u8, 0x04, 0x00][..], 1usize),
+            (&[0x73u8, 0xc4, 0x02, 0x00][..], 20usize),
+        ] {
+            for split in 1..input.len() {
+                let mut output = [0xa5; 21];
+                let mut stream = InflateStream::new(InflateConfig { window_bits: -15 });
+                stream.next_in = input.as_ptr().cast_mut();
+                stream.avail_in = split as u32;
+                stream.next_out = output.as_mut_ptr();
+                stream.avail_out = output.len() as u32;
+                // SAFETY: all nonempty input and output buffers remain live.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::Ok
+                );
+                assert_eq!(stream.total_in as usize, split);
+                let before = (
+                    stream.total_in,
+                    stream.total_out,
+                    stream.state.bit_reader.hold(),
+                    stream.state.bit_reader.bits_in_buffer(),
+                    stream.state.mode as u8,
+                );
+                stream.next_in = core::ptr::null_mut();
+                stream.avail_in = 0;
+                // SAFETY: empty input permits null; the output buffer is still live.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::BufError
+                );
+                assert_eq!(
+                    (
+                        stream.total_in,
+                        stream.total_out,
+                        stream.state.bit_reader.hold(),
+                        stream.state.bit_reader.bits_in_buffer(),
+                        stream.state.mode as u8,
+                    ),
+                    before
+                );
+                stream.next_in = input[split..].as_ptr().cast_mut();
+                stream.avail_in = (input.len() - split) as u32;
+                // SAFETY: the remaining input and output buffers remain live.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::StreamEnd
+                );
+                assert_eq!(
+                    (stream.total_in as usize, stream.total_out as usize),
+                    (input.len(), output_len)
+                );
+                assert!(output[..output_len].iter().all(|byte| *byte == b'A'));
+                assert!(output[output_len..].iter().all(|byte| *byte == 0xa5));
+                end(&mut stream);
+            }
+        }
+    }
+
+    #[test]
+    fn header_table_installation_preserves_error_order_and_trees_boundary() {
+        for (invalid_literals, invalid_distances, nonempty_distances) in [
+            (false, false, false),
+            (false, false, true),
+            (true, false, false),
+            (false, true, false),
+            (true, true, false),
+        ] {
+            let mut input = [0u8; 64];
+            let mut position = 0usize;
+            let mut append = |value: u16, width: usize| {
+                for bit in 0..width {
+                    input[position / 8] |= (((value >> bit) & 1) as u8) << (position % 8);
+                    position += 1;
+                }
+            };
+            append(5, 3);
+            append(0, 5);
+            append(2, 5);
+            append(14, 4);
+            // RFC 1951 wire-order alphabet: only symbols 0 and 1 have length one.
+            for index in 0..18 {
+                append(u16::from(index == 3 || index == 17), 3);
+            }
+            for symbol in 0..260 {
+                let one = symbol == 256
+                    || (invalid_literals && symbol < 2)
+                    || (invalid_distances && symbol >= 257)
+                    || (nonempty_distances && symbol == 257);
+                append(u16::from(one), 1);
+            }
+            let input_len = position.div_ceil(8);
+            let mut output = [0xa5u8];
+            let mut stream = InflateStream::new(InflateConfig { window_bits: -15 });
+            stream.next_in = input.as_mut_ptr();
+            stream.avail_in = input_len as u32;
+            stream.next_out = output.as_mut_ptr();
+            stream.avail_out = 1;
+            // SAFETY: the configured buffers remain live through both calls.
+            let result = unsafe { inflate(&mut stream, InflateFlush::Trees) };
+            if invalid_literals || invalid_distances {
+                assert_eq!(result, ReturnCode::DataError);
+                assert!(matches!(stream.state.mode, Mode::Bad));
+                assert_eq!(
+                    stream.state.error_message,
+                    Some(if invalid_literals {
+                        "invalid literal/lengths set\0"
+                    } else {
+                        "invalid distances set\0"
+                    })
+                );
+                assert!(matches!(stream.state.dist_table.codes, Codes::Fixed));
+                if invalid_literals {
+                    assert!(matches!(stream.state.len_table.codes, Codes::Codes));
+                } else {
+                    assert!(matches!(stream.state.len_table.codes, Codes::Len));
+                    assert_eq!((stream.state.len_table.bits, stream.state.next), (1, 2));
+                    assert_eq!(stream.state.work[0], 256);
+                }
+            } else {
+                assert_eq!(result, ReturnCode::Ok);
+                assert!(matches!(stream.state.mode, Mode::Len_));
+                assert!(matches!(stream.state.len_table.codes, Codes::Len));
+                assert!(matches!(stream.state.dist_table.codes, Codes::Dist));
+                assert_eq!(
+                    (
+                        stream.state.len_table.bits,
+                        stream.state.dist_table.bits,
+                        stream.state.next,
+                    ),
+                    (1, 1, 4)
+                );
+                assert_eq!(
+                    stream.state.work[0],
+                    if nonempty_distances { 0 } else { 256 }
+                );
+                // The zero padding also encodes the one-bit end-of-block symbol.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::StreamEnd
+                );
+            }
+            assert_eq!(stream.total_in as usize, input_len);
+            assert_eq!((stream.total_out, output), (0, [0xa5]));
+            end(&mut stream);
+        }
+    }
+
+    #[test]
+    fn header_reset_restarts_each_suspended_phase_without_clearing_scratch() {
+        let first = [0x05u8, 0xc0, 0x81, 0x08, 0, 0, 0, 0, 0x20, 0x7f, 0xeb, 0x07];
+        let second = [0x05u8, 0xc1, 0x85, 0, 0, 0, 0, 0, 0x20, 0x7f, 0xea, 0x26];
+        for keep_window in [false, true] {
+            let mut seen = [false; 3];
+            for split in 1..first.len() {
+                let mut output = [0xa5u8];
+                let mut stream = InflateStream::new(InflateConfig { window_bits: -15 });
+                stream.next_in = first.as_ptr().cast_mut();
+                stream.avail_in = split as u32;
+                stream.next_out = output.as_mut_ptr();
+                stream.avail_out = 1;
+                // SAFETY: the configured buffers remain live through the call.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::Ok
+                );
+                seen[match stream.state.mode {
+                    Mode::Table => 0,
+                    Mode::LenLens => 1,
+                    Mode::CodeLens => 2,
+                    other => panic!("unexpected suspended mode: {other:?}"),
+                }] = true;
+                let scratch = |state: &State<'_>| {
+                    (
+                        (state.nlen, state.ndist, state.ncode, state.have),
+                        state.lens,
+                        state.codes_codes,
+                        state.work,
+                    )
+                };
+                let before = scratch(stream.state);
+                assert_eq!(
+                    if keep_window {
+                        reset_keep(&mut stream)
+                    } else {
+                        reset(&mut stream)
+                    },
+                    ReturnCode::Ok
+                );
+                assert!(matches!(stream.state.mode, Mode::Head));
+                assert!(matches!(stream.state.len_table.codes, Codes::Fixed));
+                assert!(matches!(stream.state.dist_table.codes, Codes::Fixed));
+                assert_eq!(
+                    (
+                        stream.state.next,
+                        stream.state.len_table.bits,
+                        stream.state.dist_table.bits,
+                        stream.state.bit_reader.hold(),
+                        stream.state.bit_reader.bits_in_buffer(),
+                    ),
+                    (0, 0, 0, 0, 0)
+                );
+                assert_eq!((stream.total_in, stream.total_out), (0, 0));
+                assert_eq!(scratch(stream.state), before);
+                stream.next_in = second.as_ptr().cast_mut();
+                stream.avail_in = second.len() as u32;
+                // SAFETY: both configured buffers remain live through the call.
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::NoFlush) },
+                    ReturnCode::StreamEnd
+                );
+                assert_eq!((stream.avail_in, stream.total_in), (0, 12));
+                assert_eq!((stream.state.nlen, stream.state.ndist), (257, 2));
+                assert_eq!((stream.total_out, output), (0, [0xa5]));
+                end(&mut stream);
+            }
+            assert_eq!(seen, [true; 3]);
+        }
+    }
 
     #[test]
     fn header_metadata_survives_suspension_and_empty_retries() {

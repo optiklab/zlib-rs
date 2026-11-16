@@ -54,6 +54,8 @@ const fn code(op: u8, bits: u8, val: u16) -> Code {
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures crate::root_table_specs::table(crate::huffman_specs::Alphabet::Distances,
             crate::fixed_tree_specs::distance_lengths(), 5, result@),
+        crate::payload_root_specs::ready(result@, 5),
+        crate::payload_symbol_specs::ready(result@, 5, false),
         forall|index: int| 0 <= index < 32 ==>
             #[trigger] result@[index] == crate::fixed_tree_specs::distance_entry(index),
 ))]
@@ -62,6 +64,8 @@ pub(crate) fn fixed_distance_table() -> &'static [Code; 32] {
     #[cfg(verus_keep_ghost)]
     proof! {
         crate::fixed_tree_proofs::distance_table(table@);
+        crate::payload_symbol_proofs::direct_ready(crate::huffman_specs::Alphabet::Distances,
+            crate::fixed_tree_specs::distance_lengths(), 5, table@, false);
     }
     table
 }
@@ -70,6 +74,8 @@ pub(crate) fn fixed_distance_table() -> &'static [Code; 32] {
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures crate::root_table_specs::table(crate::huffman_specs::Alphabet::LiteralLengths,
             crate::fixed_tree_specs::literal_lengths(), 9, result@),
+        crate::payload_root_specs::ready(result@, 9),
+        crate::payload_symbol_specs::ready(result@, 9, true),
         forall|index: int| 0 <= index < 512 ==>
             #[trigger] result@[index] == crate::fixed_tree_specs::literal_entry(index),
 ))]
@@ -78,6 +84,8 @@ pub(crate) fn fixed_literal_table() -> &'static [Code; 512] {
     #[cfg(verus_keep_ghost)]
     proof! {
         crate::fixed_tree_proofs::literal_table(table@);
+        crate::payload_symbol_proofs::direct_ready(crate::huffman_specs::Alphabet::LiteralLengths,
+            crate::fixed_tree_specs::literal_lengths(), 9, table@, true);
     }
     table
 }

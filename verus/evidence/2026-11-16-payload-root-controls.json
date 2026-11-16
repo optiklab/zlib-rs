@@ -1,0 +1,90 @@
+[
+  {
+    "control": "equivalent-payload-root-readiness",
+    "exit": 0,
+    "verified": 860,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "F638ACA72CEFEB010A2C6170881AB0A92C686683CBDDEA78C27D2C710433AE74",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_root.rs": "F638ACA72CEFEB010A2C6170881AB0A92C686683CBDDEA78C27D2C710433AE74"
+    }
+  },
+  {
+    "control": "equivalent-payload-root-width-bound",
+    "exit": 0,
+    "verified": 860,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "5865C1D7898B187760F94722492CF419D04228388D886170BF6D6F0830C607CA",
+    "mutated_files_sha256": {
+      "specs\\payload_root.rs": "5865C1D7898B187760F94722492CF419D04228388D886170BF6D6F0830C607CA"
+    }
+  },
+  {
+    "control": "wrong-payload-root-readiness",
+    "exit": 101,
+    "verified": 859,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "4FA5BBBB16A32AA2CEBE27A33223F30E2263E61ED8B56852142D9019DCC96767",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_root.rs": "4FA5BBBB16A32AA2CEBE27A33223F30E2263E61ED8B56852142D9019DCC96767"
+    }
+  },
+  {
+    "control": "false-payload-root-accounting",
+    "exit": 101,
+    "verified": 858,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7C25D50860CE482CFBCA909B5AC83D15D860310136F5C4BFDCBF3C60AA1045F5",
+    "mutated_files_sha256": {
+      "specs\\payload_root.rs": "7C25D50860CE482CFBCA909B5AC83D15D860310136F5C4BFDCBF3C60AA1045F5"
+    }
+  },
+  {
+    "control": "wrong-payload-root-waiting-prefix",
+    "exit": 101,
+    "verified": 858,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "A594B22CB1620C7E5C0815FF1753B909FD14E4815203F8CE1D1AAE782C6E203A",
+    "mutated_files_sha256": {
+      "specs\\payload_root.rs": "A594B22CB1620C7E5C0815FF1753B909FD14E4815203F8CE1D1AAE782C6E203A"
+    }
+  },
+  {
+    "control": "false-payload-root-success-entry",
+    "exit": 101,
+    "verified": 858,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "853D87D1378202FFE7B5E4F1EC48B160AFC90080A243F57C7B908ADC87E42F71",
+    "mutated_files_sha256": {
+      "specs\\payload_root.rs": "853D87D1378202FFE7B5E4F1EC48B160AFC90080A243F57C7B908ADC87E42F71"
+    }
+  },
+  {
+    "control": "false-payload-root-link-extent",
+    "exit": 101,
+    "verified": 859,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "BF73E5C89A59132958C4F5C278B7B5099C886C4F4988D349FDFB084A95C36A39",
+    "mutated_files_sha256": {
+      "specs\\payload_root.rs": "BF73E5C89A59132958C4F5C278B7B5099C886C4F4988D349FDFB084A95C36A39"
+    }
+  },
+  {
+    "control": "weakened-payload-root-minimality",
+    "exit": 101,
+    "verified": 859,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "AF59E94A42BA7D2CE5A401274C730E548BB93B6EA3C97B200DAE440133805755",
+    "mutated_files_sha256": {
+      "specs\\payload_root.rs": "AF59E94A42BA7D2CE5A401274C730E548BB93B6EA3C97B200DAE440133805755"
+    }
+  }
+]

@@ -1,0 +1,193 @@
+[
+  {
+    "control": "equivalent-opening-wire-key",
+    "exit": 0,
+    "verified": 617,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "655BBB44899BC46E7060B51775A21CD75CEE9248D642E30C22576E62356F92E2",
+    "mutated_files_sha256": {
+      "specs\\page_source.rs": "655BBB44899BC46E7060B51775A21CD75CEE9248D642E30C22576E62356F92E2"
+    }
+  },
+  {
+    "control": "wrong-opening-wire-key",
+    "exit": 101,
+    "verified": 615,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5F0AB7ADC8FBDF16058BC81A7900D3821DFF265F8B41E5EBBC862B679AB8EC24",
+    "mutated_files_sha256": {
+      "specs\\page_source.rs": "5F0AB7ADC8FBDF16058BC81A7900D3821DFF265F8B41E5EBBC862B679AB8EC24"
+    }
+  },
+  {
+    "control": "wrong-opening-cursor-position",
+    "exit": 101,
+    "verified": 615,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1EBD5389193F1663844696CA13F2F42D6D8C5D13DE44115FFA7AC513C86B9FE3",
+    "mutated_files_sha256": {
+      "specs\\page_source.rs": "1EBD5389193F1663844696CA13F2F42D6D8C5D13DE44115FFA7AC513C86B9FE3"
+    }
+  },
+  {
+    "control": "wrong-opening-population",
+    "exit": 101,
+    "verified": 615,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "0C05DAA56E2E26050F6696C643B3F74B8E93DADFC8AAE5AC53D0ACB19E09AD92",
+    "mutated_files_sha256": {
+      "specs\\page_source.rs": "0C05DAA56E2E26050F6696C643B3F74B8E93DADFC8AAE5AC53D0ACB19E09AD92"
+    }
+  },
+  {
+    "control": "false-opening-coverage-width",
+    "exit": 101,
+    "verified": 616,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1F4637EF0418A8ACC932A7066D70952146FB5DD744622543FD7096B0DA32DDD6",
+    "mutated_files_sha256": {
+      "proofs\\page_source.rs": "1F4637EF0418A8ACC932A7066D70952146FB5DD744622543FD7096B0DA32DDD6"
+    }
+  },
+  {
+    "control": "false-independent-opening-key",
+    "exit": 101,
+    "verified": 616,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "478EC8FB6BF12C4454185E2C0E68B4DBD5B8418A0BB41ADE324D345E39EBD76D",
+    "mutated_files_sha256": {
+      "proofs\\page_source.rs": "478EC8FB6BF12C4454185E2C0E68B4DBD5B8418A0BB41ADE324D345E39EBD76D"
+    }
+  },
+  {
+    "control": "equivalent-opening-chosen-width",
+    "exit": 0,
+    "verified": 617,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C1865563914BEA27229B3A936350BA30A34316C43A7B095EB9DDFFFD487207F4",
+    "mutated_files_sha256": {
+      "specs\\page_source.rs": "C1865563914BEA27229B3A936350BA30A34316C43A7B095EB9DDFFFD487207F4"
+    }
+  },
+  {
+    "control": "equivalent-native-opening-width",
+    "exit": 0,
+    "verified": 617,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "5E52762378B663B15DA807AFC9BDB1B4605462208D5F3DC6631B13AEB80795A4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "5E52762378B663B15DA807AFC9BDB1B4605462208D5F3DC6631B13AEB80795A4"
+    }
+  },
+  {
+    "control": "false-native-opening-width",
+    "exit": 101,
+    "verified": 616,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "045CC2028DB687882B7F19C88E0E2E89615FE09384F12A45EA5AB594CCD0004C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "045CC2028DB687882B7F19C88E0E2E89615FE09384F12A45EA5AB594CCD0004C"
+    }
+  },
+  {
+    "control": "equivalent-link-source-coverage",
+    "exit": 0,
+    "verified": 617,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "BE8B52E4AE022766B1CD5233A4CFD5E0AF5BE29AD30A801E80224BA7E6E590D9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "BE8B52E4AE022766B1CD5233A4CFD5E0AF5BE29AD30A801E80224BA7E6E590D9"
+    }
+  },
+  {
+    "control": "false-link-source-coverage",
+    "exit": 101,
+    "verified": 616,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "0FC6F656F7D7CA5F45CC0D231465A758BAC0A9DF3D80C0BEF72A1296462E7A4F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "0FC6F656F7D7CA5F45CC0D231465A758BAC0A9DF3D80C0BEF72A1296462E7A4F"
+    }
+  },
+  {
+    "control": "equivalent-native-page-base",
+    "exit": 0,
+    "verified": 617,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "925EA0838D865C29DC1211C1FAA8EEB8BB741E2E235D4A95AC80A46CDB1C29A8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "925EA0838D865C29DC1211C1FAA8EEB8BB741E2E235D4A95AC80A46CDB1C29A8"
+    }
+  },
+  {
+    "control": "false-native-page-base",
+    "exit": 101,
+    "verified": 616,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "AAA8A55DCB025F0F46213FABD9AB14A7937A45A97CF81B29ACB41B2261CE05B5",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "AAA8A55DCB025F0F46213FABD9AB14A7937A45A97CF81B29ACB41B2261CE05B5"
+    }
+  },
+  {
+    "control": "equivalent-paired-lookahead-population",
+    "exit": 0,
+    "verified": 617,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "6EFE2E335682DA2CECE734C640DA5A47887D002849F807BBC54F5B2D91CC8031",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\lookahead.rs": "6EFE2E335682DA2CECE734C640DA5A47887D002849F807BBC54F5B2D91CC8031",
+      "specs\\huffman.rs": "C81D59056ED462BFC6F347E71B7E6BEA3F2F1C099B1992B103F9F02FD1676FFE"
+    }
+  },
+  {
+    "control": "paired-wrong-lookahead-population",
+    "exit": 101,
+    "verified": 614,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "263F6EC78C65F4FDB791244D5E033238B594B6A772F024EFBB4DF83673558616",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\lookahead.rs": "263F6EC78C65F4FDB791244D5E033238B594B6A772F024EFBB4DF83673558616",
+      "specs\\huffman.rs": "668F9B86B48D0FB9EEDDDB68FED06A5D90C412D29B577A615BEE8BEA942F0CEF"
+    }
+  },
+  {
+    "control": "equivalent-paired-subtable-link-offset",
+    "exit": 0,
+    "verified": 617,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "6B14B837B73A9CF3C2094462E771B105C3E5061D37B967F81926373CE6A0043B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "6B14B837B73A9CF3C2094462E771B105C3E5061D37B967F81926373CE6A0043B",
+      "specs\\huffman.rs": "28AF3FB678B120043294C1F7BD4B3D573C3EB5F85817323AD3D856683A2C5D9F"
+    }
+  },
+  {
+    "control": "paired-wrong-subtable-link-offset",
+    "exit": 101,
+    "verified": 612,
+    "errors": 5,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B21D147B753D337690CC3C96ADDB995BE3074B26B15AB8A7829A84BF12EEFC78",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "B21D147B753D337690CC3C96ADDB995BE3074B26B15AB8A7829A84BF12EEFC78",
+      "specs\\huffman.rs": "2882FD42A5303E4506B1DC8BAB7B5CCB6CB498188F7A2A31341D184BC096554B"
+    }
+  }
+]

@@ -1,0 +1,101 @@
+[
+  {
+    "control": "equivalent-reader-state-rewind-budget",
+    "exit": 0,
+    "verified": 821,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "65FE50AE6C852C400686EE8C983B24E7212BBBE1008909574057631B1D29A668",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "65FE50AE6C852C400686EE8C983B24E7212BBBE1008909574057631B1D29A668"
+    }
+  },
+  {
+    "control": "missing-reader-state-rewind-entry-bound",
+    "exit": 101,
+    "verified": 820,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "50FA88333499A8F3507311DB2625F2A7896731F7ADB6C4E967D0D46E4183990A",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "50FA88333499A8F3507311DB2625F2A7896731F7ADB6C4E967D0D46E4183990A"
+    }
+  },
+  {
+    "control": "false-reader-state-rewind-budget",
+    "exit": 101,
+    "verified": 820,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "CAB97B814879F3E34D6C5B64D536A3A00786698E6B5820D5650D0BFE35CE09E4",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "CAB97B814879F3E34D6C5B64D536A3A00786698E6B5820D5650D0BFE35CE09E4"
+    }
+  },
+  {
+    "control": "equivalent-slice-fill-clean-cache",
+    "exit": 0,
+    "verified": 821,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "81E334AE56CD5ADD39277194FABEBC49C8EC43F846773CF2E4D534AEB31D3DC3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "81E334AE56CD5ADD39277194FABEBC49C8EC43F846773CF2E4D534AEB31D3DC3"
+    }
+  },
+  {
+    "control": "false-slice-fill-clean-cache",
+    "exit": 101,
+    "verified": 819,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "097C5B09A4FCA40E4F7A97497424703E3AECFC876064CBCE4268DACDE5401545",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "097C5B09A4FCA40E4F7A97497424703E3AECFC876064CBCE4268DACDE5401545"
+    }
+  },
+  {
+    "control": "equivalent-reader-state-register-drop",
+    "exit": 0,
+    "verified": 821,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "EAECFE5389309E17B7FF71338C4A1BA3BC9835BE35E787B2CCBA569DD88E26BD",
+    "mutated_files_sha256": {
+      "specs\\header_loop.rs": "EAECFE5389309E17B7FF71338C4A1BA3BC9835BE35E787B2CCBA569DD88E26BD"
+    }
+  },
+  {
+    "control": "wrong-reader-state-register-drop",
+    "exit": 101,
+    "verified": 818,
+    "errors": 3,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "7498EF9C157D9517F6631ADB83B5E34E29BC38469A3690049436C7FA8BA9723A",
+    "mutated_files_sha256": {
+      "specs\\header_loop.rs": "7498EF9C157D9517F6631ADB83B5E34E29BC38469A3690049436C7FA8BA9723A"
+    }
+  },
+  {
+    "control": "equivalent-reader-state-fill-count",
+    "exit": 0,
+    "verified": 821,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C8074DABF16E40D183D5DA31FCD03B99821935C0506761A0F7EE7413C5A53384",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "C8074DABF16E40D183D5DA31FCD03B99821935C0506761A0F7EE7413C5A53384"
+    }
+  },
+  {
+    "control": "missing-reader-state-exact-fill",
+    "exit": 101,
+    "verified": 820,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "32E799EBB79ED70D0D92A190347781F1406F79DF04342B7029B350672E0FA455",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "32E799EBB79ED70D0D92A190347781F1406F79DF04342B7029B350672E0FA455"
+    }
+  }
+]

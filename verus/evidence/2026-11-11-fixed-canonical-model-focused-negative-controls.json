@@ -1,0 +1,123 @@
+[
+  {
+    "control": "equivalent-fixed-literal-first-code",
+    "exit": 0,
+    "verified": 492,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A51BAD5DAF5E6DACA2679C4134CEC4DE6236CECAA799C010092EB78E940195AE",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "A51BAD5DAF5E6DACA2679C4134CEC4DE6236CECAA799C010092EB78E940195AE"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-first-width",
+    "exit": 101,
+    "verified": 490,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B91C56DC8C4E886207E07173F64625FEAABE6D4C5AF5E05215D3F2B3BD20EDA0",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "B91C56DC8C4E886207E07173F64625FEAABE6D4C5AF5E05215D3F2B3BD20EDA0"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-first-code",
+    "exit": 101,
+    "verified": 491,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F507E62568356DEF9840F51C64604808DA58ACF4CA7199C82E0EB547E549C8EC",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "F507E62568356DEF9840F51C64604808DA58ACF4CA7199C82E0EB547E549C8EC"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-nine-bit-start",
+    "exit": 101,
+    "verified": 491,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "09D328EBA15D3B841DC4E4E14DC51DA69D755B97E15B9DB3E0C0ADE4845569DC",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "09D328EBA15D3B841DC4E4E14DC51DA69D755B97E15B9DB3E0C0ADE4845569DC"
+    }
+  },
+  {
+    "control": "wrong-fixed-distance-source-width",
+    "exit": 101,
+    "verified": 490,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7ADAF1DEDC8CF8E5E0E48C07F0AA840F5705879864F6672142D30664000FDA20",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "7ADAF1DEDC8CF8E5E0E48C07F0AA840F5705879864F6672142D30664000FDA20"
+    }
+  },
+  {
+    "control": "wrong-fixed-literal-source-boundary",
+    "exit": 101,
+    "verified": 490,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "89B9AD7E4D39F3DBE2DE74D8264379B83BB56682B31F9B1397AA1931769BF802",
+    "mutated_files_sha256": {
+      "specs\\fixed_trees.rs": "89B9AD7E4D39F3DBE2DE74D8264379B83BB56682B31F9B1397AA1931769BF802"
+    }
+  },
+  {
+    "control": "wrong-fixed-prefix-population",
+    "exit": 101,
+    "verified": 489,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "32104CDAAE7C925A16A7D1232E05060B1CC9730DAACBC47850C68BF1CF6C9F8D",
+    "mutated_files_sha256": {
+      "proofs\\fixed_trees.rs": "32104CDAAE7C925A16A7D1232E05060B1CC9730DAACBC47850C68BF1CF6C9F8D"
+    }
+  },
+  {
+    "control": "nondecreasing-fixed-population-induction",
+    "exit": 101,
+    "verified": 491,
+    "errors": 1,
+    "expected_diagnostic": "could not prove termination",
+    "mutated_file_sha256": "A3E3B284692740FCCCD956EF3F6A9CC0F3266AA9972E7F82FF80DC4FDFD03E39",
+    "mutated_files_sha256": {
+      "proofs\\fixed_trees.rs": "A3E3B284692740FCCCD956EF3F6A9CC0F3266AA9972E7F82FF80DC4FDFD03E39"
+    }
+  },
+  {
+    "control": "false-independent-fixed-eob-code",
+    "exit": 101,
+    "verified": 491,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A542C69CC1FAA28B3C99686532993A8A8E25EE25AAAF193940F8027D190642B9",
+    "mutated_files_sha256": {
+      "proofs\\fixed_trees.rs": "A542C69CC1FAA28B3C99686532993A8A8E25EE25AAAF193940F8027D190642B9"
+    }
+  },
+  {
+    "control": "false-independent-fixed-distance-endpoint",
+    "exit": 101,
+    "verified": 491,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "31C2F14E76D116FFA810A3229816754477A86890AFEFE09760DED2BA590B5BB7",
+    "mutated_files_sha256": {
+      "proofs\\fixed_trees.rs": "31C2F14E76D116FFA810A3229816754477A86890AFEFE09760DED2BA590B5BB7"
+    }
+  },
+  {
+    "control": "false-independent-fixed-completeness",
+    "exit": 101,
+    "verified": 491,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7723236255AF2D18FB01712871865678B6BB0128BA4A575134D7520A579ABFDF",
+    "mutated_files_sha256": {
+      "proofs\\fixed_trees.rs": "7723236255AF2D18FB01712871865678B6BB0128BA4A575134D7520A579ABFDF"
+    }
+  }
+]

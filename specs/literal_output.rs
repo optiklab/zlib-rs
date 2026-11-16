@@ -1,0 +1,28 @@
+use core::mem::MaybeUninit;
+use vstd::prelude::*;
+use vstd::std_specs::maybe_uninit::MaybeUninitAdditionalSpecFns;
+
+verus! {
+
+pub(crate) open spec fn initialized(buffer: Seq<MaybeUninit<u8>>, filled: nat) -> bool {
+    filled <= buffer.len()
+        && forall|i: int| 0 <= i < filled ==> #[trigger] buffer[i].as_option().is_some()
+}
+
+pub(crate) open spec fn prefix(buffer: Seq<MaybeUninit<u8>>, filled: nat) -> Seq<u8>
+    recommends filled <= buffer.len(),
+{
+    Seq::new(filled, |i: int| match buffer[i].as_option() { Some(byte) => byte, None => 0 })
+}
+
+// RFC 1951 section 3.2.3: append exactly the literal byte.
+pub(crate) open spec fn write(
+    before: Seq<MaybeUninit<u8>>, filled: nat, byte: u8,
+    after: Seq<MaybeUninit<u8>>, final_filled: nat,
+) -> bool {
+    filled < before.len() && after.len() == before.len() && final_filled == filled + 1
+        && after[filled as int].as_option() == Some(byte)
+        && forall|i: int| 0 <= i < before.len() && i != filled ==> #[trigger] after[i] == before[i]
+}
+
+}

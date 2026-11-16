@@ -18,6 +18,63 @@ $build = Join-Path $EvidenceDirectory 'dependency-build'
 
 $files = @(
     'proofs\reader_state.rs',
+    'specs\header_tables.rs',
+    'specs\header_transition.rs',
+    'specs\payload_root.rs',
+    'proofs\payload_root.rs',
+    'zlib-rs\src\inflate\payload_root.rs',
+    'specs\payload_child.rs',
+    'proofs\payload_child.rs',
+    'zlib-rs\src\inflate\payload_child.rs',
+    'specs\payload_symbol.rs',
+    'proofs\payload_symbol.rs',
+    'zlib-rs\src\inflate\payload_symbol.rs',
+    'specs\payload_decode.rs',
+    'proofs\payload_decode.rs',
+    'zlib-rs\src\inflate\payload_decode.rs',
+    'specs\payload_state.rs',
+    'proofs\payload_state.rs',
+    'zlib-rs\src\inflate\payload_state.rs',
+    'specs\payload_extra.rs',
+    'proofs\payload_extra.rs',
+    'zlib-rs\src\inflate\payload_extra.rs',
+    'specs\payload_distance.rs',
+    'proofs\payload_distance.rs',
+    'zlib-rs\src\inflate\payload_distance.rs',
+    'specs\payload_distance_extra.rs',
+    'proofs\payload_distance_extra.rs',
+    'zlib-rs\src\inflate\payload_distance_extra.rs',
+    'specs\payload_match.rs',
+    'proofs\payload_match.rs',
+    'zlib-rs\src\inflate\payload_match.rs',
+    'specs\literal_output.rs',
+    'proofs\literal_output.rs',
+    'zlib-rs\src\inflate\literal_output.rs',
+    'specs\match_copy.rs',
+    'proofs\match_copy.rs',
+    'zlib-rs\src\inflate\match_copy.rs',
+    'proofs\match_append.rs',
+    'zlib-rs\src\inflate\match_append.rs',
+    'proofs\match_progress.rs',
+    'zlib-rs\src\inflate\match_progress.rs',
+    'zlib-rs\src\inflate\match_fill.rs',
+    'proofs\match_nonoverlap.rs',
+    'zlib-rs\src\inflate\match_nonoverlap.rs',
+    'specs\output_copy.rs',
+    'proofs\output_copy.rs',
+    'zlib-rs\src\inflate\output_copy.rs',
+    'zlib-rs\src\inflate\output_append.rs',
+    'specs\window_metadata.rs',
+    'proofs\window_metadata.rs',
+    'zlib-rs\src\inflate\window_metadata.rs',
+    'specs\window_copy.rs',
+    'proofs\window_copy.rs',
+    'zlib-rs\src\inflate\window_copy.rs',
+    'zlib-rs\src\inflate\window_append.rs',
+    'zlib-rs\src\inflate\window.rs',
+    'zlib-rs\src\inflate\writer.rs',
+    'libz-rs-sys\tests\inflate_match.rs',
+    'zlib-rs\src\inflate\header_tables.rs',
     'specs\capacity_bound.rs', 'proofs\capacity_bound.rs',
     'specs\group_closing.rs', 'proofs\group_closing.rs',
     'specs\closing_cost.rs', 'proofs\closing_cost.rs',
@@ -48,7 +105,7 @@ $files = @(
     'specs\adler32.rs', 'proofs\adler32.rs',
     'zlib-rs\src\adler32\constants.rs', 'zlib-rs\src\adler32\short.rs',
     'zlib-rs\src\adler32\combine.rs', 'zlib-rs\src\adler32\generic.rs',
-    'verus\crc32.rs', 'specs\crc32.rs', 'proofs\crc32.rs',
+    'verus\crc32.rs', 'specs\crc32.rs', 'proofs\crc32.rs', 'proofs\crc_generator.rs',
     'zlib-rs\src\crc32\constants.rs', 'zlib-rs\src\crc32\combine.rs',
     'zlib-rs\src\crc32\tables.rs', 'zlib-rs\src\crc32\byte.rs',
     'specs\bitreader.rs', 'proofs\bitreader.rs', 'specs\huffman.rs', 'proofs\huffman.rs',
@@ -70,10 +127,1766 @@ $files = @(
     'zlib-rs\src\inflate\inftrees\lookahead.rs', 'zlib-rs\src\inflate\inftrees\layout.rs',
     'zlib-rs\src\lib.rs', 'zlib-rs\src\inflate.rs', 'zlib-rs\src\inflate\bitreader.rs',
     'libz-rs-sys\tests\inflate_sync.rs', 'libz-rs-sys\tests\dynamic_header.rs',
+    'libz-rs-sys\tests\inflate_mark.rs',
     'Cargo.toml', 'zlib-rs\Cargo.toml',
     'verus\verify.ps1', 'verus\check-negative-controls.ps1'
 )
 $cases = @(
+    @{
+        Name = 'equivalent-crc-cache-index'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'X2N_TABLE[k as usize & 31]'
+        New = 'X2N_TABLE[(k & 31) as usize]'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-cache-identity'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'let mut p: u32 = 1 << 31;'
+        New = 'let mut p: u32 = 0x8000_0000;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-cache-seed'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        DiagnosticFile = 'proofs\crc_generator.rs'
+        Old = '0x40000000, 0x20000000,'
+        New = '0x40000001, 0x20000000,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-crc-cache-square'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        DiagnosticFile = 'proofs\crc_generator.rs'
+        Old = '0x83852d0f, 0x30362f1a,'
+        New = '0x83852d0e, 0x30362f1a,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-crc-cache-lookup'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'X2N_TABLE[k as usize & 31]'
+        New = 'X2N_TABLE[k as usize & 15]'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-cache-byte-index'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'x2nmodp(len2, 3)'
+        New = 'x2nmodp(len2, 2)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-cache-length-shift'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'n >>= 1;'
+        New = 'n >>= 0;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-cache-no-progress'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'while n > 0 {'
+        New = "while n > 0 {`n        if n > 0 { continue; }"
+        Failure = 'decreases not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-cache-selected-bit'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'if (n & 1) != 0 {'
+        New = 'if (n & 1) == 0 {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-cache-combined-second'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'let result = crc32_combine_op(crc1, crc2, op);'
+        New = 'let result = crc32_combine_op(crc1, 0, op);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-crc-cache-concat-seed'
+        File = 'proofs\crc_generator.rs'
+        Old = '^ model::checksum_update(0, second),'
+        New = '^ model::checksum_update(start, second),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-generator-shift-bound'
+        File = 'specs\crc32.rs'
+        Old = 'if count == 0 { value }'
+        New = 'if count <= 0 { value }'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-generator-product-bound'
+        File = 'specs\crc32.rs'
+        Old = 'if index >= 32 { 0 }'
+        New = 'if 32 <= index { 0 }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-generator-zero-seed'
+        File = 'specs\crc32.rs'
+        DiagnosticFile = 'proofs\crc32.rs'
+        Old = 'if count == 0 { value }'
+        New = 'if count == 0 { if value == 0 { 1 } else { value } }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-generator-product-sum'
+        File = 'specs\crc32.rs'
+        DiagnosticFile = 'proofs\crc32.rs'
+        Old = '^ product_terms(a, b, index + 1)'
+        New = '| product_terms(a, b, index + 1)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-generator-product-coefficient'
+        File = 'specs\crc32.rs'
+        DiagnosticFile = 'proofs\crc32.rs'
+        Old = 'if a & coefficient_mask(index) != 0'
+        New = 'if a & coefficient_mask(index) == 0'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-generator-high-shift'
+        File = 'specs\crc32.rs'
+        DiagnosticFile = 'proofs\crc32.rs'
+        Old = 'if count == 0 { value } else { times_x(shift_bits(value, (count - 1) as nat)) }'
+        New = 'if count == 0 { value } else if count == 33 { value } else { times_x(shift_bits(value, (count - 1) as nat)) }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-generator-paired-product-bound'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        Old = 'while m != 0 {'
+        New = 'while m > 0 {'
+        Additional = @(@{
+            File = 'specs\crc32.rs'
+            Old = 'if index >= 32 { 0 }'
+            New = 'if 32 <= index { 0 }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-generator-paired-product-sum'
+        File = 'zlib-rs\src\crc32\combine.rs'
+        DiagnosticFile = 'proofs\crc32.rs'
+        Old = 'p ^= b;'
+        New = 'p |= b;'
+        Additional = @(@{
+            File = 'specs\crc32.rs'
+            Old = '^ product_terms(a, b, index + 1)'
+            New = '| product_terms(a, b, index + 1)'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-entry-initial'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = '    (0, 0)'
+        New = '    (0usize, 0usize)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-window-entry-clear'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = "*have = empty_have;`n    *next = empty_next;"
+        New = "*next = empty_next;`n    *have = empty_have;"
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-entry-initial-have'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = '    (0, 0)'
+        New = '    (1, 0)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-entry-initial-next'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = '    (0, 0)'
+        New = '    (0, 1)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-entry-clear-have'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = '*have = empty_have;'
+        New = 'if *have == 0 { *have = empty_have; }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-entry-clear-next'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = '*next = empty_next;'
+        New = 'if *next == 0 { *next = empty_next; }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-entry-empty-history'
+        File = 'specs\payload_match.rs'
+        DiagnosticFile = 'proofs\window_metadata.rs'
+        Old = 'Seq::new(have as nat, |i: int| bytes['
+        New = 'Seq::new(have as nat + 1, |i: int| bytes['
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-match-fill-index'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = 'index += 1;'
+        New = 'index = 1 + index;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-fill-counter'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = '*filled += length;'
+        New = '*filled = current + length;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-fill-cell'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = 'buffer[index] = element;'
+        New = 'buffer[index] = MaybeUninit::new(0);'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-match-fill-missing-last'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = 'while index < buffer.len() {'
+        New = 'while index < buffer.len().saturating_sub(1) {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-fill-no-progress'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = 'while index < buffer.len() {'
+        New = "while index < buffer.len() {`n        if index < buffer.len() { continue; }"
+        Failure = 'decreases not satisfied at continue'
+    },
+    @{
+        Name = 'wrong-match-fill-source'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = 'let element = buffer[current - 1];'
+        New = 'let element = buffer[0];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-match-fill-short-count'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = '*filled += length;'
+        New = '*filled += length.saturating_sub(1);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-fill-tail'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = 'fill_region(&mut buffer[current..][..length], element);'
+        New = "fill_region(&mut buffer[current..][..length], element);`n    if *filled < buffer.len() { buffer[*filled] = element; }"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-match-fill-missing-region'
+        File = 'zlib-rs\src\inflate\match_fill.rs'
+        Old = 'fill_region(&mut buffer[current..][..length], element);'
+        New = 'if length == 0 { fill_region(&mut buffer[current..][..length], element); }'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-match-progress-subtract'
+        File = 'zlib-rs\src\inflate\match_progress.rs'
+        Old = '*length -= copied;'
+        New = '*length = *length - copied;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-progress-complete'
+        File = 'zlib-rs\src\inflate\match_progress.rs'
+        Old = 'if *length == 0 {'
+        New = 'if *length < 1 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-progress-short-count'
+        File = 'zlib-rs\src\inflate\match_progress.rs'
+        Old = '*length -= copied;'
+        New = '*length -= copied.saturating_sub(1);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-progress-reset'
+        File = 'zlib-rs\src\inflate\match_progress.rs'
+        Old = '*length -= copied;'
+        New = '*length = copied;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-progress-completed-mode'
+        File = 'zlib-rs\src\inflate\match_progress.rs'
+        Old = '        Mode::Len'
+        New = '        Mode::Match'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-progress-pending-mode'
+        File = 'zlib-rs\src\inflate\match_progress.rs'
+        Old = '        Mode::Match'
+        New = '        Mode::Len'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-append-extent'
+        File = 'zlib-rs\src\inflate\match_append.rs'
+        Old = 'core::cmp::min(current + length + slack, capacity)'
+        New = 'core::cmp::min(capacity, slack + length + current)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-append-counter'
+        File = 'zlib-rs\src\inflate\match_append.rs'
+        Old = '*filled += length;'
+        New = '*filled = current + length;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-append-short-extent'
+        File = 'zlib-rs\src\inflate\match_append.rs'
+        Old = 'core::cmp::min(current + length + slack, capacity)'
+        New = 'core::cmp::min(current + slack, capacity)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-append-unbounded-extent'
+        File = 'zlib-rs\src\inflate\match_append.rs'
+        Old = 'core::cmp::min(current + length + slack, capacity)'
+        New = 'current + length + slack'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-append-short-count'
+        File = 'zlib-rs\src\inflate\match_append.rs'
+        Old = '*filled += length;'
+        New = '*filled += length.saturating_sub(1);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-append-reset-count'
+        File = 'zlib-rs\src\inflate\match_append.rs'
+        Old = '*filled += length;'
+        New = '*filled = length;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-append-missing-copy'
+        File = 'zlib-rs\src\inflate\match_append.rs'
+        Old = 'super::match_copy::copy_forward(buffer, current, distance, length);'
+        New = 'if length == 0 { super::match_copy::copy_forward(buffer, current, distance, length); }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-append-distance'
+        File = 'zlib-rs\src\inflate\match_append.rs'
+        Old = 'super::match_copy::copy_forward(buffer, current, distance, length);'
+        New = 'super::match_copy::copy_forward(buffer, current, 1, length);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-append-tail'
+        File = 'zlib-rs\src\inflate\window_append.rs'
+        Old = 'let pos = input.len() - size;'
+        New = 'let pos = input.len().saturating_sub(size);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-window-append-wrap'
+        File = 'zlib-rs\src\inflate\window_append.rs'
+        Old = 'if !start_part.is_empty() {'
+        New = 'if start_part.len() > 0 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-append-missing-wrap'
+        File = 'zlib-rs\src\inflate\window_append.rs'
+        Old = 'super::window_copy::copy_bytes(buffer, 0, start_part);'
+        New = 'if start_part.is_empty() { super::window_copy::copy_bytes(buffer, 0, start_part); }'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-append-missing-replacement'
+        File = 'zlib-rs\src\inflate\window_append.rs'
+        Old = 'super::window_copy::copy_bytes(buffer, 0, window_slice);'
+        New = 'if window_slice.is_empty() { super::window_copy::copy_bytes(buffer, 0, window_slice); }'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-append-replacement-count'
+        File = 'zlib-rs\src\inflate\window_append.rs'
+        Old = 'super::window_metadata::replace(have, next, size);'
+        New = 'super::window_metadata::replace(have, next, 0);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-append-cursor'
+        File = 'zlib-rs\src\inflate\window_append.rs'
+        Old = 'super::window_metadata::finish(have, next, size, first, start_part.len());'
+        New = "super::window_metadata::finish(have, next, size, first, start_part.len());`n        *next = 0;"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-output-append-counter'
+        File = 'zlib-rs\src\inflate\output_append.rs'
+        Old = '*filled += source.len();'
+        New = '*filled = current + source.len();'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-output-append-source'
+        File = 'zlib-rs\src\inflate\output_append.rs'
+        Old = 'super::output_copy::copy_slice(buffer, current, source);'
+        New = 'super::output_copy::copy_slice(buffer, current, &source[..]);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-output-append-short-count'
+        File = 'zlib-rs\src\inflate\output_append.rs'
+        Old = '*filled += source.len();'
+        New = '*filled += source.len().saturating_sub(1);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-output-append-reset-count'
+        File = 'zlib-rs\src\inflate\output_append.rs'
+        Old = '*filled += source.len();'
+        New = '*filled = source.len();'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-output-append-missing-copy'
+        File = 'zlib-rs\src\inflate\output_append.rs'
+        Old = 'super::output_copy::copy_slice(buffer, current, source);'
+        New = 'if source.is_empty() { super::output_copy::copy_slice(buffer, current, source); }'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-output-append-destination'
+        File = 'zlib-rs\src\inflate\output_append.rs'
+        Old = 'super::output_copy::copy_slice(buffer, current, source);'
+        New = 'super::output_copy::copy_slice(buffer, 0, source);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-window-copy-source'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = 'buffer[start..][..source.len()].copy_from_slice(&source[..]);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-window-copy-model'
+        File = 'specs\window_copy.rs'
+        Old = 'before.take(start as int) + source + before.skip((start + source.len()) as int)'
+        New = 'before.take(start as int) + (source + before.skip((start + source.len()) as int))'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-copy-source'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = "buffer[start..][..source.len()].copy_from_slice(source);`n    if source.len() > 1 { buffer[start] = source[1]; }"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-window-copy-destination'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = 'buffer[start.saturating_sub(1)..][..source.len()].copy_from_slice(source);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-window-copy-count'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = "let count = source.len().saturating_sub(1);`n    buffer[start..][..count].copy_from_slice(&source[..count]);"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-window-copy-prefix'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = "buffer[start..][..source.len()].copy_from_slice(source);`n    if start > 0 { buffer[start - 1] = 0; }"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-window-copy-tail'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = "buffer[start..][..source.len()].copy_from_slice(source);`n    if start + source.len() < buffer.len() { buffer[start + source.len()] = 0; }"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-window-copy-paired-source'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = 'buffer[start..][..source.len()].copy_from_slice(&source[..]);'
+        Additional = @(@{
+            File = 'specs\window_copy.rs'
+            Old = 'before.take(start as int) + source + before.skip((start + source.len()) as int)'
+            New = 'before.take(start as int) + (source + before.skip((start + source.len()) as int))'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-copy-paired-source'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        DiagnosticFile = 'proofs\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = "buffer[start..][..source.len()].copy_from_slice(source);`n    if source.len() > 1 { buffer[start] = source[1]; }"
+        Additional = @(@{
+            File = 'specs\window_copy.rs'
+            Old = 'before.take(start as int) + source + before.skip((start + source.len()) as int)'
+            New = 'before.take(start as int) + (if source.len() > 1 { source.update(0, source[1]) } else { source }) + before.skip((start + source.len()) as int)'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-window-copy-paired-tail'
+        File = 'zlib-rs\src\inflate\window_copy.rs'
+        DiagnosticFile = 'proofs\window_copy.rs'
+        Old = 'buffer[start..][..source.len()].copy_from_slice(source);'
+        New = "buffer[start..][..source.len()].copy_from_slice(source);`n    if start + source.len() < buffer.len() { buffer[start + source.len()] = 0; }"
+        Additional = @(@{
+            File = 'specs\window_copy.rs'
+            Old = 'before.skip((start + source.len()) as int)'
+            New = 'after.skip((start + source.len()) as int)'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-window-metadata-split'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = 'core::cmp::min(size - next, length)'
+        New = 'core::cmp::min(length, size - next)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-window-metadata-branch'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = 'if second != 0 {'
+        New = 'if second > 0 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-metadata-split'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = 'core::cmp::min(size - next, length)'
+        New = 'core::cmp::max(size - next, length)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-metadata-full-cursor'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = "*next = 0;`n    *have = size;"
+        New = "*next = size;`n    *have = size;"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-metadata-full-count'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = "*next = 0;`n    *have = size;"
+        New = "*next = 0;`n    *have = 0;"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-metadata-wrapped-cursor'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = '*next = second;'
+        New = '*next = 0;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-metadata-end-boundary'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = 'if *next == size {'
+        New = 'if *next != size {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-metadata-count'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = '*have += first;'
+        New = '*have += second;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-metadata-paired-split'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        Old = 'core::cmp::min(size - next, length)'
+        New = 'core::cmp::min(length, size - next)'
+        Additional = @(@{
+            File = 'specs\window_metadata.rs'
+            Old = 'planner::smaller((size - next) as nat, length as nat)'
+            New = 'planner::smaller(length as nat, (size - next) as nat)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-metadata-paired-cursor'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        DiagnosticFile = 'proofs\window_metadata.rs'
+        Old = '*next = second;'
+        New = '*next = 0;'
+        Additional = @(@{
+            File = 'specs\window_metadata.rs'
+            Old = '(old_next as int + length) % (size as int)'
+            New = 'if old_next as int + length > size { 0 } else { (old_next as int + length) % (size as int) }'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-metadata-paired-count'
+        File = 'zlib-rs\src\inflate\window_metadata.rs'
+        DiagnosticFile = 'proofs\window_metadata.rs'
+        Old = '*have += first;'
+        New = '*have = if *have + first == size { size } else { *have };'
+        Additional = @(@{
+            File = 'specs\window_metadata.rs'
+            Old = 'planner::smaller(size as nat, old_have as nat + length)'
+            New = 'if old_have as nat + length < size { old_have as nat } else { size as nat }'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-output-copy-source'
+        File = 'zlib-rs\src\inflate\output_copy.rs'
+        Old = 'buffer[current..][..source.len()].copy_from_slice(source);'
+        New = 'buffer[current..][..source.len()].copy_from_slice(&source[..]);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-output-copy-model'
+        File = 'specs\output_copy.rs'
+        Old = 'before.take(current as int) + source + before.skip((current + source.len()) as int)'
+        New = 'before.take(current as int) + (source + before.skip((current + source.len()) as int))'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-output-copy-source'
+        File = 'zlib-rs\src\inflate\output_copy.rs'
+        Old = 'buffer[current..][..source.len()].copy_from_slice(source);'
+        New = "buffer[current..][..source.len()].copy_from_slice(source);`n    if source.len() > 1 { buffer[current + 1] = source[0]; }"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-output-copy-destination'
+        File = 'zlib-rs\src\inflate\output_copy.rs'
+        Old = 'buffer[current..][..source.len()].copy_from_slice(source);'
+        New = 'buffer[current.saturating_sub(1)..][..source.len()].copy_from_slice(source);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-output-copy-prefix'
+        File = 'zlib-rs\src\inflate\output_copy.rs'
+        Old = 'buffer[current..][..source.len()].copy_from_slice(source);'
+        New = "buffer[current..][..source.len()].copy_from_slice(source);`n    if current > 0 { buffer[current - 1] = MaybeUninit::new(0); }"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-output-copy-tail'
+        File = 'zlib-rs\src\inflate\output_copy.rs'
+        Old = 'buffer[current..][..source.len()].copy_from_slice(source);'
+        New = "buffer[current..][..source.len()].copy_from_slice(source);`n    if current + source.len() < buffer.len() { buffer[current + source.len()] = MaybeUninit::new(0); }"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-output-copy-paired-source'
+        File = 'zlib-rs\src\inflate\output_copy.rs'
+        Old = 'buffer[current..][..source.len()].copy_from_slice(source);'
+        New = 'buffer[current..][..source.len()].copy_from_slice(&source[..]);'
+        Additional = @(@{
+            File = 'specs\output_copy.rs'
+            Old = 'before.take(current as int) + source + before.skip((current + source.len()) as int)'
+            New = 'before.take(current as int) + (source + before.skip((current + source.len()) as int))'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-output-copy-paired-source'
+        File = 'zlib-rs\src\inflate\output_copy.rs'
+        DiagnosticFile = 'proofs\output_copy.rs'
+        Old = 'buffer[current..][..source.len()].copy_from_slice(source);'
+        New = "buffer[current..][..source.len()].copy_from_slice(source);`n    if source.len() > 1 { buffer[current + 1] = source[0]; }"
+        Additional = @(@{
+            File = 'specs\output_copy.rs'
+            Old = 'before.take(current as int) + source + before.skip((current + source.len()) as int)'
+            New = 'before.take(current as int) + (if source.len() > 1 { source.update(1, source[0]) } else { source }) + before.skip((current + source.len()) as int)'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-output-copy-paired-tail'
+        File = 'zlib-rs\src\inflate\output_copy.rs'
+        DiagnosticFile = 'proofs\output_copy.rs'
+        Old = 'buffer[current..][..source.len()].copy_from_slice(source);'
+        New = "buffer[current..][..source.len()].copy_from_slice(source);`n    if current + source.len() < buffer.len() { buffer[current + source.len()] = MaybeUninit::new(0); }"
+        Additional = @(@{
+            File = 'specs\output_copy.rs'
+            Old = 'before.skip((current + source.len()) as int)'
+            New = 'after.skip((current + source.len()) as int)'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-match-nonoverlap-source'
+        File = 'zlib-rs\src\inflate\match_nonoverlap.rs'
+        Old = 'buffer.copy_within(start..start + length, current);'
+        New = 'buffer.copy_within(start..length + start, current);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-nonoverlap-destination'
+        File = 'zlib-rs\src\inflate\match_nonoverlap.rs'
+        Old = 'buffer.copy_within(start..start + length, current);'
+        New = 'buffer.copy_within(start..start + length, start + (current - start));'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-nonoverlap-source'
+        File = 'zlib-rs\src\inflate\match_nonoverlap.rs'
+        Old = 'buffer.copy_within(start..start + length, current);'
+        New = 'buffer.copy_within(start + 1..start + length + 1, current);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-nonoverlap-destination'
+        File = 'zlib-rs\src\inflate\match_nonoverlap.rs'
+        Old = 'buffer.copy_within(start..start + length, current);'
+        New = 'buffer.copy_within(start..start + length, current - 1);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-nonoverlap-count'
+        File = 'zlib-rs\src\inflate\match_nonoverlap.rs'
+        Old = 'buffer.copy_within(start..start + length, current);'
+        New = 'buffer.copy_within(start..start + length.saturating_sub(1), current);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-nonoverlap-tail'
+        File = 'zlib-rs\src\inflate\match_nonoverlap.rs'
+        Old = 'buffer.copy_within(start..start + length, current);'
+        New = "buffer.copy_within(start..start + length, current);`n    if current + length < buffer.len() { buffer[current + length] = buffer[start]; }"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-nonoverlap-paired-source'
+        File = 'zlib-rs\src\inflate\match_nonoverlap.rs'
+        Old = 'buffer.copy_within(start..start + length, current);'
+        New = 'buffer.copy_within(start..length + start, current);'
+        Additional = @(@{
+            File = 'specs\match_copy.rs'
+            Old = 'before[current - distance + (i - current) % (distance as int)]'
+            New = 'before[(i - current) % (distance as int) + current - distance]'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-copy-source'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        Old = 'buffer[current - distance + index]'
+        New = 'buffer[current + index - distance]'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-copy-model'
+        File = 'specs\match_copy.rs'
+        Old = 'before[current - distance + (i - current) % (distance as int)]'
+        New = 'before[(i - current) % (distance as int) + current - distance]'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-copy-constant-source'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        Old = 'buffer[current - distance + index]'
+        New = 'buffer[current - distance]'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-copy-destination'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        Old = 'buffer[current + index] = buffer[current - distance + index];'
+        New = 'buffer[index] = buffer[current - distance + index];'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-copy-missing-last'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        Old = 'while index < length {'
+        New = 'while index + 1 < length {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-copy-no-progress'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        Old = 'while index < length {'
+        New = "while index < length {`n        if index < length { continue; }"
+        Failure = 'decreases not satisfied'
+    },
+    @{
+        Name = 'wrong-match-copy-tail'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        Old = 'buffer[current + index] = buffer[current - distance + index];'
+        New = "buffer[current + index] = buffer[current - distance + index];`n        if current + length < buffer.len() { buffer[current + length] = buffer[current - 1]; }"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-copy-paired-source'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        Old = 'buffer[current - distance + index]'
+        New = 'buffer[current + index - distance]'
+        Additional = @(
+            @{
+                File = 'specs\match_copy.rs'
+                Old = 'before[current - distance + (i - current) % (distance as int)]'
+                New = 'before[(i - current) % (distance as int) + current - distance]'
+            },
+            @{
+                File = 'specs\match_copy.rs'
+                Old = 'history[history.len() - distance + i % (distance as int)]'
+                New = 'history[i % (distance as int) + history.len() - distance]'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-copy-paired-constant'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        DiagnosticFile = 'proofs\match_copy.rs'
+        Old = 'buffer[current - distance + index]'
+        New = 'buffer[current - distance]'
+        Additional = @(
+            @{
+                File = 'specs\match_copy.rs'
+                Old = 'before[current - distance + (i - current) % (distance as int)]'
+                New = 'before[current - distance]'
+            },
+            @{
+                File = 'specs\match_copy.rs'
+                Old = 'history[history.len() - distance + i % (distance as int)]'
+                New = 'history[history.len() - distance]'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-copy-paired-tail'
+        File = 'zlib-rs\src\inflate\match_copy.rs'
+        DiagnosticFile = 'proofs\match_copy.rs'
+        Old = 'buffer[current + index] = buffer[current - distance + index];'
+        New = "buffer[current + index] = buffer[current - distance + index];`n        if current + length < buffer.len() { buffer[current + length] = buffer[current - 1]; }"
+        Additional = @(@{
+            File = 'specs\match_copy.rs'
+            Old = '0 <= i < after.len()'
+            New = '0 <= i < current + length'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-literal-output-byte'
+        File = 'zlib-rs\src\inflate\literal_output.rs'
+        Old = 'buffer[*filled] = MaybeUninit::new(byte);'
+        New = 'buffer[*filled] = MaybeUninit::new(byte.wrapping_add(0));'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-literal-output-model'
+        File = 'specs\literal_output.rs'
+        Old = 'after[filled as int].as_option() == Some(byte)'
+        New = 'after[filled as int].as_option() == Some(((byte as int + 0) % 256) as u8)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-literal-output-byte'
+        File = 'zlib-rs\src\inflate\literal_output.rs'
+        Old = 'buffer[*filled] = MaybeUninit::new(byte);'
+        New = 'buffer[*filled] = MaybeUninit::new(byte.wrapping_add(1));'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-literal-output-counter'
+        File = 'zlib-rs\src\inflate\literal_output.rs'
+        Old = '*filled += 1;'
+        New = '*filled += 0;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-literal-output-prefix'
+        File = 'zlib-rs\src\inflate\literal_output.rs'
+        Old = 'buffer[*filled] = MaybeUninit::new(byte);'
+        New = 'buffer[if *filled == 0 { 0 } else { *filled - 1 }] = MaybeUninit::new(byte);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-literal-output-tail'
+        File = 'zlib-rs\src\inflate\literal_output.rs'
+        Old = '*filled += 1;'
+        New = "*filled += 1;`n    if *filled < buffer.len() { buffer[*filled] = MaybeUninit::new(byte); }"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-literal-output-paired-byte'
+        File = 'zlib-rs\src\inflate\literal_output.rs'
+        Old = 'buffer[*filled] = MaybeUninit::new(byte);'
+        New = 'buffer[*filled] = MaybeUninit::new(byte.wrapping_add(0));'
+        Additional = @(@{
+            File = 'specs\literal_output.rs'
+            Old = 'after[filled as int].as_option() == Some(byte)'
+            New = 'after[filled as int].as_option() == Some(((byte as int + 0) % 256) as u8)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-literal-output-paired-byte'
+        File = 'zlib-rs\src\inflate\literal_output.rs'
+        DiagnosticFile = 'proofs\literal_output.rs'
+        Old = 'buffer[*filled] = MaybeUninit::new(byte);'
+        New = 'buffer[*filled] = MaybeUninit::new(byte.wrapping_add(1));'
+        Additional = @(@{
+            File = 'specs\literal_output.rs'
+            Old = 'after[filled as int].as_option() == Some(byte)'
+            New = 'after[filled as int].as_option() == Some(((byte as int + 1) % 256) as u8)'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-literal-output-paired-tail'
+        File = 'zlib-rs\src\inflate\literal_output.rs'
+        DiagnosticFile = 'proofs\literal_output.rs'
+        Old = '*filled += 1;'
+        New = "*filled += 1;`n    if *filled < buffer.len() { buffer[*filled] = MaybeUninit::new(byte); }"
+        Additional = @(@{
+            File = 'specs\literal_output.rs'
+            Old = '0 <= i < before.len() && i != filled'
+            New = '0 <= i < filled'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-match-window-minimum'
+        File = 'zlib-rs\src\inflate\payload_match.rs'
+        Old = 'core::cmp::min(copy, length)'
+        New = 'core::cmp::min(length, copy)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-origin-model'
+        File = 'specs\payload_match.rs'
+        Old = '(next as int + size - needed) % (size as int)'
+        New = '(size as int + next - needed) % (size as int)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-history-equality'
+        File = 'zlib-rs\src\inflate\payload_match.rs'
+        Old = 'if copy > have {'
+        New = 'if copy >= have {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-exhaustion-priority'
+        File = 'zlib-rs\src\inflate\payload_match.rs'
+        Old = 'if remaining == 0 {'
+        New = 'if remaining == 0 && length == 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-window-length'
+        File = 'zlib-rs\src\inflate\payload_match.rs'
+        Old = 'copy = core::cmp::min(copy, length);'
+        New = 'copy = core::cmp::min(copy, copy);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-window-capacity'
+        File = 'zlib-rs\src\inflate\payload_match.rs'
+        Old = 'copy = core::cmp::min(copy, remaining);'
+        New = 'copy = core::cmp::min(copy, length);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-output-length'
+        File = 'zlib-rs\src\inflate\payload_match.rs'
+        Old = 'count: core::cmp::min(length, remaining),'
+        New = 'count: core::cmp::max(length, remaining),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-paired-origin'
+        File = 'zlib-rs\src\inflate\payload_match.rs'
+        Old = 'size - copy'
+        New = 'size - (copy + 0)'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\inflate\payload_match.rs'
+                Old = 'next - copy'
+                New = 'next - (copy + 0)'
+            },
+            @{
+                File = 'specs\payload_match.rs'
+                Old = '(next as int + size - needed) % (size as int)'
+                New = '(size as int + next - needed) % (size as int)'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-paired-origin'
+        File = 'zlib-rs\src\inflate\payload_match.rs'
+        DiagnosticFile = 'proofs\payload_match.rs'
+        Old = 'size - copy'
+        New = 'size - copy + 1'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\inflate\payload_match.rs'
+                Old = 'next - copy'
+                New = 'next - copy + 1'
+            },
+            @{
+                File = 'specs\payload_match.rs'
+                Old = '(next as int + size - needed) % (size as int)'
+                New = '1 + (next as int + size - needed) % (size as int)'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-distance-extra-limit'
+        File = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+        Old = 'if strict && *offset > maximum {'
+        New = 'if strict && maximum < *offset {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-distance-extra-limit-model'
+        File = 'specs\payload_distance_extra.rs'
+        Old = 'if strict && offset > maximum { Mode::Bad } else { Mode::Match }'
+        New = 'if strict && maximum < offset { Mode::Bad } else { Mode::Match }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-distance-extra-limit-equality'
+        File = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+        Old = 'if strict && *offset > maximum {'
+        New = 'if strict && *offset >= maximum {'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-distance-extra-disabled-limit'
+        File = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+        Old = 'if strict && *offset > maximum {'
+        New = 'if *offset > maximum {'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-distance-extra-missing-base'
+        File = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+        Old = '*offset += value as usize;'
+        New = '*offset = value as usize;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-distance-extra-missing-counter'
+        File = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+        Old = '*back += width;'
+        New = '*back += 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-distance-extra-premature-error'
+        File = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+        Old = 'let (advanced, outcome) = payload_extra::read_extra(word, count, input, width);'
+        New = "if strict && *offset > maximum { return (0, Some(Mode::Bad)); }`n    let (advanced, outcome) = payload_extra::read_extra(word, count, input, width);"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-distance-extra-paired-limit'
+        File = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+        Old = 'if strict && *offset > maximum {'
+        New = 'if strict && maximum < *offset {'
+        Additional = @(@{
+            File = 'specs\payload_distance_extra.rs'
+            Old = 'if strict && offset > maximum { Mode::Bad } else { Mode::Match }'
+            New = 'if strict && maximum < offset { Mode::Bad } else { Mode::Match }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-distance-extra-paired-limit'
+        File = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+        DiagnosticFile = 'proofs\payload_distance_extra.rs'
+        Old = 'if strict && *offset > maximum {'
+        New = 'if strict && *offset >= maximum {'
+        Additional = @(@{
+            File = 'specs\payload_distance_extra.rs'
+            Old = 'if strict && offset > maximum { Mode::Bad } else { Mode::Match }'
+            New = 'if strict && offset >= maximum { Mode::Bad } else { Mode::Match }'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-payload-distance-bit-sum'
+        File = 'zlib-rs\src\inflate\payload_distance.rs'
+        Old = '*back += root as usize + code.bits as usize;'
+        New = '*back += code.bits as usize + root as usize;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-payload-distance-counter-model'
+        File = 'specs\payload_distance.rs'
+        Old = 'back as int == old_back as int + root as int + code.bits as int'
+        New = 'back as int == old_back as int + code.bits as int + root as int'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-distance-missing-leaf'
+        File = 'zlib-rs\src\inflate\payload_distance.rs'
+        Old = '*back += root as usize + code.bits as usize;'
+        New = '*back += root as usize;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-distance-missing-root'
+        File = 'zlib-rs\src\inflate\payload_distance.rs'
+        Old = '*back += root as usize + code.bits as usize;'
+        New = '*back += code.bits as usize;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-distance-suspended-back'
+        File = 'zlib-rs\src\inflate\payload_distance.rs'
+        Old = 'None => None,'
+        New = 'None => { *back = 0; None },'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-distance-complete-as-suspension'
+        File = 'zlib-rs\src\inflate\payload_distance.rs'
+        Old = 'Some(payload_state::distance_step(code, offset, extra))'
+        New = '{ payload_state::distance_step(code, offset, extra); None }'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-payload-distance-paired-counter'
+        File = 'zlib-rs\src\inflate\payload_distance.rs'
+        Old = '*back += root as usize + code.bits as usize;'
+        New = '*back += code.bits as usize + root as usize;'
+        Additional = @(@{
+            File = 'specs\payload_distance.rs'
+            Old = 'back as int == old_back as int + root as int + code.bits as int'
+            New = 'back as int == old_back as int + code.bits as int + root as int'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-distance-paired-missing-leaf'
+        File = 'zlib-rs\src\inflate\payload_distance.rs'
+        DiagnosticFile = 'proofs\payload_distance.rs'
+        Old = '*back += root as usize + code.bits as usize;'
+        New = '*back += root as usize;'
+        Additional = @(@{
+            File = 'specs\payload_distance.rs'
+            Old = 'back as int == old_back as int + root as int + code.bits as int'
+            New = 'back as int == old_back as int + root as int'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-payload-extra-width'
+        File = 'zlib-rs\src\inflate\payload_extra.rs'
+        Old = 'let used = width as u8;'
+        New = 'let used = (width + 0) as u8;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-payload-extra-domain'
+        File = 'specs\payload_extra.rs'
+        Old = 'count <= 64 && width <= 15 && pending.len() % 8 == 0'
+        New = 'count <= 64 && width < 16 && pending.len() % 8 == 0'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-extra-value'
+        File = 'zlib-rs\src\inflate\payload_extra.rs'
+        Old = 'let value = buffer::peek_bits(*word, width);'
+        New = 'let value = buffer::peek_bits(*word, width) >> 1;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-extra-no-drop'
+        File = 'zlib-rs\src\inflate\payload_extra.rs'
+        Old = 'let used = width as u8;'
+        New = 'let used = 0u8;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-extra-length-base'
+        File = 'zlib-rs\src\inflate\payload_extra.rs'
+        Old = '*length += value as usize;'
+        New = '*length = value as usize;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-extra-was-frame'
+        File = 'zlib-rs\src\inflate\payload_extra.rs'
+        Old = '*was = *length;'
+        New = '*was = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-payload-extra-paired-width'
+        File = 'zlib-rs\src\inflate\payload_extra.rs'
+        Old = 'let used = width as u8;'
+        New = 'let used = (width + 0) as u8;'
+        Additional = @(@{
+            File = 'specs\payload_extra.rs'
+            Old = 'if outcome.is_some() { width as nat } else { 0 }'
+            New = 'if outcome.is_some() { width as nat + 0 } else { 0 }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-extra-paired-width'
+        File = 'zlib-rs\src\inflate\payload_extra.rs'
+        DiagnosticFile = 'proofs\payload_extra.rs'
+        Old = 'let used = width as u8;'
+        New = 'let used = if width == 0 { 0 } else { (width - 1) as u8 };'
+        Additional = @(@{
+            File = 'specs\payload_extra.rs'
+            Old = 'if outcome.is_some() { width as nat } else { 0 }'
+            New = 'if outcome.is_some() && width > 0 { (width - 1) as nat } else { 0 }'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-payload-state-eob-guard'
+        File = 'zlib-rs\src\inflate\payload_state.rs'
+        Old = 'else if code.op & 32 != 0 {'
+        New = 'else if 32 & code.op != 0 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-payload-state-back-sum'
+        File = 'zlib-rs\src\inflate\payload_state.rs'
+        Old = '*back = root as usize + code.bits as usize;'
+        New = '*back = code.bits as usize + root as usize;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-state-eob-priority'
+        File = 'zlib-rs\src\inflate\payload_state.rs'
+        Old = 'else if code.op & 32 != 0 {'
+        New = 'else if code.op & 32 != 0 && code.op & 64 == 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-payload-state-literal-value'
+        File = 'zlib-rs\src\inflate\payload_state.rs'
+        Old = '*length = code.val as usize;'
+        New = '*length = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-payload-state-distance-extra'
+        File = 'zlib-rs\src\inflate\payload_state.rs'
+        Old = "        *extra = (code.op & 15) as usize;`n        Mode::DistExt"
+        New = "        *extra = (code.op & 7) as usize;`n        Mode::DistExt"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-payload-state-suspended-back'
+        File = 'zlib-rs\src\inflate\payload_state.rs'
+        Old = '*back = 0;'
+        New = '*back = 1;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-state-reserved-symbol'
+        File = 'specs\payload_state.rs'
+        DiagnosticFile = 'proofs\payload_state.rs'
+        Old = 'mode == Mode::Bad && length == 0 && back == used && extra == old_extra'
+        New = 'mode == Mode::LenExt && length == 0 && back == used && extra == old_extra'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-payload-state-paired-eob'
+        File = 'zlib-rs\src\inflate\payload_state.rs'
+        Old = 'else if code.op & 32 != 0 {'
+        New = 'else if 32 & code.op != 0 {'
+        Additional = @(@{
+            File = 'specs\payload_state.rs'
+            Old = 'else if code.op & 32 != 0 {'
+            New = 'else if 32 & code.op != 0 {'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-state-paired-eob'
+        File = 'zlib-rs\src\inflate\payload_state.rs'
+        DiagnosticFile = 'proofs\payload_state.rs'
+        Old = 'else if code.op & 32 != 0 {'
+        New = 'else if code.op & 32 != 0 && code.op & 64 == 0 {'
+        Additional = @(@{
+            File = 'specs\payload_state.rs'
+            Old = 'else if code.op & 32 != 0 {'
+            New = 'else if code.op & 32 != 0 && code.op & 64 == 0 {'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-payload-decode-bit-sum'
+        File = 'zlib-rs\src\inflate\payload_decode.rs'
+        Old = 'let used = root + code.bits;'
+        New = 'let used = code.bits + root;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-payload-decode-source-bound'
+        File = 'specs\payload_decode.rs'
+        Old = '1 <= lengths[symbol] <= 15'
+        New = '1 <= lengths[symbol] < 16'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-decode-leaf-only-drop'
+        File = 'zlib-rs\src\inflate\payload_decode.rs'
+        Old = 'let used = root + code.bits;'
+        New = 'let used = code.bits;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-decode-shift-direction'
+        File = 'specs\payload_decode.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_decode.rs'
+        Old = '&& word == read_word >> ((root as int + code.bits as int) as u8)'
+        New = '&& word == read_word << ((root as int + code.bits as int) as u8)'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-decode-source-prefix'
+        File = 'specs\payload_decode.rs'
+        DiagnosticFile = 'proofs\payload_decode.rs'
+        Old = '== h::canonical_prefix(lengths, symbol)'
+        New = '== h::canonical_prefix(lengths, symbol) as int + 1'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-decode-empty-drop'
+        File = 'specs\payload_decode.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_decode.rs'
+        Old = 'Some((code, root)) => root as nat + code.bits as nat, None => 0'
+        New = 'Some((code, root)) => root as nat + code.bits as nat, None => 1'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-payload-decode-paired-width'
+        File = 'zlib-rs\src\inflate\payload_decode.rs'
+        Old = 'let used = root + code.bits;'
+        New = 'let used = code.bits + root;'
+        Additional = @(@{
+            File = 'specs\payload_decode.rs'
+            Old = 'Some((code, root)) => root as nat + code.bits as nat, None => 0'
+            New = 'Some((code, root)) => code.bits as nat + root as nat, None => 0'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-decode-paired-width'
+        File = 'zlib-rs\src\inflate\payload_decode.rs'
+        DiagnosticFile = 'proofs\payload_decode.rs'
+        Old = 'let used = root + code.bits;'
+        New = 'let used = code.bits;'
+        Additional = @(
+            @{
+                File = 'specs\payload_decode.rs'
+                Old = 'Some((code, root)) => root as nat + code.bits as nat, None => 0'
+                New = 'Some((code, root)) => code.bits as nat, None => 0'
+            },
+            @{
+                File = 'specs\payload_decode.rs'
+                Old = '&& count as int == read_count as int - root as int - code.bits as int'
+                New = '&& count as int == read_count as int - code.bits as int'
+            },
+            @{
+                File = 'specs\payload_decode.rs'
+                Old = '&& word == read_word >> ((root as int + code.bits as int) as u8)'
+                New = '&& word == read_word >> code.bits'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-payload-symbol-child-guard'
+        File = 'zlib-rs\src\inflate\payload_symbol.rs'
+        Old = 'if link.op & 0xf0 == 0 && (!literals || link.op != 0) {'
+        New = 'if link.op & 0xf0 == 0 && (link.op != 0 || !literals) {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-payload-symbol-accounting'
+        File = 'zlib-rs\src\inflate\payload_symbol.rs'
+        Old = 'let advanced = root_advanced + child_advanced;'
+        New = 'let advanced = child_advanced + root_advanced;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-symbol-input-suffix'
+        File = 'zlib-rs\src\inflate\payload_symbol.rs'
+        Old = 'let remaining = &input[root_advanced..];'
+        New = 'let remaining = &input[..];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-payload-symbol-root-contribution'
+        File = 'zlib-rs\src\inflate\payload_symbol.rs'
+        Old = 'Some(code) => Some((code, link.bits)),'
+        New = 'Some(code) => Some((code, 0u8)),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'false-payload-symbol-accounting'
+        File = 'specs\payload_symbol.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_symbol.rs'
+        Old = '&& final_count as int == count as int + 8 * advanced && final_count <= 64'
+        New = '&& final_count as int == count as int + 8 * advanced + 1 && final_count <= 64'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'weakened-payload-symbol-root-contribution'
+        File = 'specs\payload_symbol.rs'
+        DiagnosticFile = 'proofs\payload_symbol.rs'
+        Old = 'dropped == link.bits'
+        New = '(dropped == link.bits || dropped == 0u8)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-payload-symbol-paired-accounting'
+        File = 'zlib-rs\src\inflate\payload_symbol.rs'
+        Old = 'let advanced = root_advanced + child_advanced;'
+        New = 'let advanced = child_advanced + root_advanced;'
+        Additional = @(@{
+            File = 'specs\payload_symbol.rs'
+            Old = '&& final_count as int == count as int + 8 * advanced && final_count <= 64'
+            New = '&& final_count as int == 8 * advanced + count as int && final_count <= 64'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-symbol-paired-accounting'
+        File = 'zlib-rs\src\inflate\payload_symbol.rs'
+        Old = 'let advanced = root_advanced + child_advanced;'
+        New = 'let advanced = root_advanced + child_advanced + 1;'
+        Additional = @(@{
+            File = 'specs\payload_symbol.rs'
+            Old = '&& final_count as int == count as int + 8 * advanced && final_count <= 64'
+            New = '&& (final_count as int == count as int + 8 * advanced || final_count as int == count as int + 8 * (advanced as int - 1)) && final_count <= 64'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'false-payload-symbol-fixed-distance-width'
+        File = 'zlib-rs\src\inflate\inffixed_tbl.rs'
+        Old = 'crate::payload_symbol_specs::ready(result@, 5, false),'
+        New = 'crate::payload_symbol_specs::ready(result@, 6, false),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-payload-child-readiness'
+        File = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = 'if link.bits + here.bits <= *count {'
+        New = 'if *count >= link.bits + here.bits {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-payload-child-width-bound'
+        File = 'specs\payload_child.rs'
+        Old = '&& link.bits as int + entry(table, link, candidate).bits <= 15'
+        New = '&& link.bits as int + entry(table, link, candidate).bits < 16'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-child-readiness'
+        File = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = 'if link.bits + here.bits <= *count {'
+        New = 'if here.bits <= *count {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'false-payload-child-accounting'
+        File = 'specs\payload_child.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = '&& final_count as int == count as int + 8 * advanced && final_count <= 64'
+        New = '&& final_count as int == count as int + 8 * advanced + 1 && final_count <= 64'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-payload-child-index'
+        File = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = 'let index = lookup_subtable_index(*word, link);'
+        New = 'let index = lookup_subtable_index(*word ^ (1u64 << link.bits), link);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'false-payload-child-root-prefix'
+        File = 'specs\payload_child.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = '&& root_key(word, link.bits as nat) == root_key(before, link.bits as nat)'
+        New = '&& root_key(word, link.bits as nat) != root_key(before, link.bits as nat)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'false-payload-child-success-entry'
+        File = 'specs\payload_child.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = 'Some(code) => code == entry(table, link, word)'
+        New = 'Some(code) => code != entry(table, link, word)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'weakened-payload-child-minimality'
+        File = 'specs\payload_child.rs'
+        DiagnosticFile = 'proofs\payload_child.rs'
+        Old = '&& skipped(table, link, before, count, pending, advanced)'
+        New = '&& (skipped(table, link, before, count, pending, advanced) || advanced > 1)'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-payload-root-readiness'
+        File = 'zlib-rs\src\inflate\payload_root.rs'
+        Old = 'if here.bits <= *count {'
+        New = 'if *count >= here.bits {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-payload-root-width-bound'
+        File = 'specs\payload_root.rs'
+        Old = '1 <= (#[trigger] table[index]).bits <= 15'
+        New = '1 <= (#[trigger] table[index]).bits < 16'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-root-readiness'
+        File = 'zlib-rs\src\inflate\payload_root.rs'
+        Old = 'if here.bits <= *count {'
+        New = 'if here.bits >= *count {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'false-payload-root-accounting'
+        File = 'specs\payload_root.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_root.rs'
+        Old = 'final_count as int == count as int + 8 * advanced && final_count <= 64'
+        New = 'final_count as int == count as int + 8 * advanced + 1 && final_count <= 64'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-payload-root-waiting-prefix'
+        File = 'specs\payload_root.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_root.rs'
+        Old = '&& count as int + 8 * advanced < entry(table, root, word).bits'
+        New = '&& count as int + 8 * advanced >= entry(table, root, word).bits'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'false-payload-root-success-entry'
+        File = 'specs\payload_root.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\payload_root.rs'
+        Old = 'Some(code) => code == entry(table, root, word) && code.bits <= final_count,'
+        New = 'Some(code) => code != entry(table, root, word) && code.bits <= final_count,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'false-payload-root-link-extent'
+        File = 'specs\payload_root.rs'
+        DiagnosticFile = 'proofs\payload_root.rs'
+        Old = 'linked_table_specs::region(root, used, code)'
+        New = 'linked_table_specs::region(root, used, code) && code.val >= used'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'weakened-payload-root-minimality'
+        File = 'specs\payload_root.rs'
+        DiagnosticFile = 'proofs\payload_root.rs'
+        Old = '&& skipped(table, root, before, count, pending, advanced)'
+        New = '&& (skipped(table, root, before, count, pending, advanced) || advanced > 1)'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-wire-alphabet-total'
+        File = 'specs\header_transition.rs'
+        Old = 'counts.2 as nat, counts.0 as nat + counts.1 as nat,'
+        New = 'counts.2 as nat, counts.1 as nat + counts.0 as nat,'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wire-routing-conjunction'
+        File = 'specs\header_transition.rs'
+        Old = '&& applied(before_meta, after_meta, step) && action == header_state::action(step)'
+        New = '&& action == header_state::action(step) && applied(before_meta, after_meta, step)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-wire-count-identity'
+        File = 'specs\header_transition.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\inftrees\header_phase.rs'
+        Old = 'DynamicHeaderOutcome::Header { counts, outcome: alphabet_outcome(step) }'
+        New = 'DynamicHeaderOutcome::Header { counts: (counts.1, counts.0, counts.2), outcome: alphabet_outcome(step) }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wire-alphabet-target'
+        File = 'specs\header_transition.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\inftrees\header_phase.rs'
+        Old = 'counts.2 as nat, counts.0 as nat + counts.1 as nat,'
+        New = '(counts.2 + 1) as nat, counts.0 as nat + counts.1 as nat,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wire-resumption-availability'
+        File = 'specs\header_transition.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\inftrees\header_phase.rs'
+        Old = '(pending.len() / 8) as nat, before, after, outcome),'
+        New = '(pending.len() / 8 + 1) as nat, before, after, outcome),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wire-native-alphabet-mode'
+        File = 'specs\header_transition.rs'
+        DiagnosticFile = 'zlib-rs\src\inflate\header_state.rs'
+        Old = 'after.mode == Mode::LenLens && after.counts == counts'
+        New = 'after.mode == Mode::CodeLens && after.counts == counts'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'false-wire-parser-workspace'
+        File = 'specs\header_tables.rs'
+        Old = 'before, after, pending, before_header, header, before_work, boundary.work,'
+        New = 'before, after, pending, before_header, header, before_work, work,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-wire-install-completion'
+        File = 'specs\header_tables.rs'
+        Old = 'crate::header_state::HeaderAction::Complete)'
+        New = 'crate::header_state::HeaderAction::MissingEob)'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-installed-used-sum'
+        File = 'zlib-rs\src\inflate\header_tables.rs'
+        Old = '*next += distance_used;'
+        New = '*next = distance_used + *next;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-installed-capacity-bounds'
+        File = 'specs\header_tables.rs'
+        Old = 'literal_used <= 1332 && distance_used <= 592'
+        New = 'distance_used <= 592 && literal_used <= 1332'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-installed-used-total'
+        File = 'zlib-rs\src\inflate\header_tables.rs'
+        Old = '*next += distance_used;'
+        New = '*next = distance_used;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-installed-distance-selector'
+        File = 'zlib-rs\src\inflate\header_tables.rs'
+        Old = 'dist_table.codes = Codes::Dist;'
+        New = 'dist_table.codes = Codes::Len;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-installed-error-priority'
+        File = 'zlib-rs\src\inflate\header_tables.rs'
+        Old = 'return InstallOutcome::InvalidLiterals;'
+        New = 'return InstallOutcome::InvalidDistances;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-install-completion-gate'
+        File = 'zlib-rs\src\inflate\header_tables.rs'
+        Old = 'if !matches!(action, HeaderAction::Complete) {'
+        New = 'if matches!(action, HeaderAction::Complete) {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'false-installed-workspace-chain'
+        File = 'specs\header_tables.rs'
+        Old = 'original_literals, literals, original_work, literal_work,'
+        New = 'original_literals, literals, original_work, work,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'false-read-install-literal-frame'
+        File = 'zlib-rs\src\inflate\header_tables.rs'
+        Old = '&& final(literals)@ == old(literals)@'
+        New = '&& final(literals)@ != old(literals)@'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-header-persist-branch'
+        File = 'zlib-rs\src\inflate\header_state.rs'
+        Old = 'if matches!(action, HeaderAction::NeedInput) {'
+        New = 'if match action { HeaderAction::NeedInput => true, _ => false } {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-persist-mode'
+        File = 'zlib-rs\src\inflate\header_state.rs'
+        Old = '*saved_mode = *mode;'
+        New = '*saved_mode = Mode::Head;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'false-header-nonsuspend-frame'
+        File = 'zlib-rs\src\inflate\header_state.rs'
+        Old = '*final(saved_mode) == *old(saved_mode)'
+        New = '*final(saved_mode) != *old(saved_mode)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-header-reset-zero'
+        File = 'zlib-rs\src\inflate\header_state.rs'
+        Old = '*next = 0;'
+        New = '*next = 0usize;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-reset-mode'
+        File = 'zlib-rs\src\inflate\header_state.rs'
+        Old = '*mode = Mode::Head;'
+        New = '*mode = Mode::Type;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-reset-used'
+        File = 'zlib-rs\src\inflate\header_state.rs'
+        Old = '*next = 0;'
+        New = '*next = 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'false-header-reset-distance-selector'
+        File = 'zlib-rs\src\inflate\header_state.rs'
+        Old = 'final(dist_table).codes == Codes::Fixed && final(dist_table).bits == 0,'
+        New = 'final(dist_table).codes == Codes::Dist && final(dist_table).bits == 0,'
+        Failure = 'postcondition not satisfied'
+    },
     @{
         Name = 'equivalent-state-lengths-entry'
         File = 'zlib-rs\src\inflate\header_state.rs'

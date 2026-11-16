@@ -1,0 +1,169 @@
+[
+  {
+    "control": "equivalent-closing-state-budget",
+    "exit": 0,
+    "verified": 744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "81F88F3470E5B1CA8AC202486977FF356EB63DADD1C796F70437032E8067F81F",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "81F88F3470E5B1CA8AC202486977FF356EB63DADD1C796F70437032E8067F81F"
+    }
+  },
+  {
+    "control": "wrong-closing-state-frontier",
+    "exit": 101,
+    "verified": 742,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "BC0660E20158861741E77802A0AF96A08869A3A88F55B78D4D03B222B147C102",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "BC0660E20158861741E77802A0AF96A08869A3A88F55B78D4D03B222B147C102"
+    }
+  },
+  {
+    "control": "equivalent-closing-edge-consumption",
+    "exit": 0,
+    "verified": 744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "73243EA0437A1646E2B499BC8D27F9441D66B96CFF4F3BED16E7DA456F9E8E4A",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "73243EA0437A1646E2B499BC8D27F9441D66B96CFF4F3BED16E7DA456F9E8E4A"
+    }
+  },
+  {
+    "control": "wrong-closing-edge-consumption",
+    "exit": 101,
+    "verified": 742,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "79A1C52FAD69D4CFA05BB8820A5C154D7F11F749221A709900C0869F88D6DF16",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "79A1C52FAD69D4CFA05BB8820A5C154D7F11F749221A709900C0869F88D6DF16"
+    }
+  },
+  {
+    "control": "wrong-closing-edge-doubling",
+    "exit": 101,
+    "verified": 742,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "80E38892CF2B1388AC6765FD03EB81FB00DDB989A52EAED1D8D9870F668FB1DF",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "80E38892CF2B1388AC6765FD03EB81FB00DDB989A52EAED1D8D9870F668FB1DF"
+    }
+  },
+  {
+    "control": "equivalent-closing-rounding",
+    "exit": 0,
+    "verified": 744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "72F93F627606C81F2E13CB861DE0F807B567F9E863CCAD29B1A81569D4EC2B08",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "72F93F627606C81F2E13CB861DE0F807B567F9E863CCAD29B1A81569D4EC2B08"
+    }
+  },
+  {
+    "control": "wrong-closing-rounding",
+    "exit": 101,
+    "verified": 741,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "8FAD525D0D54148150C9A130912ECDFE951499DED93DF770EAF34C0153B34858",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "8FAD525D0D54148150C9A130912ECDFE951499DED93DF770EAF34C0153B34858"
+    }
+  },
+  {
+    "control": "equivalent-closing-cell-weight",
+    "exit": 0,
+    "verified": 744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "2E12E0027C8A511221A03CAC86C4107B7EBC93124E40C693D01AA481F2740AA7",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "2E12E0027C8A511221A03CAC86C4107B7EBC93124E40C693D01AA481F2740AA7"
+    }
+  },
+  {
+    "control": "wrong-closing-cell-weight",
+    "exit": 101,
+    "verified": 742,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B716CD89ECBA45CC2DACB89BF325A3CA86655F114ABC86763D79DFDC4F7D47F9",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "B716CD89ECBA45CC2DACB89BF325A3CA86655F114ABC86763D79DFDC4F7D47F9"
+    }
+  },
+  {
+    "control": "equivalent-bellman-edge-budget",
+    "exit": 0,
+    "verified": 744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "E21AADEC98A5B0B5822D462767B9AED9F3ADD865FBD352A4C9361CA5847E0A91",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "E21AADEC98A5B0B5822D462767B9AED9F3ADD865FBD352A4C9361CA5847E0A91"
+    }
+  },
+  {
+    "control": "weak-bellman-missing-child",
+    "exit": 101,
+    "verified": 742,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "1D6D25A53DDEF1F79958A11A1B66DE57186701CEC9E6A85A0E48851F13C129F8",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "1D6D25A53DDEF1F79958A11A1B66DE57186701CEC9E6A85A0E48851F13C129F8"
+    }
+  },
+  {
+    "control": "missing-bellman-edge-charge",
+    "exit": 101,
+    "verified": 743,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B8C937AA2D93F10FAAE996894FCEAC8F0432E728BC1B1898812B5AFB59323336",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "B8C937AA2D93F10FAAE996894FCEAC8F0432E728BC1B1898812B5AFB59323336"
+    }
+  },
+  {
+    "control": "missing-bellman-terminal-charge",
+    "exit": 101,
+    "verified": 743,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A0194769C1FBCF372161FFB7F07D91BF875E36E136D123EAD0FC0C0CD930F541",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "A0194769C1FBCF372161FFB7F07D91BF875E36E136D123EAD0FC0C0CD930F541"
+    }
+  },
+  {
+    "control": "equivalent-paired-closing-histogram-weight",
+    "exit": 0,
+    "verified": 744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "2E12E0027C8A511221A03CAC86C4107B7EBC93124E40C693D01AA481F2740AA7",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "2E12E0027C8A511221A03CAC86C4107B7EBC93124E40C693D01AA481F2740AA7",
+      "specs\\histogram_cost.rs": "870E7A085E31800E9D2F322C38E1AB8052E82FF0BD5056339A332E7EE448F432"
+    }
+  },
+  {
+    "control": "paired-wrong-closing-histogram-weight",
+    "exit": 101,
+    "verified": 741,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B716CD89ECBA45CC2DACB89BF325A3CA86655F114ABC86763D79DFDC4F7D47F9",
+    "mutated_files_sha256": {
+      "specs\\closing_cost.rs": "B716CD89ECBA45CC2DACB89BF325A3CA86655F114ABC86763D79DFDC4F7D47F9",
+      "specs\\histogram_cost.rs": "EFEAA0BF20F8BE9FDA2B5C979304D7C952562FC060F23817EA52CCBE3453E51C"
+    }
+  }
+]

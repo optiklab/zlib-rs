@@ -1,0 +1,842 @@
+[
+  {
+    "control": "equivalent-byte-addition",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "09F6B56E473D1E6D5BFEDEF24AE9DC4E483F8B2071C11EC4E6F01C2077A972E2"
+  },
+  {
+    "control": "wrong-executable-byte",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "04FCD6AEB3F63D678941BC914D6AA10D179C7D75B593825F59A659C0C28B517B"
+  },
+  {
+    "control": "nondecreasing-production-loop",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "8DDB19D7F05072E53F589CB9EE988EC9AE37F19C74762E9A799AA83D3043D466"
+  },
+  {
+    "control": "false-independent-rfc-property",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "34699DDFFA83D3A272563C380C24840F80C348CE6C619499C6E18E4417F08A80"
+  },
+  {
+    "control": "wrong-zero-crc-product",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "FC6A2C701EE74C91A4729FDBA242042DCEC66ABD918DFC9A9333ED014B3E6288"
+  },
+  {
+    "control": "nondecreasing-crc-loop",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "B1448A0B43E6082080DFF1F4F8D33C4593FCAAB9E3A3AF0775704A66812CE5FE"
+  },
+  {
+    "control": "wrong-crc-table-polynomial",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "624FCB32E63386C894BB6BFCB6611FD5E7B634A522AFC259307DAD95F061A915"
+  },
+  {
+    "control": "wrong-crc-byte-update",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "733FC40A5B6CA440BA4143D1F0272E82331DDC4737A4B6CF425642F5156C4884"
+  },
+  {
+    "control": "false-independent-crc-property",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "374EAD0750C8E893022685DF0B6A3EF65FC5AE09F59D3EF4DD2F47A75E61A560"
+  },
+  {
+    "control": "wrong-sync-alignment-direction",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "6A970C124053D88C34B9AC15008ECC385B20075EA771B4055445D5C2EC0B206F"
+  },
+  {
+    "control": "nondecreasing-sync-loop",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "50D9EECB4E0997FA99E69A16257F74AF5ABD34AC9B35668A0E4124F5107AA88B"
+  },
+  {
+    "control": "wrong-huffman-success-on-oversubscription",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "AB98DDF9395E17D73B946F1F2A6D030A73F3A2F9B291EA92E2B75FDF6DF03773"
+  },
+  {
+    "control": "wrong-huffman-histogram",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "6E89B0BE98F898C89FC77CED1B289CCE79B406367646C9722D73AB6C486BDCE4"
+  },
+  {
+    "control": "reject-valid-huffman-lengths",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7F66C4A905C9F768C7F2476F31DBB021832BC2A815282267450863A65E143BA3"
+  },
+  {
+    "control": "equivalent-huffman-symbol-write",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "5D7BA2D85307BB3FCF30BAF7822A40A28CD851672AB3152FC26141E32DD2E991"
+  },
+  {
+    "control": "wrong-huffman-bucket-offset",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "30CA35E6E0D0C883193269A2A543B5B1A67D8829C72A950893656D37E6BE2F20"
+  },
+  {
+    "control": "wrong-huffman-symbol",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "99F14F6043FD694B0D29AA9F10832D2727ED9FDCBF996C2C11682CB15221CF22"
+  },
+  {
+    "control": "nondecreasing-huffman-sort-loop",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "2282974932EED9AD47AE50DDA6F0F22C49C07D85AEBB976E7BBDDF7AE3D7E2FD"
+  },
+  {
+    "control": "omit-huffman-sorting-caller",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "FC94B506C4CE2192337061CA3DDCF71EFE5D19DB9662AEDB7DB2629A5B8C44A5"
+  },
+  {
+    "control": "false-independent-huffman-stability",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "65B4709F8749544FF1545D20F1730A13CD646FC5A6DD02DA3473636860752581"
+  },
+  {
+    "control": "wrong-huffman-code-step",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "2E9E0B012129A866EFE37079B0C0231F10E7F4B3B31C391B0A08772988B67289"
+  },
+  {
+    "control": "omit-huffman-bit-reversal",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F8E546796C96CDCE8DFC5387A210A0AE0C9A1FE668300C4DBADC4B807CCAA031"
+  },
+  {
+    "control": "false-independent-canonical-code-width",
+    "exit": 101,
+    "verified": 311,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7825BF3429B9538658C16FFDABEBEFC26D0A892BEFCA86BD20211BFA6AFCC225"
+  },
+  {
+    "control": "equivalent-huffman-table-entry",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "DBA5C9ED65366EAD9038538E9F2BB0091DEEA5584FC3416DABA353DBB80EACD2"
+  },
+  {
+    "control": "wrong-huffman-table-entry",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "C10131234757F9F7796094F6E67C7AFB42D3A8227CBFEA07D04532AE0A936440"
+  },
+  {
+    "control": "wrong-huffman-table-prefix",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "6323C3C628375016599F82600798DA72013EDA454195E0804BEF2069D2063D79"
+  },
+  {
+    "control": "nondecreasing-huffman-table-fill",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "3E47465E4BC1C8EEF7F532AA67FECB5669762C01188E3569B2510B7625253A50"
+  },
+  {
+    "control": "clobber-unrelated-huffman-table-cell",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5BC9CC2EDDF633E8DC292D825256D66902D53A6169C4C0A107BCADB0A9FB7214"
+  },
+  {
+    "control": "equivalent-huffman-symbol-increment",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "74F020815A8DF0B43D5CC249CD5AD6D390375EB765752BED48BC1DDA8C9AC117"
+  },
+  {
+    "control": "skipped-huffman-symbol",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "51E2CC64521B9C35C81D5E13542F2CA5063EECBAC0DE1BB878CDEC24BD485ED6"
+  },
+  {
+    "control": "discarded-huffman-bucket-count",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "87B37267420FA9E64FF5AEF477A58C0E07A9FD92C61DD5EA0A7E467952FBBDCA"
+  },
+  {
+    "control": "premature-huffman-symbol-termination",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B39450AF71BEB053B11691FE65469F3B0A2C62DF1641CB2089758F83520BB4D3"
+  },
+  {
+    "control": "wrong-huffman-cursor-caller-length",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "EBF06612003124233F915B9AE10B5591E2BF35D3632258B8852845302F603B23"
+  },
+  {
+    "control": "equivalent-huffman-end-marker",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0A69691C92D9A879B6247204A606B87F5C19A17D0372FA417806D191CDA84849"
+  },
+  {
+    "control": "wrong-rfc-length-base",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "D312C6690F5C85E31B3D0D5FCE05B59B7628B0D3142867D6AB9FB0103956DC42"
+  },
+  {
+    "control": "wrong-rfc-distance-base",
+    "exit": 101,
+    "verified": 313,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "E0276806766A539F015D53BFB9E94ED5A8E340FF1FD794C1AC874AAF48FB7B87"
+  },
+  {
+    "control": "reserved-length-marked-valid",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "3B1D2B5257D99F26F8E42AE7EDDB0589DC6E07161813EC966524D9C5ACA887CF"
+  },
+  {
+    "control": "wrong-huffman-literal-entry",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "579A60FB8325AF4C8D955BFB5A852167CFDEC8DA0857379824FB62B4F6B9E94D"
+  },
+  {
+    "control": "wrong-huffman-end-marker",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "13E0849BC701EEE4AD4CB4AB1C0B26DDA9C07DC48A79484FE4D5FD0A4C5AFE59"
+  },
+  {
+    "control": "false-huffman-entry-bit-consumption",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A0D32BBABCBEA1BAD1805053D802026ECD4C75541CB6A0375A2DCE40656F92B6"
+  },
+  {
+    "control": "equivalent-huffman-lookahead-increment",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0FB2092DB2712D2BA8807F80840987929AC7898FF4E4980C00D15E40E53FF4D7"
+  },
+  {
+    "control": "omitted-huffman-lookahead-population",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "3D862B399F35B6F481DBA9F98EEFF30C465B56E806A99768D4027552DD2DB739"
+  },
+  {
+    "control": "missed-exact-huffman-lookahead-fill",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "C25B8FF9AB9E62351A08E8B996BFB4ABA80CFA8CCE8E98F890756798BAEA82F5"
+  },
+  {
+    "control": "nondecreasing-huffman-lookahead",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "AA45A8D446DC75FFBF70E7D794423C5A2BF113AE3016773AE940A3A63B2D67C9"
+  },
+  {
+    "control": "equivalent-huffman-region-increment",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "7167642AC4802C9320B5413E12DC35FF94285F21CAA528FDF61548B01C669E59"
+  },
+  {
+    "control": "overlapping-huffman-region",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9312DA02C1C3F0D900A8D3B3528B797B0AEA2BCA7F07DB2403B74DD54C70273A"
+  },
+  {
+    "control": "omitted-huffman-lookahead-caller",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "04C15B80F49DA7C3C229328ACDA9AF854D3810C94DCF8BE6845172C5A2B98644"
+  },
+  {
+    "control": "reject-fitting-huffman-region",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "481F9CBBCEBD5A5486345C7D51D4A88BED27A319CAE4E3AA87CADAD426C750D8"
+  },
+  {
+    "control": "accept-oversized-huffman-distance-region",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E851CA64372317861A700F2372644BD3A32988A159257B4F3F50922D2727D240"
+  },
+  {
+    "control": "underreported-huffman-region-space",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "919475B29DAB1234C6B59A988575D285C391BC83573D4B3E8FE104E0B49B41E0"
+  },
+  {
+    "control": "equivalent-root-constructor-clamp",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C82E786B4FA3DFE6C7EFFC1D01918D1850FD437E05C9B4975060028EB5ECB635"
+  },
+  {
+    "control": "wrong-root-constructor-replication-prefix",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "2A55E3A9FA4AE6371C31225A02F936BA7173E85F0C2A02089946F0F0C70BB8A2"
+  },
+  {
+    "control": "lost-root-constructor-successor",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "210F05E7435F8A6D4F796CBB9C17FABAA0A8F02588C66E1BA8E756C2971B1686"
+  },
+  {
+    "control": "wrong-root-constructor-invalid-outcome",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A7586EC4C7C09E64C420037B222DDEB172932D6CEF5F250DA7B2711140B6D1B0"
+  },
+  {
+    "control": "clobbered-root-constructor-result",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A62A42534284F85229FB9A8009CD9B89BAE1D58C4B438182B3A9F997AC0C756F"
+  },
+  {
+    "control": "false-independent-rfc-bit-order",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "C5C2C90248F6171261B1265B775D9C25F8858A78BB4D8AFF6D56595D3BA212B1"
+  },
+  {
+    "control": "nondecreasing-root-constructor-loop",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "8AB78A2B8823B28CB964E1F287B08DDCCF5CC846FAB50118C416C63D8C8FA01B"
+  },
+  {
+    "control": "equivalent-canonical-partition-word",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "1E716BC94CF6BAAEFCDE556A3ABDAF504B61B31F2721EFFDFE0245D9DE9B9B8A"
+  },
+  {
+    "control": "false-canonical-bucket-gap",
+    "exit": 101,
+    "verified": 313,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "AB073FC494A96DA6D9684612AA4729C6427B52309DC1C7C3684FCC5F09D373A5"
+  },
+  {
+    "control": "omitted-first-canonical-symbol-coverage",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "04CBCF9A0B1130411ECACFC81EAD796CBB9880DB1A2656F61992EE129A33EF14"
+  },
+  {
+    "control": "equivalent-relational-reversal-witness",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A1B3F42478134F87E9918CD318E4F7B2688A400348171E17439EF1F67AC4461A"
+  },
+  {
+    "control": "lost-relational-reversal-bit",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "requires not satisfied",
+    "mutated_file_sha256": "284C411D52B0DF0399B3BC5A90D967B0AC147EB299660A7A531F493F714EF6EB"
+  },
+  {
+    "control": "nondecreasing-relational-reversal-witness",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "could not prove termination",
+    "mutated_file_sha256": "A34AA9F19C6FF5AB87554D0D1C4963682462054DE79DA7AFAD49A77C6C2A661B"
+  },
+  {
+    "control": "shifted-canonical-word-meaning",
+    "exit": 101,
+    "verified": 313,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "31D4C83B53A5F110B883156FF6C20B4D260C2D1A602894BF6A2CC17BBD2F72DF"
+  },
+  {
+    "control": "lost-matching-root-last-writer",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "D30B6334240A370CACD02D7CAE00903012D62755C01DD93F9CF2AD5099B1D829"
+  },
+  {
+    "control": "divided-root-word-projection",
+    "exit": 101,
+    "verified": 313,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9DD7FE8E599530C6570D47E604FB4D996DBCF6D5CA30080B0D0D6E994DC1021F"
+  },
+  {
+    "control": "equivalent-header-length-write",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "11EF45F972A088BBFB4AF958CBF2114C081107F90BBFC4D47AF663040040E4FC"
+  },
+  {
+    "control": "wrong-header-wire-permutation",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "F45128AFEED1B81BBF47DDD333577FC69F67BAD715C2175C2B278DC807665076"
+  },
+  {
+    "control": "lost-header-length-value",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "74AAE746FB19074EDDF9DB3ACE28350B18B096C3C068E156F1629E9F11023664"
+  },
+  {
+    "control": "nonzero-header-padding",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "4948AFD5311973C3453CDDB0FFDA5B1C10A62A9438F64B4CB22033DE4E7025CF"
+  },
+  {
+    "control": "nondecreasing-header-padding",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "0411B356B1BF450035D935F2B69309CD7028FE02C3A73AC45573653D3B26B29A"
+  },
+  {
+    "control": "omitted-header-padding-caller",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "77CAF900D0B1A149957EC4CD93A2E4A642BD9FF5C7881B523BE1352D9DF7853A"
+  },
+  {
+    "control": "truncated-header-table-alphabet",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "BDEA0C6F8F1A7CCE0710570511CEED3DECA830FF605FC33E2A3E917684527278"
+  },
+  {
+    "control": "false-independent-header-wire-inverse",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9AE963D665436832D6FA408BF60E25D3DD015AE4C965987B5DCCB0B0A45E1339"
+  },
+  {
+    "control": "equivalent-decoded-repeat-count",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "EF9266009B664A14EE94B57EA4C0A2DF4B8190E174B7366AAAB6FE304151F7EB"
+  },
+  {
+    "control": "wrong-short-decoded-repeat-count",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "663830342AC1D09706E35BC89A557514D1E300FADA3B9D06DBECA186BE34B703"
+  },
+  {
+    "control": "wrong-long-decoded-repeat-count",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "4897DD7878AECAD90EB7CF15953EA0829090A8EF2AB32ECC38B4E0D424FD42D4"
+  },
+  {
+    "control": "lost-previous-decoded-repeat-value",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D69061ED78B82F3B9C3FA08D4B6B6EDCE5243E38A61092F3978E2D2DCB8B4CDF"
+  },
+  {
+    "control": "accepted-decoded-repeat-overrun",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "01032EAFDFCF1524C781358F79F8CD158813D7D320E02B0912BA6DED45D1620D"
+  },
+  {
+    "control": "rejected-exact-decoded-repeat-fit",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D93A92D9A82BADDCA6D07316862E51C6DF70112747680864C1BACEE2972D8781"
+  },
+  {
+    "control": "nondecreasing-decoded-repeat-fill",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "E92DF6D304B039F2D40E952D18CFA5AF9A23ECD04D4120D2303D45B5CA48871E"
+  },
+  {
+    "control": "omitted-decoded-repeat-write-caller",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "E603417B426F4A2CB05FE72FC48881A573564620EBA9B39982500C87F508FAF8"
+  },
+  {
+    "control": "lost-direct-decoded-length",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F7F2AC3C09D1845F7DCC93DA31FEA24354634B5AD753890C36BFB4FB30419D4D"
+  },
+  {
+    "control": "false-independent-decoded-repeat-range",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "88F343847AB245F99D78740681533A6EB1C964C26D688E512D1A246C9FA19F85"
+  },
+  {
+    "control": "premature-root-lookahead",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "2C27AAADA82F6AEA85BCE4F2115B7F7FDF90A17E7AC1B453717B194DACEA4ED5"
+  },
+  {
+    "control": "false-independent-root-lookahead-equality",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D0DAA068DF6B5B84B7C9E2B8A3C96DF36BD5D1EE82B1C9E26FBA1AEA5D1C9843"
+  },
+  {
+    "control": "equivalent-bit-buffer-mask",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "7A46CD0C0E0EF2604C9816DF0FE7195633A73DE532FE9A3BA7CD2873281A4CDC"
+  },
+  {
+    "control": "wrong-bit-buffer-peek-width",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "requires not satisfied",
+    "mutated_file_sha256": "9E02B707C45073AA01FE8FB526A24E6CA759DBCE7A9EBAB0400754013E340A70"
+  },
+  {
+    "control": "wrong-bit-buffer-consume-direction",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F463AC016BEB0B4642DD97C5334B3012599AB842B6B5FCDF82FEA5C70858FC2D"
+  },
+  {
+    "control": "wrong-bit-buffer-count",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "91CE4BA5A7A510A20310D57030AC441C9DB0E6057BDBDD16DA8179AE6B4F4891"
+  },
+  {
+    "control": "wrong-bit-buffer-alignment",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "231353D8560BF77FA7FBDEADC8C64372A4616FC056C5837902E24B8C21CE61AE"
+  },
+  {
+    "control": "omitted-bit-buffer-consume-caller",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "413FD4ABA2E4A051F99641DFC2C540FE8D1B0C137B07533AA1059DC60D9F24EA"
+  },
+  {
+    "control": "false-independent-buffer-prefix",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9A2E3E784590802B2A7708D075C32EDE70CD74A5FC4578F5395440895213C29C"
+  },
+  {
+    "control": "wrong-root-lookup-peek-width",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "122BFBDE4CBB5B809FF42364D47CCECDAA295828101441623AC166C75F20529A"
+  },
+  {
+    "control": "wrong-root-lookup-table-index",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "30971C0BD96682FC7772228188823F43A46A982966B10196F9B79DAC47027ED4"
+  },
+  {
+    "control": "false-independent-root-peek-index",
+    "exit": 101,
+    "verified": 313,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "3FC7EF6735B1C227B90083BA769EF24F091BD720528CEDFBAA14A9ACF924386A"
+  },
+  {
+    "control": "equivalent-byte-append-count",
+    "exit": 0,
+    "verified": 315,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "E5A69678B6B6AAE21749155E7C6127EA63632D92C2F69F6DEF21C432A3D17D88"
+  },
+  {
+    "control": "wrong-byte-append-offset",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "2D132FF6F7D51B5DB02067D394DF410B8506D2440342F813057F25A44EE67CF1"
+  },
+  {
+    "control": "wrong-byte-append-count",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "816A59DC87E12FF301D11FD0D6C612A5E812BF479FD827E47422159595E4E6CF"
+  },
+  {
+    "control": "wrong-bulk-refill-offset",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "251720456520871876581B74D6D876730BE91A158739703EF34A7AE60B9B1B61"
+  },
+  {
+    "control": "wrong-bulk-refill-byte-increment",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "398BD9D1690D9153BBBD33EC75DEE3C98AC43D21932BFC386FE9071D45BD11BD"
+  },
+  {
+    "control": "wrong-bulk-refill-final-count",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "DFA6D765AC1042571D07483B935D29956097E4091CAF8DD5E2ADD5E7F1F1D4C6"
+  },
+  {
+    "control": "false-independent-refill-accounting",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "86102D725716D10A73618B011CD0A668B9A727754A9A7794550B53B9236A8904"
+  },
+  {
+    "control": "false-independent-cache-compatibility",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F703A4D278D4591FF7BD7763EF08F3E5B704391D4F6C8B6CBA67624D69853D8E"
+  },
+  {
+    "control": "false-huffman-reversal-prefix-width",
+    "exit": 101,
+    "verified": 314,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "225E544E0F6D2E043A4355779AE6BF3429F6D6CC30FCAC61C4F0BDBBAE7D7767"
+  }
+]

@@ -1,0 +1,147 @@
+[
+  {
+    "control": "equivalent-repeat-extra-value",
+    "exit": 0,
+    "verified": 375,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A8F720D4C76B91358323AB8CF232BD8BB1C68B3F439A6145A5A2103E892419DC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "A8F720D4C76B91358323AB8CF232BD8BB1C68B3F439A6145A5A2103E892419DC"
+    }
+  },
+  {
+    "control": "wrong-repeat-extra-width",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "A0C63666F67B7FA98BCEFBD44EE4EB2E6F5C2498E453EBE70FC2CEFA7D066442",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "A0C63666F67B7FA98BCEFBD44EE4EB2E6F5C2498E453EBE70FC2CEFA7D066442"
+    }
+  },
+  {
+    "control": "omitted-repeat-code-consumption",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "30C93586B4B3AA162995418F10E6FC80C651EBF0524158AA03FE4E28EB3D519A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "30C93586B4B3AA162995418F10E6FC80C651EBF0524158AA03FE4E28EB3D519A"
+    }
+  },
+  {
+    "control": "omitted-repeat-extra-consumption",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "8C862449A5D6AF2954052439E0B71E050C20E82D59B77C17492C1741F642BE11",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "8C862449A5D6AF2954052439E0B71E050C20E82D59B77C17492C1741F642BE11"
+    }
+  },
+  {
+    "control": "accepted-repeat-extra-exhaustion",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B28E154D206DC016434A28AD4687F3FAB37D5E9F84D05EF1649C496144123699",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "B28E154D206DC016434A28AD4687F3FAB37D5E9F84D05EF1649C496144123699"
+    }
+  },
+  {
+    "control": "premature-repeat-missing-previous",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5F1668987C87B47ED022199BD3DA6BB9D0A8F9D0E5CCEB2EC7E1E0FDF8191E63",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "5F1668987C87B47ED022199BD3DA6BB9D0A8F9D0E5CCEB2EC7E1E0FDF8191E63"
+    }
+  },
+  {
+    "control": "lost-repeat-missing-previous",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "87F86CD832AEED9DF4330EDF3B7520DDD8339B229D0A5F3DA695CB63CA44EE2C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "87F86CD832AEED9DF4330EDF3B7520DDD8339B229D0A5F3DA695CB63CA44EE2C"
+    }
+  },
+  {
+    "control": "wrong-repeat-extra-value",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "C47545B71024E426815E87B599832D5F0411A78534A36B2E4E03C11FE8BFC2FF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "C47545B71024E426815E87B599832D5F0411A78534A36B2E4E03C11FE8BFC2FF"
+    }
+  },
+  {
+    "control": "unreported-repeat-extra-input-advance",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "3E1491F2E314070B754E1B0348A6BA38D022E6981A175BABE8F2CEA75C2BD754",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "3E1491F2E314070B754E1B0348A6BA38D022E6981A175BABE8F2CEA75C2BD754"
+    }
+  },
+  {
+    "control": "false-independent-repeat-extra-bound",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "FA030C9289A0C385C48A3AD287F802A3632272940CFDC3C0EF2D8C4270C08B38",
+    "mutated_files_sha256": {
+      "proofs\\dynamic_header.rs": "FA030C9289A0C385C48A3AD287F802A3632272940CFDC3C0EF2D8C4270C08B38"
+    }
+  },
+  {
+    "control": "false-independent-repeat-extra-fixture",
+    "exit": 101,
+    "verified": 374,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "610FD9E52CE20C9323EEA3BE054BBDE185F2FE3707BB3733BAE21B33EBF94635",
+    "mutated_files_sha256": {
+      "proofs\\dynamic_header.rs": "610FD9E52CE20C9323EEA3BE054BBDE185F2FE3707BB3733BAE21B33EBF94635"
+    }
+  },
+  {
+    "control": "equivalent-paired-repeat-extra-width",
+    "exit": 0,
+    "verified": 375,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "B6AEDDBC8B5FEDD094B9480EAE02DCE8A4032006F5F3031705B4208897E15495",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "B6AEDDBC8B5FEDD094B9480EAE02DCE8A4032006F5F3031705B4208897E15495",
+      "specs\\dynamic_header.rs": "6F07C356EA17DD6E342A24DC77D793156B4E58416AE64B545133B8B3377BF0B6"
+    }
+  },
+  {
+    "control": "paired-wrong-repeat-extra-width",
+    "exit": 101,
+    "verified": 373,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A0C63666F67B7FA98BCEFBD44EE4EB2E6F5C2498E453EBE70FC2CEFA7D066442",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "A0C63666F67B7FA98BCEFBD44EE4EB2E6F5C2498E453EBE70FC2CEFA7D066442",
+      "specs\\dynamic_header.rs": "0A55204E0A2B798930C1593E45688F718BD615F23E5D286C98AABBD54CF0B4CF"
+    }
+  }
+]

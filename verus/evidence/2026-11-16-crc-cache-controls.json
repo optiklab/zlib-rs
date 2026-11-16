@@ -1,0 +1,158 @@
+[
+  {
+    "control": "equivalent-crc-cache-index",
+    "exit": 0,
+    "verified": 1025,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C58D4536321CAA461A2A3A06DEB94DD48F3081A5EE0E99252F35B4CBAC6A62E6",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "C58D4536321CAA461A2A3A06DEB94DD48F3081A5EE0E99252F35B4CBAC6A62E6"
+    }
+  },
+  {
+    "control": "equivalent-crc-cache-identity",
+    "exit": 0,
+    "verified": 1025,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "6E2B317B8DA80D9CB9BC9991EAFFAFFFE35383C7F064A1BE291CC4ABF1502D74",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "6E2B317B8DA80D9CB9BC9991EAFFAFFFE35383C7F064A1BE291CC4ABF1502D74"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-seed",
+    "exit": 101,
+    "verified": 1024,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "914E1DA04CC992B0ADBC2049DC1F3F5F8877FAD6581E3F3E4443A3718D01B8F4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "914E1DA04CC992B0ADBC2049DC1F3F5F8877FAD6581E3F3E4443A3718D01B8F4"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-square",
+    "exit": 101,
+    "verified": 1024,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "FE602B8826024F6373E5AC9006C3DD08AB35AEED4201F440555F59468E4A99E4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "FE602B8826024F6373E5AC9006C3DD08AB35AEED4201F440555F59468E4A99E4"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-lookup",
+    "exit": 101,
+    "verified": 1024,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "FD731E4C6B66D7A4A6EF571EB831F47BEEF660733BBBA2E8ADCAADE5ECDA8E0A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "FD731E4C6B66D7A4A6EF571EB831F47BEEF660733BBBA2E8ADCAADE5ECDA8E0A"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-byte-index",
+    "exit": 101,
+    "verified": 1024,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B8991181B562437B41667A3F110E98BA66491578A8B83339F1332D6502E9834E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "B8991181B562437B41667A3F110E98BA66491578A8B83339F1332D6502E9834E"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-length-shift",
+    "exit": 101,
+    "verified": 1024,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "5B8384C8A910D84F92E5C25D4FEF0D2BF440971EF194DE5EB431886858F2CE4C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "5B8384C8A910D84F92E5C25D4FEF0D2BF440971EF194DE5EB431886858F2CE4C"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-no-progress",
+    "exit": 101,
+    "verified": 1024,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "B5F5EB9EBFC049F24A9B1DA15F17D3C1001CDBFE37963639BD501F5BDB98458C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "B5F5EB9EBFC049F24A9B1DA15F17D3C1001CDBFE37963639BD501F5BDB98458C"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-selected-bit",
+    "exit": 101,
+    "verified": 1024,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "94E5F9C01D7FA90980C8F07D9CF786400F2485F2166CB7E89E63321E3FD28327",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "94E5F9C01D7FA90980C8F07D9CF786400F2485F2166CB7E89E63321E3FD28327"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-combined-second",
+    "exit": 101,
+    "verified": 1024,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "363AD53302ED36D323C63D3BAFBB44D88E36E051D127275AB5756638B0CF4D6B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "363AD53302ED36D323C63D3BAFBB44D88E36E051D127275AB5756638B0CF4D6B"
+    }
+  },
+  {
+    "control": "wrong-crc-cache-concat-seed",
+    "exit": 101,
+    "verified": 1023,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "60F7BB634FF863052825164ADACC08FC50113C2CB4A31F502734D861A89C5770",
+    "mutated_files_sha256": {
+      "proofs\\crc_generator.rs": "60F7BB634FF863052825164ADACC08FC50113C2CB4A31F502734D861A89C5770"
+    }
+  },
+  {
+    "control": "wrong-crc-generator-high-shift",
+    "exit": 101,
+    "verified": 1022,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "FE80E577AF03B22C7A648722E68B50AAC0160F6EA34BDE1D2F21293C6C4EFEA2",
+    "mutated_files_sha256": {
+      "specs\\crc32.rs": "FE80E577AF03B22C7A648722E68B50AAC0160F6EA34BDE1D2F21293C6C4EFEA2"
+    }
+  },
+  {
+    "control": "equivalent-crc-generator-paired-product-bound",
+    "exit": 0,
+    "verified": 1025,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "78D3B62EDB5487902BB0B9E6BD02F28897E4FD8C6CF7CAC1D95A683E933F1FE7",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "78D3B62EDB5487902BB0B9E6BD02F28897E4FD8C6CF7CAC1D95A683E933F1FE7",
+      "specs\\crc32.rs": "7BAD1C6AD6DFC7FBC7E50E576511A09FD736A836D2ED390A59F4670A86309569"
+    }
+  },
+  {
+    "control": "wrong-crc-generator-paired-product-sum",
+    "exit": 101,
+    "verified": 1016,
+    "errors": 9,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B4D9272A131C6C885B862C481236D07615AABCB2199B90482DD74AD53EAF70EF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\combine.rs": "B4D9272A131C6C885B862C481236D07615AABCB2199B90482DD74AD53EAF70EF",
+      "specs\\crc32.rs": "AA76BE189ADDB796166D74CA89BD6B6965372A87994754FAD56F82FB3DA6C8F1"
+    }
+  }
+]

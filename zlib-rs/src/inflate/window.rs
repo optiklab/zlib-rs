@@ -24,10 +24,11 @@ impl<'a> Window<'a> {
     }
 
     pub unsafe fn from_raw_parts(ptr: *mut u8, len: usize) -> Self {
+        let (have, next) = super::window_metadata::initial();
         Self {
             buf: unsafe { WeakSliceMut::from_raw_parts_mut(ptr, len) },
-            have: 0,
-            next: 0,
+            have,
+            next,
         }
     }
 
@@ -63,16 +64,16 @@ impl<'a> Window<'a> {
     }
 
     pub fn empty() -> Self {
+        let (have, next) = super::window_metadata::initial();
         Self {
             buf: WeakSliceMut::empty(),
-            have: 0,
-            next: 0,
+            have,
+            next,
         }
     }
 
     pub fn clear(&mut self) {
-        self.have = 0;
-        self.next = 0;
+        super::window_metadata::clear(&mut self.have, &mut self.next);
     }
 
     pub fn as_slice(&self) -> &[u8] {
@@ -103,67 +104,61 @@ impl<'a> Window<'a> {
         let len = slice.len();
         let wsize = self.size();
 
+        if !update_checksum {
+            super::window_append::append(
+                self.buf.as_mut_slice(),
+                &mut self.have,
+                &mut self.next,
+                wsize,
+                slice,
+            );
+            return;
+        }
+
         if len >= wsize {
             // We have to split the checksum over non-copied and copied bytes
             let pos = len.saturating_sub(self.size());
             let (non_window_slice, window_slice) = slice.split_at(pos);
 
-            if update_checksum {
-                if flags != 0 {
-                    crc_fold.fold(non_window_slice, 0);
-                    crc_fold.fold_copy(&mut self.buf.as_mut_slice()[..wsize], window_slice);
-                } else {
-                    *checksum = adler32(*checksum, non_window_slice);
-                    *checksum = adler32_fold_copy(*checksum, self.buf.as_mut_slice(), window_slice);
-                }
+            if flags != 0 {
+                crc_fold.fold(non_window_slice, 0);
+                crc_fold.fold_copy(&mut self.buf.as_mut_slice()[..wsize], window_slice);
             } else {
-                self.buf.as_mut_slice()[..wsize].copy_from_slice(window_slice);
+                *checksum = adler32(*checksum, non_window_slice);
+                *checksum = adler32_fold_copy(*checksum, self.buf.as_mut_slice(), window_slice);
             }
 
-            self.next = 0;
-            self.have = self.size();
+            super::window_metadata::replace(&mut self.have, &mut self.next, wsize);
         } else {
-            let dist = Ord::min(wsize - self.next, slice.len());
+            let dist = super::window_metadata::split_count(wsize, self.next, slice.len());
 
             // the end part goes onto the end of the window. The start part wraps around and is
             // written to the start of the window.
             let (end_part, start_part) = slice.split_at(dist);
 
-            if update_checksum {
-                let dst = &mut self.buf.as_mut_slice()[self.next..][..end_part.len()];
-                if flags != 0 {
-                    crc_fold.fold_copy(dst, end_part);
-                } else {
-                    *checksum = adler32_fold_copy(*checksum, dst, end_part);
-                }
+            let dst = &mut self.buf.as_mut_slice()[self.next..][..end_part.len()];
+            if flags != 0 {
+                crc_fold.fold_copy(dst, end_part);
             } else {
-                self.buf.as_mut_slice()[self.next..][..end_part.len()].copy_from_slice(end_part);
+                *checksum = adler32_fold_copy(*checksum, dst, end_part);
             }
 
             if !start_part.is_empty() {
                 let dst = &mut self.buf.as_mut_slice()[..start_part.len()];
 
-                if update_checksum {
-                    if flags != 0 {
-                        crc_fold.fold_copy(dst, start_part);
-                    } else {
-                        *checksum = adler32_fold_copy(*checksum, dst, start_part);
-                    }
+                if flags != 0 {
+                    crc_fold.fold_copy(dst, start_part);
                 } else {
-                    dst.copy_from_slice(start_part);
-                }
-
-                self.next = start_part.len();
-                self.have = self.size();
-            } else {
-                self.next += dist;
-                if self.next == self.size() {
-                    self.next = 0;
-                }
-                if self.have < self.size() {
-                    self.have += dist;
+                    *checksum = adler32_fold_copy(*checksum, dst, start_part);
                 }
             }
+            super::window_metadata::finish(
+                &mut self.have,
+                &mut self.next,
+                wsize,
+                dist,
+                start_part.len(),
+            );
         }
     }
 
@@ -172,11 +167,7 @@ impl<'a> Window<'a> {
         let len = (1 << window_bits) + Self::padding();
         let ptr = alloc.allocate_zeroed_buffer(len)?;
 
-        Some(Self {
-            buf: unsafe { WeakSliceMut::from_raw_parts_mut(ptr.as_ptr(), len) },
-            have: 0,
-            next: 0,
-        })
+        Some(unsafe { Self::from_raw_parts(ptr.as_ptr(), len) })
     }
 
     pub unsafe fn clone_to(&self, ptr: *mut u8, len: usize) -> Self {
@@ -202,10 +193,56 @@ mod test {
     use super::*;
 
     fn alloc_window(window_bits_log2: usize) -> Window<'static> {
-        let mut window = Window::new_in(&crate::allocate::RUST, window_bits_log2).unwrap();
-        window.have = 0;
-        window.next = 0;
-        window
+        Window::new_in(&crate::allocate::RUST, window_bits_log2).unwrap()
+    }
+
+    #[test]
+    fn reset_discards_wrapped_history_without_clearing_storage() {
+        for update_checksum in [false, true] {
+            let mut window = alloc_window(2);
+            let mut checksum = 1;
+            let mut crc = Crc32Fold::new();
+            window.extend(&[1, 2, 3, 4], 0, update_checksum, &mut checksum, &mut crc);
+            window.extend(&[5, 6], 0, update_checksum, &mut checksum, &mut crc);
+            assert_eq!((window.have(), window.next()), (4, 2));
+            let storage = window.buf.as_slice().to_vec();
+            window.clear();
+            assert_eq!((window.have(), window.next()), (0, 0));
+            assert!(window.as_slice().is_empty());
+            assert_eq!(window.buf.as_slice(), storage);
+            window.extend(&[7], 0, update_checksum, &mut checksum, &mut crc);
+            assert_eq!((window.have(), window.next()), (1, 1));
+            assert_eq!(window.as_slice(), &[7]);
+            assert_eq!(&window.buf.as_slice()[1..], &storage[1..]);
+            let (ptr, len) = window.into_raw_parts();
+            unsafe { crate::allocate::RUST.deallocate(ptr, len) };
+        }
+    }
+
+    #[test]
+    fn metadata_tracks_empty_partial_wrapped_and_replaced_history() {
+        for update_checksum in [false, true] {
+            let mut window = alloc_window(2);
+            let mut checksum = 1;
+            let mut crc = Crc32Fold::new();
+            for (input, have, next, expected) in [
+                (&[][..], 0, 0, &[][..]),
+                (&[1, 2][..], 2, 2, &[1, 2][..]),
+                (&[3][..], 3, 3, &[1, 2, 3][..]),
+                (&[4][..], 4, 0, &[1, 2, 3, 4][..]),
+                (&[][..], 4, 0, &[1, 2, 3, 4][..]),
+                (&[5, 6, 7][..], 4, 3, &[5, 6, 7, 4][..]),
+                (&[8, 9][..], 4, 1, &[9, 6, 7, 8][..]),
+                (&[10, 11, 12, 13, 14][..], 4, 0, &[11, 12, 13, 14][..]),
+            ] {
+                window.extend(input, 0, update_checksum, &mut checksum, &mut crc);
+                assert_eq!((window.have(), window.next()), (have, next));
+                assert_eq!(window.as_slice(), expected);
+            }
+            assert_eq!(checksum, if update_checksum { 37_617_770 } else { 1 });
+            let (ptr, len) = window.into_raw_parts();
+            unsafe { crate::allocate::RUST.deallocate(ptr, len) };
+        }
     }
 
     #[test]

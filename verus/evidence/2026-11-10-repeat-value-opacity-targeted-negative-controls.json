@@ -1,0 +1,47 @@
+[
+  {
+    "control": "equivalent-repeat-extra-value",
+    "exit": 0,
+    "verified": 382,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "78123BC09DDA632786194777D6F0F9628C40392963A7908E6A1DDD975E9D9836",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "78123BC09DDA632786194777D6F0F9628C40392963A7908E6A1DDD975E9D9836"
+    }
+  },
+  {
+    "control": "wrong-repeat-extra-value",
+    "exit": 101,
+    "verified": 381,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "AE8AF8F194560A935968E77F8811B1D7548FD97F5392C5DB2BC95253A3C9B3AC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "AE8AF8F194560A935968E77F8811B1D7548FD97F5392C5DB2BC95253A3C9B3AC"
+    }
+  },
+  {
+    "control": "false-independent-repeat-extra-bound",
+    "exit": 101,
+    "verified": 381,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "310EBB6670A9B0637AEE418CA95F1538AC00F97CC3912505B6E957CC0F2A95B7",
+    "mutated_files_sha256": {
+      "proofs\\dynamic_header.rs": "310EBB6670A9B0637AEE418CA95F1538AC00F97CC3912505B6E957CC0F2A95B7"
+    }
+  },
+  {
+    "control": "paired-wrong-repeat-extra-width",
+    "exit": 101,
+    "verified": 379,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7B9A98C60DB739E11F9616E8F3F7A6C41CC9AA03D5C08074CE9B4A4FC0748717",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\header_lengths.rs": "7B9A98C60DB739E11F9616E8F3F7A6C41CC9AA03D5C08074CE9B4A4FC0748717",
+      "specs\\dynamic_header.rs": "A85BDF6385271BFA4686F77B7D7513E498958E272017B8D5E228497C85F8065A"
+    }
+  }
+]

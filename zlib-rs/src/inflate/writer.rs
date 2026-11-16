@@ -88,18 +88,18 @@ impl<'a> Writer<'a> {
     }
 
     pub fn push(&mut self, byte: u8) {
-        self.buf.as_mut_slice()[self.filled] = MaybeUninit::new(byte);
-
-        self.filled += 1;
+        super::literal_output::push(self.buf.as_mut_slice(), &mut self.filled, byte);
     }
 
     /// Appends data to the buffer
     #[inline(always)]
     pub fn extend(&mut self, buf: &[u8]) {
         // using simd here (on x86_64) was not fruitful
-        self.buf.as_mut_slice()[self.filled..][..buf.len()].copy_from_slice(slice_to_uninit(buf));
-
-        self.filled += buf.len();
+        super::output_append::append(
+            self.buf.as_mut_slice(),
+            &mut self.filled,
+            slice_to_uninit(buf),
+        );
     }
 
     #[inline(always)]
@@ -181,13 +181,15 @@ impl<'a> Writer<'a> {
                     len,
                 )
             }
+            self.filled += len;
         } else {
             let buf = &window.as_slice()[range];
-            self.buf.as_mut_slice()[self.filled..][..buf.len()]
-                .copy_from_slice(slice_to_uninit(buf));
+            super::output_append::append(
+                self.buf.as_mut_slice(),
+                &mut self.filled,
+                slice_to_uninit(buf),
+            );
         }
-
-        self.filled += len;
     }
 
     /// Variant of `extend_from_window` used with `inflateBack`. It does not attempt a chunked
@@ -265,12 +267,10 @@ impl<'a> Writer<'a> {
     #[inline(always)]
     fn copy_match_help<const N: usize>(&mut self, offset_from_end: usize, length: usize) {
         let capacity = self.buf.len();
-        let len = Ord::min(self.filled + length + N, capacity);
+        let len = super::match_append::extent(self.filled, length, capacity, N);
         let buf = &mut self.buf.as_mut_slice()[..len];
 
         let current = self.filled;
-        self.filled += length;
-
         // Note also that the referenced string may overlap the current
         // position; for example, if the last 2 bytes decoded have values
         // X and Y, a string reference with <length = 5, distance = 2>
@@ -279,20 +279,22 @@ impl<'a> Writer<'a> {
         if length > offset_from_end {
             match offset_from_end {
                 1 => {
-                    // this will just repeat this value many times
-                    let element = buf[current - 1];
-                    buf[current..][..length].fill(element);
+                    super::match_fill::append(buf, &mut self.filled, length);
                 }
                 _ => {
                     // there is a SIMD implementation of this logic, which _should_ be faster, but
                     // isn't in measurements on x86_64. It still might be for other architectures,
                     // adds a lot of complexity and unsafe code.
-                    for i in 0..length {
-                        buf[current + i] = buf[current - offset_from_end + i];
-                    }
+                    super::match_append::copy_forward(
+                        buf,
+                        &mut self.filled,
+                        offset_from_end,
+                        length,
+                    );
                 }
             }
         } else {
+            self.filled += length;
             Self::copy_chunked_within::<N>(buf, capacity, current, offset_from_end, length);
         }
     }
@@ -302,11 +304,8 @@ impl<'a> Writer<'a> {
     #[inline(always)]
     pub fn copy_match_back(&mut self, offset_from_end: usize, length: usize) {
         let capacity = self.buf.len();
-        let len = Ord::min(self.filled + length, capacity);
+        let len = super::match_append::extent(self.filled, length, capacity, 0);
         let buf = &mut self.buf.as_mut_slice()[..len];
-
-        let current = self.filled;
-        self.filled += length;
 
         // Note also that the referenced string may overlap the current
         // position; for example, if the last 2 bytes decoded have values
@@ -315,14 +314,10 @@ impl<'a> Writer<'a> {
 
         match offset_from_end {
             1 => {
-                // this will just repeat this value many times
-                let element = buf[current - 1];
-                buf[current..][..length].fill(element);
+                super::match_fill::append(buf, &mut self.filled, length);
             }
             _ => {
-                for i in 0..length {
-                    buf[current + i] = buf[current - offset_from_end + i];
-                }
+                super::match_append::copy_forward(buf, &mut self.filled, offset_from_end, length);
             }
         }
     }
@@ -343,7 +338,7 @@ impl<'a> Writer<'a> {
             unsafe { Self::copy_chunk_unchecked::<N>(ptr.add(start), ptr.add(current), length) }
         } else {
             // a full simd copy does not fit in the output buffer
-            buf.copy_within(start..start + length, current);
+            super::match_nonoverlap::copy_nonoverlapping(buf, start, current, length);
         }
     }
 
@@ -429,6 +424,108 @@ fn slice_to_uninit(slice: &[u8]) -> &[MaybeUninit<u8>] {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn literal_push_preserves_prefix_and_unused_output() {
+        let mut output = [0xa5; 4];
+        {
+            let mut writer = Writer::new(&mut output);
+            writer.push(0);
+            writer.push(0xff);
+            assert_eq!(writer.filled(), &[0, 0xff]);
+        }
+        assert_eq!(output, [0, 0xff, 0xa5, 0xa5]);
+    }
+
+    #[test]
+    fn borrowed_copies_preserve_source_and_storage_frames() {
+        let mut history = [0; 68];
+        history[..4].copy_from_slice(b"XYZW");
+        {
+            // SAFETY: initialized stack storage outlives this non-owning window.
+            let mut window = unsafe {
+                super::super::window::Window::from_raw_parts(history.as_mut_ptr(), history.len())
+            };
+            // SAFETY: the four logical window bytes are initialized.
+            unsafe { window.set_have(4) };
+            for from_window in [false, true] {
+                let mut output = [0xa5; 8];
+                {
+                    let mut writer = Writer::new(&mut output);
+                    writer.push(b'!');
+                    if from_window {
+                        writer.extend_from_window_help::<8>(&window, 1..3);
+                        writer.extend_from_window_help::<8>(&window, 2..2);
+                    } else {
+                        writer.extend(b"YZ");
+                        writer.extend(b"");
+                    }
+                    assert_eq!(writer.filled(), b"!YZ");
+                }
+                assert_eq!(&output[3..], &[0xa5; 5]);
+                assert_eq!(window.as_slice(), b"XYZW");
+            }
+            let mut chunk_output = [0xa5; 16];
+            {
+                let mut writer = Writer::new(&mut chunk_output);
+                writer.push(b'!');
+                writer.extend_from_window_help::<8>(&window, 1..3);
+                writer.extend_from_window_help::<8>(&window, 2..2);
+                assert_eq!(writer.filled(), b"!YZ");
+            }
+            assert_eq!(&chunk_output[9..], &[0xa5; 7]);
+        }
+        assert_eq!(&history[..4], b"XYZW");
+    }
+
+    #[test]
+    fn nonoverlap_fallback_preserves_source_and_storage_frames() {
+        for (start, length, expected) in [
+            (0, 3, &b"XYZXYZ"[..]),
+            (0, 2, &b"XYZXY"[..]),
+            (1, 2, &b"XYZYZ"[..]),
+            (2, 1, &b"XYZZ"[..]),
+            (0, 0, &b"XYZ"[..]),
+        ] {
+            let mut output = [0xa5; 8];
+            {
+                let mut writer = Writer::new(&mut output);
+                writer.extend(b"XYZ");
+                writer.copy_match_help::<8>(3 - start, length);
+                assert_eq!(writer.filled(), expected);
+            }
+            assert!(output[expected.len()..].iter().all(|byte| *byte == 0xa5));
+        }
+    }
+
+    #[test]
+    fn scalar_matches_preserve_rfc_overlap_and_storage_frames() {
+        for (back, distance, length, expected) in [
+            (false, 2, 5, &b"XYXYXYX"[..]),
+            (true, 2, 5, &b"XYXYXYX"[..]),
+            (true, 2, 1, &b"XYX"[..]),
+            (true, 2, 0, &b"XY"[..]),
+            (false, 1, 5, &b"XYYYYYY"[..]),
+            (true, 1, 5, &b"XYYYYYY"[..]),
+            (true, 1, 0, &b"XY"[..]),
+            (true, 1, 1, &b"XYY"[..]),
+            (true, 1, 10, &b"XYYYYYYYYYYY"[..]),
+        ] {
+            let mut output = [0xa5; 12];
+            {
+                let mut writer = Writer::new(&mut output);
+                writer.push(b'X');
+                writer.push(b'Y');
+                if back {
+                    writer.copy_match_back(distance, length);
+                } else {
+                    writer.copy_match(distance, length);
+                }
+                assert_eq!(writer.filled(), expected);
+            }
+            assert!(output[expected.len()..].iter().all(|byte| *byte == 0xa5));
+        }
+    }
 
     const N: usize = 128;
     const M: usize = 64;

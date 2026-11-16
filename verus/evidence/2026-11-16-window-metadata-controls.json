@@ -1,0 +1,126 @@
+[
+  {
+    "control": "equivalent-window-metadata-split",
+    "exit": 0,
+    "verified": 945,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "9B2B2E2542344C649935B80ECE232E4569A9DADD4047E59CCD1FECE81019F03C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "9B2B2E2542344C649935B80ECE232E4569A9DADD4047E59CCD1FECE81019F03C"
+    }
+  },
+  {
+    "control": "equivalent-window-metadata-branch",
+    "exit": 0,
+    "verified": 945,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "FA3126E0454BB931A04C194B08966079D8F87136411381CA6820659BDE1986CD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "FA3126E0454BB931A04C194B08966079D8F87136411381CA6820659BDE1986CD"
+    }
+  },
+  {
+    "control": "wrong-window-metadata-split",
+    "exit": 101,
+    "verified": 944,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9EEDB8C06644459A0FB35351D72C9EC51E4B422AD3F0CB208476C681E802EC79",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "9EEDB8C06644459A0FB35351D72C9EC51E4B422AD3F0CB208476C681E802EC79"
+    }
+  },
+  {
+    "control": "wrong-window-metadata-full-cursor",
+    "exit": 101,
+    "verified": 944,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "75CC9E68005CE0EF2092E0C5DD0844A01C4190E350A1C8CE41E42339481D12D5",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "75CC9E68005CE0EF2092E0C5DD0844A01C4190E350A1C8CE41E42339481D12D5"
+    }
+  },
+  {
+    "control": "wrong-window-metadata-full-count",
+    "exit": 101,
+    "verified": 944,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "89A868C1E4B90A543F4DBF7F9C81A17FFA2F37D25CC58E92330CD346F13D2E1B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "89A868C1E4B90A543F4DBF7F9C81A17FFA2F37D25CC58E92330CD346F13D2E1B"
+    }
+  },
+  {
+    "control": "wrong-window-metadata-wrapped-cursor",
+    "exit": 101,
+    "verified": 944,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "F0DD88DA4A4D363669BB83B582FD359EBE40400FF39F6FA38A015642B995FC69",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "F0DD88DA4A4D363669BB83B582FD359EBE40400FF39F6FA38A015642B995FC69"
+    }
+  },
+  {
+    "control": "wrong-window-metadata-end-boundary",
+    "exit": 101,
+    "verified": 944,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "AD5D9249B55FB9E19BFC990286393B069946C9FFD0C90911C97CC3201A3C7EE3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "AD5D9249B55FB9E19BFC990286393B069946C9FFD0C90911C97CC3201A3C7EE3"
+    }
+  },
+  {
+    "control": "wrong-window-metadata-count",
+    "exit": 101,
+    "verified": 944,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "E89F91D670FC1463EEC8E0B7115DD1B4CB6DA70101E271656F8D5BF3E39261B2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "E89F91D670FC1463EEC8E0B7115DD1B4CB6DA70101E271656F8D5BF3E39261B2"
+    }
+  },
+  {
+    "control": "equivalent-window-metadata-paired-split",
+    "exit": 0,
+    "verified": 945,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "9B2B2E2542344C649935B80ECE232E4569A9DADD4047E59CCD1FECE81019F03C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "9B2B2E2542344C649935B80ECE232E4569A9DADD4047E59CCD1FECE81019F03C",
+      "specs\\window_metadata.rs": "8D17A9C2821B1534A3FE1C922C7B80ACF642BD5AA01B2EFAFC644EBBD5F81675"
+    }
+  },
+  {
+    "control": "wrong-window-metadata-paired-cursor",
+    "exit": 101,
+    "verified": 942,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F0DD88DA4A4D363669BB83B582FD359EBE40400FF39F6FA38A015642B995FC69",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "F0DD88DA4A4D363669BB83B582FD359EBE40400FF39F6FA38A015642B995FC69",
+      "specs\\window_metadata.rs": "AFA3720103E6903253D4A76831CDD9D48C178D7A1A5941340B6B22F3528C2EA6"
+    }
+  },
+  {
+    "control": "wrong-window-metadata-paired-count",
+    "exit": 101,
+    "verified": 942,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "FC6F00BD01C9A8B5F5D5EC4B1572AF2B14AB9B0ED1EFFCFE600FE0B58264817A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\window_metadata.rs": "FC6F00BD01C9A8B5F5D5EC4B1572AF2B14AB9B0ED1EFFCFE600FE0B58264817A",
+      "specs\\window_metadata.rs": "8B96D08FE3497D21E9B2AF873D4AB3DBEADAC6F830B162B655C5AFA0CAB387C5"
+    }
+  }
+]

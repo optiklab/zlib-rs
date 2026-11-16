@@ -24,6 +24,8 @@ mod generic;
 mod short;
 
 mod crc32;
+#[path = "../proofs/crc_generator.rs"]
+mod crc_generator_proofs;
 #[path = "../proofs/crc32.rs"]
 mod crc_proofs;
 #[path = "../specs/crc32.rs"]
@@ -91,6 +93,12 @@ mod header_producer_proofs;
 mod header_producer_specs;
 #[path = "../zlib-rs/src/inflate/header_state.rs"]
 mod header_state;
+#[path = "../zlib-rs/src/inflate/header_tables.rs"]
+mod header_tables;
+#[path = "../specs/header_tables.rs"]
+mod header_tables_specs;
+#[path = "../specs/header_transition.rs"]
+mod header_transition_specs;
 #[path = "../proofs/histogram_cost.rs"]
 mod histogram_cost_proofs;
 #[path = "../specs/histogram_cost.rs"]
@@ -109,10 +117,98 @@ mod huffman_specs;
 mod linked_table_proofs;
 #[path = "../specs/linked_table.rs"]
 mod linked_table_specs;
+#[path = "../zlib-rs/src/inflate/literal_output.rs"]
+mod literal_output;
+#[path = "../proofs/literal_output.rs"]
+mod literal_output_proofs;
+#[path = "../specs/literal_output.rs"]
+mod literal_output_specs;
+#[path = "../zlib-rs/src/inflate/match_append.rs"]
+mod match_append;
+#[path = "../proofs/match_append.rs"]
+mod match_append_proofs;
+#[path = "../zlib-rs/src/inflate/match_copy.rs"]
+mod match_copy;
+#[path = "../proofs/match_copy.rs"]
+mod match_copy_proofs;
+#[path = "../specs/match_copy.rs"]
+mod match_copy_specs;
+#[path = "../zlib-rs/src/inflate/match_fill.rs"]
+mod match_fill;
+#[path = "../zlib-rs/src/inflate/match_nonoverlap.rs"]
+mod match_nonoverlap;
+#[path = "../proofs/match_nonoverlap.rs"]
+mod match_nonoverlap_proofs;
+#[path = "../zlib-rs/src/inflate/match_progress.rs"]
+mod match_progress;
+#[path = "../proofs/match_progress.rs"]
+mod match_progress_proofs;
+#[path = "../zlib-rs/src/inflate/output_append.rs"]
+mod output_append;
+#[path = "../zlib-rs/src/inflate/output_copy.rs"]
+mod output_copy;
+#[path = "../proofs/output_copy.rs"]
+mod output_copy_proofs;
+#[path = "../specs/output_copy.rs"]
+mod output_copy_specs;
 #[path = "../proofs/page_source.rs"]
 mod page_source_proofs;
 #[path = "../specs/page_source.rs"]
 mod page_source_specs;
+#[path = "../zlib-rs/src/inflate/payload_child.rs"]
+mod payload_child;
+#[path = "../proofs/payload_child.rs"]
+mod payload_child_proofs;
+#[path = "../specs/payload_child.rs"]
+mod payload_child_specs;
+#[path = "../zlib-rs/src/inflate/payload_decode.rs"]
+mod payload_decode;
+#[path = "../proofs/payload_decode.rs"]
+mod payload_decode_proofs;
+#[path = "../specs/payload_decode.rs"]
+mod payload_decode_specs;
+#[path = "../zlib-rs/src/inflate/payload_distance.rs"]
+mod payload_distance;
+#[path = "../zlib-rs/src/inflate/payload_distance_extra.rs"]
+mod payload_distance_extra;
+#[path = "../proofs/payload_distance_extra.rs"]
+mod payload_distance_extra_proofs;
+#[path = "../specs/payload_distance_extra.rs"]
+mod payload_distance_extra_specs;
+#[path = "../proofs/payload_distance.rs"]
+mod payload_distance_proofs;
+#[path = "../specs/payload_distance.rs"]
+mod payload_distance_specs;
+#[path = "../zlib-rs/src/inflate/payload_extra.rs"]
+mod payload_extra;
+#[path = "../proofs/payload_extra.rs"]
+mod payload_extra_proofs;
+#[path = "../specs/payload_extra.rs"]
+mod payload_extra_specs;
+#[path = "../zlib-rs/src/inflate/payload_match.rs"]
+mod payload_match;
+#[path = "../proofs/payload_match.rs"]
+mod payload_match_proofs;
+#[path = "../specs/payload_match.rs"]
+mod payload_match_specs;
+#[path = "../zlib-rs/src/inflate/payload_root.rs"]
+mod payload_root;
+#[path = "../proofs/payload_root.rs"]
+mod payload_root_proofs;
+#[path = "../specs/payload_root.rs"]
+mod payload_root_specs;
+#[path = "../zlib-rs/src/inflate/payload_state.rs"]
+mod payload_state;
+#[path = "../proofs/payload_state.rs"]
+mod payload_state_proofs;
+#[path = "../specs/payload_state.rs"]
+mod payload_state_specs;
+#[path = "../zlib-rs/src/inflate/payload_symbol.rs"]
+mod payload_symbol;
+#[path = "../proofs/payload_symbol.rs"]
+mod payload_symbol_proofs;
+#[path = "../specs/payload_symbol.rs"]
+mod payload_symbol_specs;
 #[path = "../proofs/reader_state.rs"]
 mod reader_state_proofs;
 #[path = "../proofs/root_table.rs"]
@@ -135,3 +231,17 @@ mod table_pages_specs;
 mod table_preparation_proofs;
 #[path = "../specs/table_preparation.rs"]
 mod table_preparation_specs;
+#[path = "../zlib-rs/src/inflate/window_append.rs"]
+mod window_append;
+#[path = "../zlib-rs/src/inflate/window_copy.rs"]
+mod window_copy;
+#[path = "../proofs/window_copy.rs"]
+mod window_copy_proofs;
+#[path = "../specs/window_copy.rs"]
+mod window_copy_specs;
+#[path = "../zlib-rs/src/inflate/window_metadata.rs"]
+mod window_metadata;
+#[path = "../proofs/window_metadata.rs"]
+mod window_metadata_proofs;
+#[path = "../specs/window_metadata.rs"]
+mod window_metadata_specs;

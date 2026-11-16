@@ -1,0 +1,68 @@
+[
+  {
+    "control": "equivalent-reader-clean-cache-bound",
+    "exit": 0,
+    "verified": 831,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "B01BA00421E33DF996379E76244B046C69193B2E332289DD1001C986AE7D887C",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "B01BA00421E33DF996379E76244B046C69193B2E332289DD1001C986AE7D887C"
+    }
+  },
+  {
+    "control": "false-reader-clean-cache-bound",
+    "exit": 101,
+    "verified": 829,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A1AEE669A86D87004B48B2F7D046592BD1A48D5A5A600DFACFB471B5F8A99BB5",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "A1AEE669A86D87004B48B2F7D046592BD1A48D5A5A600DFACFB471B5F8A99BB5"
+    }
+  },
+  {
+    "control": "equivalent-prime-count-append",
+    "exit": 0,
+    "verified": 831,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D8326ED37343BD4442898CF21DB998710D9A2D5633FB91E979E8FF9BA8EA6A65",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "D8326ED37343BD4442898CF21DB998710D9A2D5633FB91E979E8FF9BA8EA6A65"
+    }
+  },
+  {
+    "control": "false-prime-count-append",
+    "exit": 101,
+    "verified": 830,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D83695CEEBC34335D664502FEA29537093D246529D3A972991C7AD002313474D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "D83695CEEBC34335D664502FEA29537093D246529D3A972991C7AD002313474D"
+    }
+  },
+  {
+    "control": "false-prime-low-first-value",
+    "exit": 101,
+    "verified": 830,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5CDC3C374AA55CF91E4890A673C83476FC7779C681642E6AFAAF2F5EF55B6A26",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "5CDC3C374AA55CF91E4890A673C83476FC7779C681642E6AFAAF2F5EF55B6A26"
+    }
+  },
+  {
+    "control": "wrong-prime-append-direction",
+    "exit": 101,
+    "verified": 830,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "83CC72A2C79FC0BED18B5DF52A911744DA89E05EF95505E838DC785BA00550E9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "83CC72A2C79FC0BED18B5DF52A911744DA89E05EF95505E838DC785BA00550E9"
+    }
+  }
+]

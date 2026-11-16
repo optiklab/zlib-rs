@@ -1,0 +1,136 @@
+[
+  {
+    "control": "equivalent-canonical-source-cell-cost",
+    "exit": 0,
+    "verified": 686,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "27A791F20461FA0D71EEAEADA9F6AB57780A8EF435711643690209283AC48498",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "27A791F20461FA0D71EEAEADA9F6AB57780A8EF435711643690209283AC48498"
+    }
+  },
+  {
+    "control": "wrong-canonical-source-cell-cost",
+    "exit": 101,
+    "verified": 685,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "DD6B91A2807DA692F063FFF1EDBD1CE1B1DF569F61D471EB98622FD611D7920C",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "DD6B91A2807DA692F063FFF1EDBD1CE1B1DF569F61D471EB98622FD611D7920C"
+    }
+  },
+  {
+    "control": "equivalent-canonical-prefix-base",
+    "exit": 0,
+    "verified": 686,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "69A7DDD690B5FC54AFAC092ACE0835EE33B8C5C871BB729737FEBAA1563ECE92",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "69A7DDD690B5FC54AFAC092ACE0835EE33B8C5C871BB729737FEBAA1563ECE92"
+    }
+  },
+  {
+    "control": "wrong-canonical-prefix-base",
+    "exit": 101,
+    "verified": 685,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5E5E6298A48001CAE404B1C35A0D3A5366BAAB4E7AD0165D5305173CEF5E7981",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "5E5E6298A48001CAE404B1C35A0D3A5366BAAB4E7AD0165D5305173CEF5E7981"
+    }
+  },
+  {
+    "control": "equivalent-canonical-candidate-boundary",
+    "exit": 0,
+    "verified": 686,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "FF6E5143E1F455E0165D5918B05FBF93A11B2DC99F45FE76D403C938E459C369",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "FF6E5143E1F455E0165D5918B05FBF93A11B2DC99F45FE76D403C938E459C369"
+    }
+  },
+  {
+    "control": "missing-canonical-rejected-candidate",
+    "exit": 101,
+    "verified": 684,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "8D89525A446F9C32E62FBDE90EDAD56F65FB1A2A4A54B68183B9A788C6B7233E",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "8D89525A446F9C32E62FBDE90EDAD56F65FB1A2A4A54B68183B9A788C6B7233E"
+    }
+  },
+  {
+    "control": "missing-canonical-root-cost",
+    "exit": 101,
+    "verified": 684,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1B1E2B4C57E761FB3DC206E767EF57995410A58D9BC15285D02A6693DED849AD",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "1B1E2B4C57E761FB3DC206E767EF57995410A58D9BC15285D02A6693DED849AD"
+    }
+  },
+  {
+    "control": "missing-canonical-cost-firstness",
+    "exit": 101,
+    "verified": 685,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9D29F37D3369C820EE4B1C9FB52151B687BF13FF2C102682403466F7460F823E",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "9D29F37D3369C820EE4B1C9FB52151B687BF13FF2C102682403466F7460F823E"
+    }
+  },
+  {
+    "control": "equivalent-canonical-cost-frontier",
+    "exit": 0,
+    "verified": 686,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "951806DACCB9D4AB28087C3E81B1BA3DFD8D6D9F4ADEAA0FD734F5ADCB820762",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "951806DACCB9D4AB28087C3E81B1BA3DFD8D6D9F4ADEAA0FD734F5ADCB820762"
+    }
+  },
+  {
+    "control": "weak-canonical-cost-frontier",
+    "exit": 101,
+    "verified": 683,
+    "errors": 3,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "A87EF82FBDDFB32B5D0B0DCA94CF94B848D6C0246C7F34C4139E07B59620132E",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "A87EF82FBDDFB32B5D0B0DCA94CF94B848D6C0246C7F34C4139E07B59620132E"
+    }
+  },
+  {
+    "control": "equivalent-paired-physical-source-cost",
+    "exit": 0,
+    "verified": 686,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "27A791F20461FA0D71EEAEADA9F6AB57780A8EF435711643690209283AC48498",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "27A791F20461FA0D71EEAEADA9F6AB57780A8EF435711643690209283AC48498",
+      "specs\\table_pages.rs": "74F832040EF27D6AFAACDD22951F90254B6D128587BAAFDC3032410F093F2739"
+    }
+  },
+  {
+    "control": "paired-wrong-physical-source-cost",
+    "exit": 101,
+    "verified": 681,
+    "errors": 5,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "DD6B91A2807DA692F063FFF1EDBD1CE1B1DF569F61D471EB98622FD611D7920C",
+    "mutated_files_sha256": {
+      "specs\\constructor_cost.rs": "DD6B91A2807DA692F063FFF1EDBD1CE1B1DF569F61D471EB98622FD611D7920C",
+      "specs\\table_pages.rs": "CBCDAAAEC84FDFF5913C7B2248874AFD0EDF256BD41DCC336E43CB3BE602540F"
+    }
+  }
+]

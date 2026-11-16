@@ -14,6 +14,19 @@ This repository contains two public crates:
 * [libz-rs-sys](https://crates.io/crates/libz-rs-sys/), a zlib-compatible C API for usage in non-Rust
   applications.
 
+## Verified-twin fork
+
+This fork adds same-source Verus proofs for scalar Adler-32, CRC polynomial
+multiplication and byte updates, synchronization-buffer alignment, and
+Huffman root construction, buffered input and the dynamic code-length
+header-to-table producer.
+It is **not a fully verified zlib implementation**: complete CRC callers,
+SIMD dispatch, DEFLATE, wrappers and FFI remain outside the current proof.
+Proof-motivated kernel refactors have not been performance-requalified.
+See [verification setup and coverage](verus/README.md), the
+[RFC theorem and induction plan](docs/verification-plan.md), and
+[reference semantics](specs/README.md).
+
 ## How to use zlib-rs in your project
 
 zlib-rs can be used in both Rust and C projects.

@@ -178,6 +178,197 @@ pub proof fn shift_without_reduction(value: u32, count: u32)
     }
 }
 
+pub proof fn shift_compose(value: u32, first: nat, second: nat)
+    ensures model::shift_bits(model::shift_bits(value, first), second)
+        == model::shift_bits(value, first + second),
+    decreases second,
+{
+    if second > 0 {
+        shift_compose(value, first, (second - 1) as nat);
+    }
+}
+
+pub proof fn shift_zero(count: nat)
+    ensures model::shift_bits(0, count) == 0,
+{
+    shift_linear(0, 0, count);
+    let shifted = model::shift_bits(0, count);
+    assert(shifted ^ shifted == 0 && 0u32 ^ 0 == 0) by (bit_vector);
+}
+
+pub proof fn xor_interchange(a: u32, b: u32, c: u32, d: u32)
+    ensures (a ^ b) ^ (c ^ d) == (a ^ c) ^ (b ^ d),
+{
+    assert((a ^ b) ^ (c ^ d) == (a ^ c) ^ (b ^ d)) by (bit_vector);
+}
+
+pub proof fn product_terms_right_linear(a: u32, b: u32, c: u32, index: nat)
+    ensures model::product_terms(a, b ^ c, index)
+        == model::product_terms(a, b, index) ^ model::product_terms(a, c, index),
+    decreases 32 - index,
+{
+    if index < 32 {
+        product_terms_right_linear(a, b, c, index + 1);
+        shift_linear(b, c, index);
+        let selected = a & model::coefficient_mask(index) != 0;
+        let left = if selected { model::shift_bits(b, index) } else { 0 };
+        let right = if selected { model::shift_bits(c, index) } else { 0 };
+        xor_interchange(left, right, model::product_terms(a, b, index + 1),
+            model::product_terms(a, c, index + 1));
+    }
+    bit_identities(0);
+}
+
+pub proof fn product_right_linear(a: u32, b: u32, c: u32)
+    ensures model::product(a, b ^ c) == model::product(a, b) ^ model::product(a, c),
+{
+    product_terms_right_linear(a, b, c, 0);
+}
+
+pub proof fn product_right_zero(a: u32)
+    ensures model::product(a, 0) == 0,
+{
+    product_right_linear(a, 0, 0);
+    let product = model::product(a, 0);
+    assert(product ^ product == 0 && 0u32 ^ 0 == 0) by (bit_vector);
+}
+
+pub proof fn product_terms_right_shift(a: u32, b: u32, index: nat, count: nat)
+    ensures model::product_terms(a, model::shift_bits(b, count), index)
+        == model::shift_bits(model::product_terms(a, b, index), count),
+    decreases 32 - index,
+{
+    shift_zero(count);
+    if index < 32 {
+        product_terms_right_shift(a, b, index + 1, count);
+        shift_compose(b, count, index);
+        shift_compose(b, index, count);
+        let term = if a & model::coefficient_mask(index) != 0 {
+            model::shift_bits(b, index)
+        } else { 0 };
+        shift_linear(term, model::product_terms(a, b, index + 1), count);
+    }
+}
+
+pub proof fn product_right_shift(a: u32, b: u32, count: nat)
+    ensures model::product(a, model::shift_bits(b, count))
+        == model::shift_bits(model::product(a, b), count),
+{
+    product_terms_right_shift(a, b, 0, count);
+}
+
+pub proof fn monomial_coefficient(index: u32)
+    requires index < 32,
+    ensures model::shift_bits(model::ONE, index as nat)
+        == model::coefficient_mask(index as nat),
+    decreases index,
+{
+    if index > 0 {
+        monomial_coefficient((index - 1) as u32);
+        assert((0x8000_0000u32 >> ((index - 1) as u32)) & 1 == 0
+            && (0x8000_0000u32 >> ((index - 1) as u32)) >> 1
+                == 0x8000_0000u32 >> index) by (bit_vector)
+            requires 0 < index < 32;
+    } else {
+        assert(0x8000_0000u32 >> 0 == 0x8000_0000u32) by (bit_vector);
+    }
+}
+
+pub proof fn coefficient_split(value: u32, index: u32)
+    requires index < 32,
+    ensures value & model::remaining_mask(index as nat)
+        == (if value & model::coefficient_mask(index as nat) != 0 {
+            model::coefficient_mask(index as nat)
+        } else { 0 }) ^ (value & model::remaining_mask(index as nat + 1)),
+{
+    if index < 31 {
+        assert((if value & (0x8000_0000u32 >> index) != 0 {
+            0x8000_0000u32 >> index
+        } else { 0 }) ^ (value & (u32::MAX >> (index + 1)))
+            == value & (u32::MAX >> index)) by (bit_vector)
+            requires index < 31;
+    } else {
+        assert((if value & 1 != 0 { 1u32 } else { 0 }) ^ (value & 0)
+            == value & 1) by (bit_vector);
+        assert(0x8000_0000u32 >> 31 == 1 && u32::MAX >> 31 == 1) by (bit_vector);
+    }
+}
+
+pub proof fn product_terms_right_identity(value: u32, index: nat)
+    ensures model::product_terms(value, model::ONE, index)
+        == value & model::remaining_mask(index),
+    decreases 32 - index,
+{
+    if index < 32 {
+        product_terms_right_identity(value, index + 1);
+        monomial_coefficient(index as u32);
+        coefficient_split(value, index as u32);
+    } else {
+        bit_identities(value);
+    }
+}
+
+pub proof fn product_right_identity(value: u32)
+    ensures model::product(value, model::ONE) == value,
+{
+    product_terms_right_identity(value, 0);
+    assert(model::remaining_mask(0) == u32::MAX) by (compute);
+    bit_identities(value);
+}
+
+pub proof fn product_coefficient(value: u32, index: u32)
+    requires index < 32,
+    ensures model::product(value, model::coefficient_mask(index as nat))
+        == model::shift_bits(value, index as nat),
+{
+    monomial_coefficient(index);
+    product_right_shift(value, model::ONE, index as nat);
+    product_right_identity(value);
+}
+
+pub proof fn product_terms_commute(a: u32, b: u32, index: nat)
+    ensures model::product(a, b & model::remaining_mask(index))
+        == model::product_terms(b, a, index),
+    decreases 32 - index,
+{
+    product_right_zero(a);
+    if index < 32 {
+        product_terms_commute(a, b, index + 1);
+        coefficient_split(b, index as u32);
+        let term = if b & model::coefficient_mask(index) != 0 {
+            model::coefficient_mask(index)
+        } else { 0 };
+        product_right_linear(a, term, b & model::remaining_mask(index + 1));
+        product_coefficient(a, index as u32);
+    } else {
+        bit_identities(b);
+    }
+}
+
+pub proof fn product_commutes(a: u32, b: u32)
+    ensures model::product(a, b) == model::product(b, a),
+{
+    product_terms_commute(a, b, 0);
+    assert(model::remaining_mask(0) == u32::MAX) by (compute);
+    bit_identities(b);
+}
+
+pub proof fn monomial_product(value: u32, count: nat)
+    ensures model::product(model::shift_bits(model::ONE, count), value)
+        == model::shift_bits(value, count),
+{
+    product_commutes(model::shift_bits(model::ONE, count), value);
+    product_right_shift(value, model::ONE, count);
+    product_right_identity(value);
+}
+
+pub proof fn polynomial_reduction(value: u32)
+    ensures model::product(model::POLYNOMIAL, value) == model::shift_bits(value, 32),
+{
+    assert(model::shift_bits(model::ONE, 32) == model::POLYNOMIAL) by (compute);
+    monomial_product(value, 32);
+}
+
 pub proof fn byte_table_rule(crc: u32, byte: u8)
     ensures model::byte_step(crc, byte)
         == model::shift_bits(((crc as u8) ^ byte) as u32, 8) ^ (crc >> 8),

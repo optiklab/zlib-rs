@@ -1,0 +1,68 @@
+[
+  {
+    "control": "equivalent-completed-literal-entry-result",
+    "exit": 0,
+    "verified": 835,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "632E5B9325FCB6588BBCF597B28D561301F2B8BD9AFF0D09650245B16928DE69",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\dynamic_tables.rs": "632E5B9325FCB6588BBCF597B28D561301F2B8BD9AFF0D09650245B16928DE69"
+    }
+  },
+  {
+    "control": "false-completed-literal-entry-result",
+    "exit": 101,
+    "verified": 834,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "667ED8D7B92C99FDDC94FF8E3CE8C2EA72AC89C677FD07AAF3F7E9E8C0CEED91",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\dynamic_tables.rs": "667ED8D7B92C99FDDC94FF8E3CE8C2EA72AC89C677FD07AAF3F7E9E8C0CEED91"
+    }
+  },
+  {
+    "control": "equivalent-completed-distance-entry-result",
+    "exit": 0,
+    "verified": 835,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "4106CC69A1EA87FFB56282A0773F912A91AE6251372570B3F73AEABC545F06DD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\dynamic_tables.rs": "4106CC69A1EA87FFB56282A0773F912A91AE6251372570B3F73AEABC545F06DD"
+    }
+  },
+  {
+    "control": "false-completed-distance-entry-result",
+    "exit": 101,
+    "verified": 834,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B0BF63EB8E13B02A24EC3E518DFAC2741D1702C529617149F4448BC4D712FA35",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\dynamic_tables.rs": "B0BF63EB8E13B02A24EC3E518DFAC2741D1702C529617149F4448BC4D712FA35"
+    }
+  },
+  {
+    "control": "wrong-completed-literal-entry-extent",
+    "exit": 101,
+    "verified": 834,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "5530D1804AD6843A5598DFEA9467B4B4D1468526CFA83D7EB2CE997A858F084E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\dynamic_tables.rs": "5530D1804AD6843A5598DFEA9467B4B4D1468526CFA83D7EB2CE997A858F084E"
+    }
+  },
+  {
+    "control": "wrong-completed-distance-entry-offset",
+    "exit": 101,
+    "verified": 834,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "9E37897C1B9B3C8C7B0D93F8A6A3C5A9256258F07842C74A4A041D8C2CFD7A75",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\dynamic_tables.rs": "9E37897C1B9B3C8C7B0D93F8A6A3C5A9256258F07842C74A4A041D8C2CFD7A75"
+    }
+  }
+]

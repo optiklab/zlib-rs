@@ -1,0 +1,79 @@
+[
+  {
+    "control": "equivalent-histogram-enumeration-frontier",
+    "exit": 0,
+    "verified": 814,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "8DEC91CEB503CF47BE6947EBC19BBAD93E339CEF3571071F13D174286B5B93DB",
+    "mutated_files_sha256": {
+      "specs\\histogram_cost.rs": "8DEC91CEB503CF47BE6947EBC19BBAD93E339CEF3571071F13D174286B5B93DB"
+    }
+  },
+  {
+    "control": "wrong-histogram-enumeration-frontier",
+    "exit": 101,
+    "verified": 813,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "6CB8EA75E1BB6286EEC587116CB0E811743963BA59C18E941FF0CABAA26FE932",
+    "mutated_files_sha256": {
+      "specs\\histogram_cost.rs": "6CB8EA75E1BB6286EEC587116CB0E811743963BA59C18E941FF0CABAA26FE932"
+    }
+  },
+  {
+    "control": "wrong-histogram-enumeration-consumption",
+    "exit": 101,
+    "verified": 809,
+    "errors": 5,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "46BEFF8B606D9157022AE3DDC5D63306F6901D4554D0D37109CBC97ED3BEF1CA",
+    "mutated_files_sha256": {
+      "specs\\histogram_cost.rs": "46BEFF8B606D9157022AE3DDC5D63306F6901D4554D0D37109CBC97ED3BEF1CA"
+    }
+  },
+  {
+    "control": "wrong-histogram-enumeration-doubling",
+    "exit": 101,
+    "verified": 809,
+    "errors": 5,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1DEA68C9DBC577DF9101D21F62FB6BC1757E1D4F64A5B791E0C7982B137280C1",
+    "mutated_files_sha256": {
+      "specs\\histogram_cost.rs": "1DEA68C9DBC577DF9101D21F62FB6BC1757E1D4F64A5B791E0C7982B137280C1"
+    }
+  },
+  {
+    "control": "weak-histogram-enumeration-terminal",
+    "exit": 101,
+    "verified": 812,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "6350D3BF86BDA22DE48E091C526B9F55EB3E7F4CBBF8E522F508B8F285397948",
+    "mutated_files_sha256": {
+      "specs\\histogram_cost.rs": "6350D3BF86BDA22DE48E091C526B9F55EB3E7F4CBBF8E522F508B8F285397948"
+    }
+  },
+  {
+    "control": "equivalent-histogram-root-cardinality",
+    "exit": 0,
+    "verified": 814,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D7FDCC6E56935483F1BCD3CB3F36DB20B6118D3E06D930B58C7525A44B23FF9D",
+    "mutated_files_sha256": {
+      "proofs\\histogram_cost.rs": "D7FDCC6E56935483F1BCD3CB3F36DB20B6118D3E06D930B58C7525A44B23FF9D"
+    }
+  },
+  {
+    "control": "missing-histogram-root-cardinality",
+    "exit": 101,
+    "verified": 813,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "5B0B9E8B136B855E3657D2C0D40EA2C230E8AC0C2E2D20942A56C46CD5B29D32",
+    "mutated_files_sha256": {
+      "proofs\\histogram_cost.rs": "5B0B9E8B136B855E3657D2C0D40EA2C230E8AC0C2E2D20942A56C46CD5B29D32"
+    }
+  }
+]

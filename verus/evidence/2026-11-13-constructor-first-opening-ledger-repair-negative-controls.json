@@ -1,0 +1,11 @@
+{
+  "control": "wrong-general-opening-ledger-key",
+  "exit": 101,
+  "verified": 669,
+  "errors": 1,
+  "expected_diagnostic": "assertion failed",
+  "mutated_file_sha256": "6786E336A4323D4112E32C3237DC6D26498A3623FAAF566149420FA52C3EB33B",
+  "mutated_files_sha256": {
+    "zlib-rs\\src\\inflate\\inftrees.rs": "6786E336A4323D4112E32C3237DC6D26498A3623FAAF566149420FA52C3EB33B"
+  }
+}

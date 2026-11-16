@@ -1,0 +1,103 @@
+[
+  {
+    "control": "equivalent-distance-extra-limit",
+    "exit": 0,
+    "verified": 914,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "13E2421F8CA71A944BE8C63CAB080869FDB0717B926B05F2543C8E1482D1B51B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_distance_extra.rs": "13E2421F8CA71A944BE8C63CAB080869FDB0717B926B05F2543C8E1482D1B51B"
+    }
+  },
+  {
+    "control": "equivalent-distance-extra-limit-model",
+    "exit": 0,
+    "verified": 914,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A6ED423FA231F6104A5DAEE00E8845EBD8573EF287988B5CB9A714C9397DB1A9",
+    "mutated_files_sha256": {
+      "specs\\payload_distance_extra.rs": "A6ED423FA231F6104A5DAEE00E8845EBD8573EF287988B5CB9A714C9397DB1A9"
+    }
+  },
+  {
+    "control": "wrong-distance-extra-limit-equality",
+    "exit": 101,
+    "verified": 913,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "644860113C4A334B87C5722C8DAE8DFA384681CC820A73A553601E7CFF341C46",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_distance_extra.rs": "644860113C4A334B87C5722C8DAE8DFA384681CC820A73A553601E7CFF341C46"
+    }
+  },
+  {
+    "control": "wrong-distance-extra-disabled-limit",
+    "exit": 101,
+    "verified": 913,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "F9B122BDA0680187B256A72332F2B2CCA6C5DC30B6C8FA9EADFC9CA56D3F7819",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_distance_extra.rs": "F9B122BDA0680187B256A72332F2B2CCA6C5DC30B6C8FA9EADFC9CA56D3F7819"
+    }
+  },
+  {
+    "control": "wrong-distance-extra-missing-base",
+    "exit": 101,
+    "verified": 913,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "94801D07143A2460B6EC9D5589A8CCFA258885060782C7A6EBEC1BDB6707E2EA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_distance_extra.rs": "94801D07143A2460B6EC9D5589A8CCFA258885060782C7A6EBEC1BDB6707E2EA"
+    }
+  },
+  {
+    "control": "wrong-distance-extra-missing-counter",
+    "exit": 101,
+    "verified": 913,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "E3786F5086D8CC9688A87C50FEE93652DF813603845CA0030ACF964F9F92B696",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_distance_extra.rs": "E3786F5086D8CC9688A87C50FEE93652DF813603845CA0030ACF964F9F92B696"
+    }
+  },
+  {
+    "control": "wrong-distance-extra-premature-error",
+    "exit": 101,
+    "verified": 913,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B33FF6A9B39AE2FB927E5406E7979C1723C1F410755629BC5B43199C155F2EF8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_distance_extra.rs": "B33FF6A9B39AE2FB927E5406E7979C1723C1F410755629BC5B43199C155F2EF8"
+    }
+  },
+  {
+    "control": "equivalent-distance-extra-paired-limit",
+    "exit": 0,
+    "verified": 914,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "13E2421F8CA71A944BE8C63CAB080869FDB0717B926B05F2543C8E1482D1B51B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_distance_extra.rs": "13E2421F8CA71A944BE8C63CAB080869FDB0717B926B05F2543C8E1482D1B51B",
+      "specs\\payload_distance_extra.rs": "A6ED423FA231F6104A5DAEE00E8845EBD8573EF287988B5CB9A714C9397DB1A9"
+    }
+  },
+  {
+    "control": "wrong-distance-extra-paired-limit",
+    "exit": 101,
+    "verified": 912,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "644860113C4A334B87C5722C8DAE8DFA384681CC820A73A553601E7CFF341C46",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\payload_distance_extra.rs": "644860113C4A334B87C5722C8DAE8DFA384681CC820A73A553601E7CFF341C46",
+      "specs\\payload_distance_extra.rs": "D16260B6A10D50DACD7BBEF69A46767D3A227056A94F2D1C49214F2F83109985"
+    }
+  }
+]

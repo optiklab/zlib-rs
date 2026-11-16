@@ -1,0 +1,134 @@
+[
+  {
+    "control": "equivalent-constructor-opening-epoch",
+    "exit": 0,
+    "verified": 637,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "9EE7B283F3543CA17C47928643A3617A08E55DE2728E9F95C6F77AEBA9AEB19E",
+    "mutated_files_sha256": {
+      "specs\\constructor_pages.rs": "9EE7B283F3543CA17C47928643A3617A08E55DE2728E9F95C6F77AEBA9AEB19E"
+    }
+  },
+  {
+    "control": "missing-constructor-opening-epoch",
+    "exit": 101,
+    "verified": 634,
+    "errors": 3,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "20FF7AC3543A6879280C5F92DC4215A29DA7B2A144C56BA98812C51FEDE12A9F",
+    "mutated_files_sha256": {
+      "specs\\constructor_pages.rs": "20FF7AC3543A6879280C5F92DC4215A29DA7B2A144C56BA98812C51FEDE12A9F"
+    }
+  },
+  {
+    "control": "missing-constructor-opening-work-join",
+    "exit": 101,
+    "verified": 634,
+    "errors": 3,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "ADCBD8FDBCE70D6863BD20503549A36FFB395FBE83E5DF43FAF6B990BA38ECC5",
+    "mutated_files_sha256": {
+      "specs\\constructor_pages.rs": "ADCBD8FDBCE70D6863BD20503549A36FFB395FBE83E5DF43FAF6B990BA38ECC5"
+    }
+  },
+  {
+    "control": "undersized-constructor-linked-backing",
+    "exit": 101,
+    "verified": 636,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "0CE8060784A65306FE3E73248681069421769CBA6EBDD36342BB154D1D9C1FD8",
+    "mutated_files_sha256": {
+      "specs\\constructor_pages.rs": "0CE8060784A65306FE3E73248681069421769CBA6EBDD36342BB154D1D9C1FD8"
+    }
+  },
+  {
+    "control": "equivalent-constructor-root-region",
+    "exit": 0,
+    "verified": 637,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "AEDBE4AC51421A5F13A9A614FE6AC0A54FB66DDF6F253EA015C3205813C5F201",
+    "mutated_files_sha256": {
+      "specs\\constructor_pages.rs": "AEDBE4AC51421A5F13A9A614FE6AC0A54FB66DDF6F253EA015C3205813C5F201"
+    }
+  },
+  {
+    "control": "wrong-constructor-root-region",
+    "exit": 101,
+    "verified": 634,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "8CBA4C32978792A2C3CC98FA07888712ED55565A8BD411999F5954EA1D4978C1",
+    "mutated_files_sha256": {
+      "specs\\constructor_pages.rs": "8CBA4C32978792A2C3CC98FA07888712ED55565A8BD411999F5954EA1D4978C1"
+    }
+  },
+  {
+    "control": "equivalent-constructor-child-region",
+    "exit": 0,
+    "verified": 637,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "E66BE672481A0E29499E745689A5BD0EB9B5DAD05B6C013EDAB4EB2F73E8B3B1",
+    "mutated_files_sha256": {
+      "specs\\constructor_pages.rs": "E66BE672481A0E29499E745689A5BD0EB9B5DAD05B6C013EDAB4EB2F73E8B3B1"
+    }
+  },
+  {
+    "control": "wrong-constructor-child-region",
+    "exit": 101,
+    "verified": 635,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7901AF3AF46F2250F64C877C22F40F34D2D6140391316C9039627071AA62C4B3",
+    "mutated_files_sha256": {
+      "specs\\constructor_pages.rs": "7901AF3AF46F2250F64C877C22F40F34D2D6140391316C9039627071AA62C4B3"
+    }
+  },
+  {
+    "control": "wrong-opening-wire-key",
+    "exit": 101,
+    "verified": 632,
+    "errors": 5,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5F0AB7ADC8FBDF16058BC81A7900D3821DFF265F8B41E5EBBC862B679AB8EC24",
+    "mutated_files_sha256": {
+      "specs\\page_source.rs": "5F0AB7ADC8FBDF16058BC81A7900D3821DFF265F8B41E5EBBC862B679AB8EC24"
+    }
+  },
+  {
+    "control": "equivalent-native-opening-width",
+    "exit": 0,
+    "verified": 637,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "5E52762378B663B15DA807AFC9BDB1B4605462208D5F3DC6631B13AEB80795A4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "5E52762378B663B15DA807AFC9BDB1B4605462208D5F3DC6631B13AEB80795A4"
+    }
+  },
+  {
+    "control": "false-native-opening-width",
+    "exit": 101,
+    "verified": 636,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "045CC2028DB687882B7F19C88E0E2E89615FE09384F12A45EA5AB594CCD0004C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\layout.rs": "045CC2028DB687882B7F19C88E0E2E89615FE09384F12A45EA5AB594CCD0004C"
+    }
+  },
+  {
+    "control": "equivalent-page-cell-cost",
+    "exit": 0,
+    "verified": 637,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "74F832040EF27D6AFAACDD22951F90254B6D128587BAAFDC3032410F093F2739",
+    "mutated_files_sha256": {
+      "specs\\table_pages.rs": "74F832040EF27D6AFAACDD22951F90254B6D128587BAAFDC3032410F093F2739"
+    }
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "control": "clobbered-root-constructor-result",
+    "exit": 101,
+    "verified": 460,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "DCA0FB171903522F24607B3F7482D10B1140355AC2EF46E5AD003B5A69BD4F79",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "DCA0FB171903522F24607B3F7482D10B1140355AC2EF46E5AD003B5A69BD4F79"
+    }
+  },
+  {
+    "control": "equivalent-paired-emission-absolute-base",
+    "exit": 0,
+    "verified": 461,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "3FAC71DE1890215B489AA01DA94AC7AA28CF9810D897B1738AEDBA5CC51726E8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\emission.rs": "3FAC71DE1890215B489AA01DA94AC7AA28CF9810D897B1738AEDBA5CC51726E8",
+      "specs\\table_emission.rs": "274B2E29B15161E5BE62F7B7AF85DAF5641996B5EF9296E6AF3CFCE4C16F4399"
+    }
+  },
+  {
+    "control": "paired-wrong-emission-absolute-base",
+    "exit": 101,
+    "verified": 460,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "3698EE91C1FB9021E910BA27B8706B4817C216630CAA57BF5C148E8C30AB692A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\emission.rs": "3698EE91C1FB9021E910BA27B8706B4817C216630CAA57BF5C148E8C30AB692A",
+      "specs\\table_emission.rs": "19081A20326FDCE7CE224A485467F7447ECB2D3F8F30E49F5A319D0C1CB824BE"
+    }
+  }
+]

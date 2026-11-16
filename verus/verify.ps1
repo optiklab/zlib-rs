@@ -24,6 +24,35 @@ if ($LASTEXITCODE -ne 0 -or $solver -notmatch 'Z3 version 4\.16\.0') {
 }
 $bindings = [ordered]@{
     'fixed_tables::code' = 'zlib-rs\src\inflate\inffixed_tbl.rs'
+    'payload_root::read_root' = 'zlib-rs\src\inflate\payload_root.rs'
+    'payload_child::read_child' = 'zlib-rs\src\inflate\payload_child.rs'
+    'payload_symbol::read_symbol' = 'zlib-rs\src\inflate\payload_symbol.rs'
+    'payload_decode::read_and_consume' = 'zlib-rs\src\inflate\payload_decode.rs'
+    'payload_state::literal_step' = 'zlib-rs\src\inflate\payload_state.rs'
+    'payload_state::distance_step' = 'zlib-rs\src\inflate\payload_state.rs'
+    'payload_state::read_literal' = 'zlib-rs\src\inflate\payload_state.rs'
+    'payload_extra::read_extra' = 'zlib-rs\src\inflate\payload_extra.rs'
+    'payload_extra::read_length_extra' = 'zlib-rs\src\inflate\payload_extra.rs'
+    'payload_distance::read_distance' = 'zlib-rs\src\inflate\payload_distance.rs'
+    'payload_distance_extra::read_distance_extra' = 'zlib-rs\src\inflate\payload_distance_extra.rs'
+    'payload_match::plan_copy' = 'zlib-rs\src\inflate\payload_match.rs'
+    'literal_output::push' = 'zlib-rs\src\inflate\literal_output.rs'
+    'match_copy::copy_forward' = 'zlib-rs\src\inflate\match_copy.rs'
+    'match_append::extent' = 'zlib-rs\src\inflate\match_append.rs'
+    'match_append::copy_forward' = 'zlib-rs\src\inflate\match_append.rs'
+    'match_progress::finish_copy' = 'zlib-rs\src\inflate\match_progress.rs'
+    'match_fill::fill_region' = 'zlib-rs\src\inflate\match_fill.rs'
+    'match_fill::append' = 'zlib-rs\src\inflate\match_fill.rs'
+    'match_nonoverlap::copy_nonoverlapping' = 'zlib-rs\src\inflate\match_nonoverlap.rs'
+    'output_copy::copy_slice' = 'zlib-rs\src\inflate\output_copy.rs'
+    'output_append::append' = 'zlib-rs\src\inflate\output_append.rs'
+    'window_metadata::split_count' = 'zlib-rs\src\inflate\window_metadata.rs'
+    'window_metadata::initial' = 'zlib-rs\src\inflate\window_metadata.rs'
+    'window_metadata::clear' = 'zlib-rs\src\inflate\window_metadata.rs'
+    'window_metadata::replace' = 'zlib-rs\src\inflate\window_metadata.rs'
+    'window_metadata::finish' = 'zlib-rs\src\inflate\window_metadata.rs'
+    'window_copy::copy_bytes' = 'zlib-rs\src\inflate\window_copy.rs'
+    'window_append::append' = 'zlib-rs\src\inflate\window_append.rs'
     'fixed_tables::fixed_distance_table' = 'zlib-rs\src\inflate\inffixed_tbl.rs'
     'fixed_tables::build_fixed_distance_table' = 'zlib-rs\src\inflate\inffixed_tbl.rs'
     'fixed_tables::fixed_literal_table' = 'zlib-rs\src\inflate\inffixed_tbl.rs'
@@ -75,6 +104,9 @@ $bindings = [ordered]@{
     'combine::adler32_combine' = 'zlib-rs\src\adler32\combine.rs'
     'crc32::combine::multmodp' = 'zlib-rs\src\crc32\combine.rs'
     'crc32::combine::crc32_combine_op' = 'zlib-rs\src\crc32\combine.rs'
+    'crc32::combine::x2nmodp' = 'zlib-rs\src\crc32\combine.rs'
+    'crc32::combine::crc32_combine_gen' = 'zlib-rs\src\crc32\combine.rs'
+    'crc32::combine::crc32_combine' = 'zlib-rs\src\crc32\combine.rs'
     'crc32::tables::build_crc32_table' = 'zlib-rs\src\crc32\tables.rs'
     'crc32::byte::crc32_table_update' = 'zlib-rs\src\crc32\byte.rs'
     'crc32::byte::get_crc_table' = 'zlib-rs\src\crc32\byte.rs'
@@ -124,7 +156,12 @@ $bindings = [ordered]@{
     'header_state::resume_phase' = 'zlib-rs\src\inflate\header_state.rs'
     'header_state::apply_header_step' = 'zlib-rs\src\inflate\header_state.rs'
     'header_state::read_header_state' = 'zlib-rs\src\inflate\header_state.rs'
+    'header_state::reset_header_state' = 'zlib-rs\src\inflate\header_state.rs'
     'header_state::HeaderAction::error_message' = 'zlib-rs\src\inflate\header_state.rs'
+    'header_tables::install_header_tables' = 'zlib-rs\src\inflate\header_tables.rs'
+    'header_tables::read_header_and_tables' = 'zlib-rs\src\inflate\header_tables.rs'
+    'header_tables::InstallOutcome::error_message' = 'zlib-rs\src\inflate\header_tables.rs'
+    'header_tables::HeaderResult::error_message' = 'zlib-rs\src\inflate\header_tables.rs'
     'huffman::header_start::read_alphabet_header' = 'zlib-rs\src\inflate\inftrees\header_start.rs'
     'huffman::header_loop::HeaderOutcome::error_message' = 'zlib-rs\src\inflate\inftrees\header_loop.rs'
     'huffman::finish_code_length_table' = 'zlib-rs\src\inflate\inftrees.rs'
@@ -141,6 +178,95 @@ $bindings = [ordered]@{
     'header_lengths::repeat_decoded_length' = 'zlib-rs\src\inflate\header_lengths.rs'
 }
 $requirements = [ordered]@{
+    'crc_generator_proofs::power_positive' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::square_monomial' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::square_chain_at' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::table_links' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::table_value' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::power_period' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::table_power' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::table_index' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::length_halves' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::iteration_budget' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::residual_shift' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::raw_concat' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::raw_affine' = 'proofs\crc_generator.rs'
+    'crc_generator_proofs::checksum_concat' = 'proofs\crc_generator.rs'
+    'crc_proofs::shift_compose' = 'proofs\crc32.rs'
+    'crc_proofs::shift_zero' = 'proofs\crc32.rs'
+    'crc_proofs::xor_interchange' = 'proofs\crc32.rs'
+    'crc_proofs::product_terms_right_linear' = 'proofs\crc32.rs'
+    'crc_proofs::product_right_linear' = 'proofs\crc32.rs'
+    'crc_proofs::product_right_zero' = 'proofs\crc32.rs'
+    'crc_proofs::product_terms_right_shift' = 'proofs\crc32.rs'
+    'crc_proofs::product_right_shift' = 'proofs\crc32.rs'
+    'crc_proofs::monomial_coefficient' = 'proofs\crc32.rs'
+    'crc_proofs::coefficient_split' = 'proofs\crc32.rs'
+    'crc_proofs::product_terms_right_identity' = 'proofs\crc32.rs'
+    'crc_proofs::product_right_identity' = 'proofs\crc32.rs'
+    'crc_proofs::product_coefficient' = 'proofs\crc32.rs'
+    'crc_proofs::product_terms_commute' = 'proofs\crc32.rs'
+    'crc_proofs::product_commutes' = 'proofs\crc32.rs'
+    'crc_proofs::monomial_product' = 'proofs\crc32.rs'
+    'crc_proofs::polynomial_reduction' = 'proofs\crc32.rs'
+    'window_copy_proofs::storage_frame' = 'proofs\window_copy.rs'
+    'window_copy_proofs::full_history' = 'proofs\window_copy.rs'
+    'window_copy_proofs::history_position' = 'proofs\window_copy.rs'
+    'window_copy_proofs::partial_history' = 'proofs\window_copy.rs'
+    'window_metadata_proofs::split_entry' = 'proofs\window_metadata.rs'
+    'window_metadata_proofs::empty_history' = 'proofs\window_metadata.rs'
+    'window_metadata_proofs::partial_state' = 'proofs\window_metadata.rs'
+    'window_metadata_proofs::retained_bytes' = 'proofs\window_metadata.rs'
+    'window_metadata_proofs::cursor_advance' = 'proofs\window_metadata.rs'
+    'output_copy_proofs::storage_frame' = 'proofs\output_copy.rs'
+    'output_copy_proofs::output_bytes' = 'proofs\output_copy.rs'
+    'output_copy_proofs::window_bytes' = 'proofs\output_copy.rs'
+    'match_nonoverlap_proofs::planned_nonoverlap_bounds' = 'proofs\match_nonoverlap.rs'
+    'match_append_proofs::planned_entry' = 'proofs\match_append.rs'
+    'match_progress_proofs::repeated_with_prefix' = 'proofs\match_progress.rs'
+    'match_progress_proofs::repeat_split' = 'proofs\match_progress.rs'
+    'match_progress_proofs::output_segment' = 'proofs\match_progress.rs'
+    'match_progress_proofs::window_segment' = 'proofs\match_progress.rs'
+    'match_progress_proofs::mark_accounting' = 'proofs\match_progress.rs'
+    'match_nonoverlap_proofs::from_memmove' = 'proofs\match_nonoverlap.rs'
+    'match_copy_proofs::storage_frame' = 'proofs\match_copy.rs'
+    'match_copy_proofs::source_cell' = 'proofs\match_copy.rs'
+    'match_copy_proofs::step' = 'proofs\match_copy.rs'
+    'match_copy_proofs::output_bytes' = 'proofs\match_copy.rs'
+    'match_copy_proofs::rfc_step' = 'proofs\match_copy.rs'
+    'literal_output_proofs::append' = 'proofs\literal_output.rs'
+    'literal_output_proofs::storage_frame' = 'proofs\literal_output.rs'
+    'literal_output_proofs::decoded_literal_byte' = 'proofs\literal_output.rs'
+    'payload_match_proofs::decoded_distance_base' = 'proofs\payload_match.rs'
+    'payload_match_proofs::completed_distance_bounds' = 'proofs\payload_match.rs'
+    'payload_match_proofs::window_start' = 'proofs\payload_match.rs'
+    'payload_match_proofs::window_source' = 'proofs\payload_match.rs'
+    'payload_distance_extra_proofs::limit_boundaries' = 'proofs\payload_distance_extra.rs'
+    'payload_distance_extra_proofs::distance_completion_bounds' = 'proofs\payload_distance_extra.rs'
+    'payload_distance_extra_proofs::distance_bounds' = 'proofs\payload_distance_extra.rs'
+    'payload_distance_extra_proofs::distance_source_step' = 'proofs\payload_distance_extra.rs'
+    'payload_distance_proofs::source_step' = 'proofs\payload_distance.rs'
+    'payload_extra_proofs::literal_completion_bounds' = 'proofs\payload_extra.rs'
+    'payload_extra_proofs::length_bounds' = 'proofs\payload_extra.rs'
+    'payload_extra_proofs::length_source_step' = 'proofs\payload_extra.rs'
+    'payload_state_proofs::literal_symbol' = 'proofs\payload_state.rs'
+    'payload_state_proofs::distance_symbol' = 'proofs\payload_state.rs'
+    'payload_state_proofs::decoded_literal' = 'proofs\payload_state.rs'
+    'payload_state_proofs::decoded_distance' = 'proofs\payload_state.rs'
+    'payload_decode_proofs::decoded_source_symbol' = 'proofs\payload_decode.rs'
+    'payload_symbol_proofs::linked_ready' = 'proofs\payload_symbol.rs'
+    'payload_symbol_proofs::constructed_ready' = 'proofs\payload_symbol.rs'
+    'payload_symbol_proofs::direct_ready' = 'proofs\payload_symbol.rs'
+    'payload_symbol_proofs::child_advance_bound' = 'proofs\payload_symbol.rs'
+    'payload_symbol_proofs::two_level_symbol_width' = 'proofs\payload_symbol.rs'
+    'payload_child_proofs::filled_keeps_root' = 'proofs\payload_child.rs'
+    'payload_child_proofs::selected_link_ready' = 'proofs\payload_child.rs'
+    'payload_child_proofs::counted_children_finish_in_one_byte' = 'proofs\payload_child.rs'
+    'payload_root_proofs::linked_ready' = 'proofs\payload_root.rs'
+    'payload_root_proofs::selected_link' = 'proofs\payload_root.rs'
+    'payload_root_proofs::direct_ready' = 'proofs\payload_root.rs'
+    'payload_root_proofs::constructed_ready' = 'proofs\payload_root.rs'
+    'payload_root_proofs::short_roots_finish_in_one_byte' = 'proofs\payload_root.rs'
     'reader_state_proofs::clean_cache_bound' = 'proofs\reader_state.rs'
     'reader_state_proofs::unused_byte_rewind_budget' = 'proofs\reader_state.rs'
     'reader_state_proofs::clean_cache_retarget' = 'proofs\reader_state.rs'
@@ -440,6 +566,42 @@ $requirements = [ordered]@{
 }
 $files = @(
     'proofs\reader_state.rs',
+    'specs\header_tables.rs',
+    'specs\header_transition.rs',
+    'specs\payload_root.rs',
+    'proofs\payload_root.rs',
+    'specs\payload_child.rs',
+    'proofs\payload_child.rs',
+    'specs\payload_symbol.rs',
+    'proofs\payload_symbol.rs',
+    'specs\payload_decode.rs',
+    'proofs\payload_decode.rs',
+    'specs\payload_state.rs',
+    'proofs\payload_state.rs',
+    'specs\payload_extra.rs',
+    'proofs\payload_extra.rs',
+    'specs\payload_distance.rs',
+    'proofs\payload_distance.rs',
+    'specs\payload_distance_extra.rs',
+    'proofs\payload_distance_extra.rs',
+    'specs\payload_match.rs',
+    'proofs\payload_match.rs',
+    'specs\literal_output.rs',
+    'proofs\literal_output.rs',
+    'specs\match_copy.rs',
+    'proofs\match_copy.rs',
+    'proofs\match_nonoverlap.rs',
+    'proofs\match_append.rs',
+    'proofs\match_progress.rs',
+    'specs\output_copy.rs',
+    'proofs\output_copy.rs',
+    'specs\window_metadata.rs',
+    'proofs\window_metadata.rs',
+    'specs\window_copy.rs',
+    'proofs\window_copy.rs',
+    'zlib-rs\src\inflate\window.rs',
+    'zlib-rs\src\inflate\writer.rs',
+    'libz-rs-sys\tests\inflate_match.rs',
     'specs\capacity_bound.rs', 'proofs\capacity_bound.rs',
     'specs\group_closing.rs', 'proofs\group_closing.rs',
     'specs\closing_cost.rs', 'proofs\closing_cost.rs',
@@ -461,7 +623,8 @@ $files = @(
     'zlib-rs\src\inflate\inftrees\dynamic_start.rs',
     'verus\Cargo.toml', 'verus\Cargo.lock', 'verus\rust-toolchain.toml', 'verus\lib.rs',
     'specs\adler32.rs', 'proofs\adler32.rs', 'zlib-rs\src\adler32\constants.rs',
-    'verus\crc32.rs', 'specs\crc32.rs', 'proofs\crc32.rs', 'zlib-rs\src\crc32\constants.rs',
+    'verus\crc32.rs', 'specs\crc32.rs', 'proofs\crc32.rs', 'proofs\crc_generator.rs',
+    'zlib-rs\src\crc32\constants.rs',
     'specs\bitreader.rs', 'proofs\bitreader.rs', 'specs\huffman.rs', 'proofs\huffman.rs',
     'proofs\canonical_intervals.rs',
     'specs\fixed_trees.rs', 'proofs\fixed_trees.rs',
@@ -475,6 +638,7 @@ $files = @(
     'zlib-rs\src\inflate.rs', 'zlib-rs\src\inflate\bitreader.rs',
     'zlib-rs\src\inflate\inftrees.rs',
     'libz-rs-sys\tests\inflate_sync.rs', 'libz-rs-sys\tests\dynamic_header.rs',
+    'libz-rs-sys\tests\inflate_mark.rs',
     'Cargo.toml', 'zlib-rs\Cargo.toml',
     'verus\verify.ps1', 'verus\check-negative-controls.ps1'
 ) + @($bindings.Values | Select-Object -Unique)

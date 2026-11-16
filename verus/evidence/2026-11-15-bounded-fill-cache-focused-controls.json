@@ -1,0 +1,134 @@
+[
+  {
+    "control": "equivalent-slice-fill-clean-cache",
+    "exit": 0,
+    "verified": 820,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "81E334AE56CD5ADD39277194FABEBC49C8EC43F846773CF2E4D534AEB31D3DC3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "81E334AE56CD5ADD39277194FABEBC49C8EC43F846773CF2E4D534AEB31D3DC3"
+    }
+  },
+  {
+    "control": "false-slice-fill-clean-cache",
+    "exit": 101,
+    "verified": 818,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "097C5B09A4FCA40E4F7A97497424703E3AECFC876064CBCE4268DACDE5401545",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "097C5B09A4FCA40E4F7A97497424703E3AECFC876064CBCE4268DACDE5401545"
+    }
+  },
+  {
+    "control": "equivalent-header-clean-cache-export",
+    "exit": 0,
+    "verified": 820,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "830D3C7E32F215DAFDD56AABB70E8D87C943199B429020C50645BB22FA76DE71",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\header_loop.rs": "830D3C7E32F215DAFDD56AABB70E8D87C943199B429020C50645BB22FA76DE71"
+    }
+  },
+  {
+    "control": "false-header-clean-cache-export",
+    "exit": 101,
+    "verified": 819,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "22F873B5CBB4BBEA560E90BD7CB2AE1EB1737413E8D7EA01F78487FF903BA5FA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees\\header_loop.rs": "22F873B5CBB4BBEA560E90BD7CB2AE1EB1737413E8D7EA01F78487FF903BA5FA"
+    }
+  },
+  {
+    "control": "equivalent-reader-state-fill-count",
+    "exit": 0,
+    "verified": 820,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "02185988A34B03C8DA7D2FD0E2842D3143366E6A4CC75DA09505774991A47D6A",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "02185988A34B03C8DA7D2FD0E2842D3143366E6A4CC75DA09505774991A47D6A"
+    }
+  },
+  {
+    "control": "missing-reader-state-exact-fill",
+    "exit": 101,
+    "verified": 819,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "E3CCE080946D5F026DF2BD626748CDE702AB87087C65E945B29EB6127CA69A7A",
+    "mutated_files_sha256": {
+      "proofs\\reader_state.rs": "E3CCE080946D5F026DF2BD626748CDE702AB87087C65E945B29EB6127CA69A7A"
+    }
+  },
+  {
+    "control": "equivalent-slice-fill-progress",
+    "exit": 0,
+    "verified": 820,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "47757D6A27DBC19FBC7D4D154382BEF2853478BCF87757D16476141D7D0A432D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "47757D6A27DBC19FBC7D4D154382BEF2853478BCF87757D16476141D7D0A432D"
+    }
+  },
+  {
+    "control": "wrong-slice-fill-input-byte",
+    "exit": 101,
+    "verified": 819,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "6DAAF62F18769764374DD5CCA27717C98166EF84E6ED92095DEDF1E46973CA0B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "6DAAF62F18769764374DD5CCA27717C98166EF84E6ED92095DEDF1E46973CA0B"
+    }
+  },
+  {
+    "control": "omitted-slice-fill-append",
+    "exit": 101,
+    "verified": 819,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "7B5785A1D9825BF327C466831FB8574C86E901259B13773786AD1880875F8CAC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "7B5785A1D9825BF327C466831FB8574C86E901259B13773786AD1880875F8CAC"
+    }
+  },
+  {
+    "control": "accepted-slice-fill-exhaustion",
+    "exit": 101,
+    "verified": 819,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "783D532279F0CDED3E6C75D7AEA8706AD2EAA55D533F7479826DA45DFADEB169",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "783D532279F0CDED3E6C75D7AEA8706AD2EAA55D533F7479826DA45DFADEB169"
+    }
+  },
+  {
+    "control": "rejected-slice-fill-success",
+    "exit": 101,
+    "verified": 819,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "001A3FD0CF2BE071AE073518A3787D02DA6C15D89D02E14A13538CEFFD62C2FC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "001A3FD0CF2BE071AE073518A3787D02DA6C15D89D02E14A13538CEFFD62C2FC"
+    }
+  },
+  {
+    "control": "nondecreasing-slice-fill",
+    "exit": 101,
+    "verified": 819,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "9133967A5342C43B7857108671B576C5B74C25F956D229D668DEFD6171977279",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\bitreader\\buffer.rs": "9133967A5342C43B7857108671B576C5B74C25F956D229D668DEFD6171977279"
+    }
+  }
+]

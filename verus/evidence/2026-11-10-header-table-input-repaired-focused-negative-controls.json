@@ -1,0 +1,8 @@
+{
+  "control": "lost-root-constructor-successor",
+  "exit": 101,
+  "verified": 354,
+  "errors": 1,
+  "expected_diagnostic": "invariant not satisfied",
+  "mutated_file_sha256": "84E00C7A74764ADC9594AB67A4AFD142BBA50F65D1ABD3EB9A643A5B224F58A6"
+}

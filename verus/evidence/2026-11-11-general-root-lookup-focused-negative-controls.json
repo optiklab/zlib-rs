@@ -1,0 +1,213 @@
+[
+  {
+    "control": "equivalent-general-root-lookup-width",
+    "exit": 0,
+    "verified": 481,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "40AF7B46987D7A1CD504391440414958DAFA4DC500CA03B1FF212AB9F4E0F631",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "40AF7B46987D7A1CD504391440414958DAFA4DC500CA03B1FF212AB9F4E0F631"
+    }
+  },
+  {
+    "control": "narrowed-general-root-lookup-index",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "22DC1035B27A7C8573A2E8D45CDDBD48938FE348A03607F811B2F96820C7FDCA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "22DC1035B27A7C8573A2E8D45CDDBD48938FE348A03607F811B2F96820C7FDCA"
+    }
+  },
+  {
+    "control": "shifted-general-root-lookup-cache",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "359A882816028E845A581FFB45746B5732C2F161672219DD887A98B8CD39AE3A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "359A882816028E845A581FFB45746B5732C2F161672219DD887A98B8CD39AE3A"
+    }
+  },
+  {
+    "control": "false-independent-general-root-projection",
+    "exit": 101,
+    "verified": 478,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5B07F51D64A920A5333CEDF19CCFEBEAECFD931DACF23B8441780CF878DE9CFD",
+    "mutated_files_sha256": {
+      "proofs\\root_table.rs": "5B07F51D64A920A5333CEDF19CCFEBEAECFD931DACF23B8441780CF878DE9CFD"
+    }
+  },
+  {
+    "control": "false-independent-root-word-hole",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "210ACFAB3BEF57346E6DDC65CC9F46B224F3AA1F27EB4E490657BB6B8FCB197D",
+    "mutated_files_sha256": {
+      "proofs\\root_table.rs": "210ACFAB3BEF57346E6DDC65CC9F46B224F3AA1F27EB4E490657BB6B8FCB197D"
+    }
+  },
+  {
+    "control": "equivalent-root-invalid-hole-write",
+    "exit": 0,
+    "verified": 481,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "016A6A456EF5049FF71748DAB30E087A4D19FD0FE1D1C1F7BB687B253E7CA591",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "016A6A456EF5049FF71748DAB30E087A4D19FD0FE1D1C1F7BB687B253E7CA591"
+    }
+  },
+  {
+    "control": "equivalent-paired-root-invalid-hole",
+    "exit": 0,
+    "verified": 481,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "870FAD2796527DAEB6CDE5A5958A2DEFE0825E91683501C5C9F3F0FFAB3657A2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "870FAD2796527DAEB6CDE5A5958A2DEFE0825E91683501C5C9F3F0FFAB3657A2",
+      "specs\\root_table.rs": "FA263D2E040AA7980ED2C7FCD5C5C97E56A32BB3E8DC61A420E867724AFE636F"
+    }
+  },
+  {
+    "control": "wrong-root-invalid-hole-opcode",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "A8166B7252E73B7EE6DC048AB3FE2F3A29E432490EA1FB1ECADC6FECD07FC4D8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "A8166B7252E73B7EE6DC048AB3FE2F3A29E432490EA1FB1ECADC6FECD07FC4D8"
+    }
+  },
+  {
+    "control": "paired-wrong-root-invalid-hole",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "A8166B7252E73B7EE6DC048AB3FE2F3A29E432490EA1FB1ECADC6FECD07FC4D8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "A8166B7252E73B7EE6DC048AB3FE2F3A29E432490EA1FB1ECADC6FECD07FC4D8",
+      "specs\\root_table.rs": "7B9A65BF6174B81C86DE017434B199B4BC16F16748DBABA3CB0D7EB2CE97F983"
+    }
+  },
+  {
+    "control": "wrong-root-invalid-hole-index",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "A6216CD6A798C378EF9D53FE27A2F2CEB0D48825506D06AAC4B87E9D4D72CD57",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "A6216CD6A798C378EF9D53FE27A2F2CEB0D48825506D06AAC4B87E9D4D72CD57"
+    }
+  },
+  {
+    "control": "omitted-root-invalid-hole",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "5D1B271D02FADBD1AB1288546FFC0662308480DB81F43184FEC5E19C96123E0C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "5D1B271D02FADBD1AB1288546FFC0662308480DB81F43184FEC5E19C96123E0C"
+    }
+  },
+  {
+    "control": "wrong-root-invalid-hole-width",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "A9C37FFE84BCC4FE8865BD33217EC1BF572FDC4019A4A3F7AED0E9C08A36B04E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "A9C37FFE84BCC4FE8865BD33217EC1BF572FDC4019A4A3F7AED0E9C08A36B04E"
+    }
+  },
+  {
+    "control": "wrong-root-invalid-hole-value",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "027DBED005B1177A9694328001DD356039BF2BE4D8030E6487F04C5A2BF9622D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "027DBED005B1177A9694328001DD356039BF2BE4D8030E6487F04C5A2BF9622D"
+    }
+  },
+  {
+    "control": "wrong-root-model-invalid-hole",
+    "exit": 101,
+    "verified": 479,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "7B9A65BF6174B81C86DE017434B199B4BC16F16748DBABA3CB0D7EB2CE97F983",
+    "mutated_files_sha256": {
+      "specs\\root_table.rs": "7B9A65BF6174B81C86DE017434B199B4BC16F16748DBABA3CB0D7EB2CE97F983"
+    }
+  },
+  {
+    "control": "false-independent-root-distance-leaf",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "93CA0EFA40263F47D90BCF5E2B512B047F42655EBF718E56A51D877FAF7C5C42",
+    "mutated_files_sha256": {
+      "proofs\\root_table.rs": "93CA0EFA40263F47D90BCF5E2B512B047F42655EBF718E56A51D877FAF7C5C42"
+    }
+  },
+  {
+    "control": "false-independent-root-hole-index",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "79BD1962F69AC766F90F064781F679E0D97DD38B0CA6CA7B35CA201465805D4E",
+    "mutated_files_sha256": {
+      "proofs\\root_table.rs": "79BD1962F69AC766F90F064781F679E0D97DD38B0CA6CA7B35CA201465805D4E"
+    }
+  },
+  {
+    "control": "wrong-root-lookup-peek-width",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "79441DA1CF0DEADFF4231E4075D99572F287C069DC350CDAFF24857BABED0868",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "79441DA1CF0DEADFF4231E4075D99572F287C069DC350CDAFF24857BABED0868"
+    }
+  },
+  {
+    "control": "wrong-root-lookup-table-index",
+    "exit": 101,
+    "verified": 480,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "376635FC45F8A41602CA3652B75F47FBACDA48DC982C1AEC576EBE6D041432CA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\inflate\\inftrees.rs": "376635FC45F8A41602CA3652B75F47FBACDA48DC982C1AEC576EBE6D041432CA"
+    }
+  },
+  {
+    "control": "false-independent-root-peek-index",
+    "exit": 101,
+    "verified": 478,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "01470B95D6182E168ED8F68F42943FCD8D7DF725699BCD4858B00AC31B80563D",
+    "mutated_files_sha256": {
+      "proofs\\huffman_lookahead.rs": "01470B95D6182E168ED8F68F42943FCD8D7DF725699BCD4858B00AC31B80563D"
+    }
+  }
+]

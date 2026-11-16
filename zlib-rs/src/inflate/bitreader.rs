@@ -282,31 +282,37 @@ impl<'a> BitReader<'a> {
 
     #[inline]
     #[allow(clippy::too_many_arguments)]
-    pub fn read_header_state(
+    pub fn read_header_and_tables(
         &mut self,
         mode: &mut super::Mode,
+        saved_mode: &mut super::Mode,
         nlen: &mut usize,
         ndist: &mut usize,
         ncode: &mut usize,
         len_table: &mut super::Table,
+        dist_table: &mut super::Table,
         next: &mut usize,
         lengths: &mut [u16],
         have: &mut usize,
         table: &mut [Code],
-        work: &mut [u16],
-    ) -> super::header_state::HeaderAction {
+        literals: &mut [Code; crate::ENOUGH_LENS],
+        distances: &mut [Code; crate::ENOUGH_DISTS],
+        work: &mut [u16; 288],
+    ) -> super::header_tables::HeaderResult {
         let input = if self.ptr == self.end {
             &[]
         } else {
             // SAFETY: the reader's construction/update invariant covers its nonempty slice.
             unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
         };
-        let (consumed, outcome) = super::header_state::read_header_state(
+        let (consumed, outcome) = super::header_tables::read_header_and_tables(
             mode,
+            saved_mode,
             nlen,
             ndist,
             ncode,
             len_table,
+            dist_table,
             next,
             &mut self.bit_buffer,
             &mut self.bits_used,
@@ -314,11 +320,135 @@ impl<'a> BitReader<'a> {
             lengths,
             have,
             table,
+            literals,
+            distances,
             work,
         );
         // SAFETY: the kernel advances no further than the supplied slice.
         self.ptr = unsafe { self.ptr.add(consumed) };
         outcome
+    }
+
+    #[inline]
+    pub fn read_payload_literal(
+        &mut self,
+        table: &[Code],
+        root: usize,
+        back: &mut usize,
+        length: &mut usize,
+        extra: &mut usize,
+    ) -> Result<super::header_state::Mode, ReturnCode> {
+        let input = if self.ptr == self.end {
+            &[]
+        } else {
+            // SAFETY: construction/update establishes the nonempty input slice.
+            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
+        };
+        let (consumed, mode) = super::payload_state::read_literal(
+            &mut self.bit_buffer,
+            &mut self.bits_used,
+            input,
+            table,
+            root,
+            back,
+            length,
+            extra,
+        );
+        // SAFETY: the kernel advances no further than the supplied slice.
+        self.ptr = unsafe { self.ptr.add(consumed) };
+        mode.ok_or(ReturnCode::Ok)
+    }
+
+    #[inline]
+    pub fn read_payload_length_extra(
+        &mut self,
+        width: usize,
+        length: &mut usize,
+        back: &mut usize,
+        was: &mut usize,
+    ) -> Result<(), ReturnCode> {
+        let input = if self.ptr == self.end {
+            &[]
+        } else {
+            // SAFETY: construction/update establishes the nonempty input slice.
+            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
+        };
+        let (consumed, complete) = super::payload_extra::read_length_extra(
+            &mut self.bit_buffer,
+            &mut self.bits_used,
+            input,
+            width,
+            length,
+            back,
+            was,
+        );
+        // SAFETY: the kernel advances no further than the supplied slice.
+        self.ptr = unsafe { self.ptr.add(consumed) };
+        if complete {
+            Ok(())
+        } else {
+            Err(ReturnCode::Ok)
+        }
+    }
+
+    #[inline]
+    pub fn read_payload_distance_extra(
+        &mut self,
+        width: usize,
+        offset: &mut usize,
+        back: &mut usize,
+        maximum: usize,
+        strict: bool,
+    ) -> Result<super::header_state::Mode, ReturnCode> {
+        let input = if self.ptr == self.end {
+            &[]
+        } else {
+            // SAFETY: construction/update establishes the nonempty input slice.
+            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
+        };
+        let (consumed, mode) = super::payload_distance_extra::read_distance_extra(
+            &mut self.bit_buffer,
+            &mut self.bits_used,
+            input,
+            width,
+            offset,
+            back,
+            maximum,
+            strict,
+        );
+        // SAFETY: the kernel advances no further than the supplied slice.
+        self.ptr = unsafe { self.ptr.add(consumed) };
+        mode.ok_or(ReturnCode::Ok)
+    }
+
+    #[inline]
+    pub fn read_payload_distance(
+        &mut self,
+        table: &[Code],
+        root: usize,
+        back: &mut usize,
+        offset: &mut usize,
+        extra: &mut usize,
+    ) -> Result<super::header_state::Mode, ReturnCode> {
+        let input = if self.ptr == self.end {
+            &[]
+        } else {
+            // SAFETY: construction/update establishes the nonempty input slice.
+            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
+        };
+        let (consumed, mode) = super::payload_distance::read_distance(
+            &mut self.bit_buffer,
+            &mut self.bits_used,
+            input,
+            table,
+            root,
+            back,
+            offset,
+            extra,
+        );
+        // SAFETY: the kernel advances no further than the supplied slice.
+        self.ptr = unsafe { self.ptr.add(consumed) };
+        mode.ok_or(ReturnCode::Ok)
     }
 
     #[inline]
@@ -359,6 +489,7 @@ impl<'a> BitReader<'a> {
     }
 
     #[inline(always)]
+    #[cfg(test)]
     pub fn pull_byte(&mut self) -> Result<u8, ReturnCode> {
         // SAFETY: bounds checking.
         if self.ptr == self.end {
@@ -1195,6 +1326,27 @@ mod test {
                 (word >> discarded, count - discarded)
             );
             assert!(counts.as_ptr().is_null());
+
+            let mut distance = reader;
+            let (mut offset, mut back) = (24577, 35);
+            let result =
+                distance.read_payload_distance_extra(13, &mut offset, &mut back, 32768, true);
+            if count >= 13 {
+                assert!(matches!(
+                    result,
+                    Ok(super::super::header_state::Mode::Match)
+                ));
+                assert_eq!((offset, back), (32768, 48));
+            } else {
+                assert!(matches!(result, Err(ReturnCode::Ok)));
+                assert_eq!((offset, back), (24577, 35));
+            }
+            let discarded = if count >= 13 { 13 } else { 0 };
+            assert_eq!(
+                (distance.hold(), distance.bits_in_buffer()),
+                (word >> discarded, count - discarded)
+            );
+            assert!(distance.as_ptr().is_null());
 
             let mut lengths = [u16::MAX; 19];
             let mut have = 0;

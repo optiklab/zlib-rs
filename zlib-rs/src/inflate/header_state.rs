@@ -5,7 +5,7 @@ use super::inftrees::{read_header_phase, HeaderOutcome, HeaderPhase, HeaderStep}
 use crate::Code;
 #[cfg(verus_keep_ghost)]
 use crate::{
-    bit_specs,
+    bit_specs, header_loop_specs, header_transition_specs as wire,
     huffman::{header_phase, read_header_phase, HeaderOutcome, HeaderPhase, HeaderStep},
 };
 #[cfg(verus_keep_ghost)]
@@ -173,6 +173,10 @@ pub(crate) fn resume_phase(
             phase(*old(mode), (*old(nlen), *old(ndist), *old(ncode)), *old(table), *old(next)),
             step),
     ensures result == action(step),
+        wire::applied(
+            wire::metadata(*old(mode), (*old(nlen), *old(ndist), *old(ncode)), *old(table), *old(next)),
+            wire::metadata(*final(mode), (*final(nlen), *final(ndist), *final(ncode)), *final(table), *final(next)),
+            step),
         match step {
             HeaderStep::NeedCounts =>
                 *final(mode) == Mode::Table
@@ -272,6 +276,24 @@ pub(crate) fn apply_header_step(
                 *old(table), *old(next), old(lens)@, *old(have) as nat, old(codes)@),
             bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
         ensures result.0 <= input.len(), *final(count) <= 64,
+            wire::native_result(
+                wire::metadata(*old(mode), (*old(nlen), *old(ndist), *old(ncode)), *old(table), *old(next)),
+                wire::metadata(*final(mode), (*final(nlen), *final(ndist), *final(ncode)), *final(table), *final(next)),
+                header_loop_specs::state(old(lens)@, *old(have) as nat, *old(word), *old(count), 0, 0),
+                header_loop_specs::state(final(lens)@, *final(have) as nat, *final(word), *final(count),
+                    result.0 as nat,
+                    (*old(count) as int + 8 * result.0 as int - *final(count) as int) as nat),
+                bit_specs::input_bits(input@), old(codes)@, final(codes)@,
+                old(work)@, final(work)@, result.1),
+            if result.1 == HeaderAction::NeedInput {
+                *final(saved_mode) == *final(mode)
+                    && state_valid(*final(saved_mode),
+                        (*final(nlen), *final(ndist), *final(ncode)),
+                        *final(table), *final(next), final(lens)@,
+                        *final(have) as nat, final(codes)@)
+            } else {
+                *final(saved_mode) == *old(saved_mode)
+            },
             state_valid(*final(mode), (*final(nlen), *final(ndist), *final(ncode)),
                 *final(table), *final(next), final(lens)@, *final(have) as nat, final(codes)@),
             result.1 == HeaderAction::NeedInput ==> is_header_mode(*final(mode)),
@@ -315,6 +337,7 @@ pub(crate) fn apply_header_step(
     ))]
 pub(crate) fn read_header_state(
     mode: &mut Mode,
+    saved_mode: &mut Mode,
     nlen: &mut usize,
     ndist: &mut usize,
     ncode: &mut usize,
@@ -328,8 +351,52 @@ pub(crate) fn read_header_state(
     codes: &mut [Code],
     work: &mut [u16],
 ) -> (usize, HeaderAction) {
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost before_meta = wire::metadata(*mode, (*nlen, *ndist, *ncode), *table, *next);
+        let ghost before = header_loop_specs::state(lens@, *have as nat, *word, *count, 0, 0);
+        let ghost before_table = codes@;
+        let ghost before_work = work@;
+    }
     let phase = resume_phase(*mode, (*nlen, *ndist, *ncode), *table, *next);
     let (advanced, step) = read_header_phase(phase, word, count, input, lens, have, codes, work);
     let action = apply_header_step(step, mode, nlen, ndist, ncode, table, next);
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        assert(state_valid(*mode, (*nlen, *ndist, *ncode), *table, *next,
+            lens@, *have as nat, codes@));
+        assert(wire::native_step(before_meta,
+            wire::metadata(*mode, (*nlen, *ndist, *ncode), *table, *next), before,
+            header_loop_specs::state(lens@, *have as nat, *word, *count, advanced as nat,
+                (before.count as int + 8 * advanced as int - *count as int) as nat),
+            bit_specs::input_bits(input@), before_table, codes@, before_work, work@, step, action));
+    }
+    if matches!(action, HeaderAction::NeedInput) {
+        *saved_mode = *mode;
+    }
     (advanced, action)
+}
+
+#[inline]
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    ensures *final(mode) == Mode::Head, *final(next) == 0,
+        final(len_table).codes == Codes::Fixed && final(len_table).bits == 0,
+        final(dist_table).codes == Codes::Fixed && final(dist_table).bits == 0,
+))]
+pub(crate) fn reset_header_state(
+    mode: &mut Mode,
+    next: &mut usize,
+    len_table: &mut Table,
+    dist_table: &mut Table,
+) {
+    *mode = Mode::Head;
+    *next = 0;
+    *len_table = Table {
+        codes: Codes::Fixed,
+        bits: 0,
+    };
+    *dist_table = Table {
+        codes: Codes::Fixed,
+        bits: 0,
+    };
 }
