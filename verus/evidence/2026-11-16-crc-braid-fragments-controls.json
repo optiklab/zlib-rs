@@ -1,0 +1,114 @@
+[
+  {
+    "control": "equivalent-crc-braid-fragments-prefix",
+    "exit": 0,
+    "verified": 1114,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "91BAB315619487FEB4D0DC07F7F965455FF4B42012823C8D6F93AF852933F37E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "91BAB315619487FEB4D0DC07F7F965455FF4B42012823C8D6F93AF852933F37E"
+    }
+  },
+  {
+    "control": "equivalent-crc-braid-fragments-default",
+    "exit": 0,
+    "verified": 1114,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "98E363D2720C8D31518A139260008649B746D4DDA6A41A33BB4169AC0F2F3E58",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "98E363D2720C8D31518A139260008649B746D4DDA6A41A33BB4169AC0F2F3E58"
+    }
+  },
+  {
+    "control": "equivalent-crc-braid-fragments-paired-initial",
+    "exit": 0,
+    "verified": 1114,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D3E2CFE1D7C6A16C19D013643F3E3A51AC1EF6B87ABEDBF7C4510873641A1C62",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "D3E2CFE1D7C6A16C19D013643F3E3A51AC1EF6B87ABEDBF7C4510873641A1C62",
+      "specs\\crc32.rs": "ED622B2462934853CF8475DD0311E22954C72245F4AB6E9F1A507E710A82B1EC"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-fragments-initial",
+    "exit": 101,
+    "verified": 1113,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "3B0EAA5D4DCC1D7B899418D3E67A18D21EDF837C4808CB70664D9AA5034E941B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "3B0EAA5D4DCC1D7B899418D3E67A18D21EDF837C4808CB70664D9AA5034E941B"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-fragments-prefix",
+    "exit": 101,
+    "verified": 1113,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "03AE22D269F5A9ADF079B61F0C02949CD1910B0284A901D7D8A0C7A34D443571",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "03AE22D269F5A9ADF079B61F0C02949CD1910B0284A901D7D8A0C7A34D443571"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-fragments-middle",
+    "exit": 101,
+    "verified": 1113,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "02FAC8FB181F7A203DE0CA25040FB5A7240EC8A4A7F6EF2A232C4E8CA2A8E180",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "02FAC8FB181F7A203DE0CA25040FB5A7240EC8A4A7F6EF2A232C4E8CA2A8E180"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-fragments-suffix",
+    "exit": 101,
+    "verified": 1113,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "20B291B18948AA540D75B99AA67A5A08F1A4795A6C1E7A5DBA8A2A1F23065904",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "20B291B18948AA540D75B99AA67A5A08F1A4795A6C1E7A5DBA8A2A1F23065904"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-fragments-final",
+    "exit": 101,
+    "verified": 1113,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "57F51300CC6E0ED7D42F834E0DF7CFCD39BE9C93D26D339A293C522AE51105FD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "57F51300CC6E0ED7D42F834E0DF7CFCD39BE9C93D26D339A293C522AE51105FD"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-fragments-default-seed",
+    "exit": 101,
+    "verified": 1113,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7724DD67C9FD9AC3B44651E6C47724BCBD0FDB26751AE63200C02F9E9B20EBB2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "7724DD67C9FD9AC3B44651E6C47724BCBD0FDB26751AE63200C02F9E9B20EBB2"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-fragments-paired-nonzero",
+    "exit": 101,
+    "verified": 1112,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "373D6332737A6F42A63CC11844B910F49A89C61901A1D394759904FE8142BA90",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_fragments.rs": "373D6332737A6F42A63CC11844B910F49A89C61901A1D394759904FE8142BA90",
+      "specs\\crc32.rs": "F52D39C8F18794B9D4997C828982E3C928CF20FC99DF7735D588F36816EBFF2E"
+    }
+  }
+]

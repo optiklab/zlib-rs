@@ -1,0 +1,103 @@
+[
+  {
+    "control": "equivalent-crc-word-index",
+    "exit": 0,
+    "verified": 1029,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "AB3CA8D0EA1058FF5D174A959EDDEADEDE0D3F7CB21351DF2E9EC1970FA3A36B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "AB3CA8D0EA1058FF5D174A959EDDEADEDE0D3F7CB21351DF2E9EC1970FA3A36B"
+    }
+  },
+  {
+    "control": "equivalent-crc-word-paired-xor",
+    "exit": 0,
+    "verified": 1029,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "888F10EFD90F661000FCC87AA69B3BB72F7CA6F4837B8B0E0E68731025C8499E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "888F10EFD90F661000FCC87AA69B3BB72F7CA6F4837B8B0E0E68731025C8499E",
+      "specs\\crc32.rs": "C4BCB7863FF39E64775C251FFF110F84A16E328C31AE52C7E6DE0DE8FE766E27"
+    }
+  },
+  {
+    "control": "wrong-crc-word-seed",
+    "exit": 101,
+    "verified": 1028,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "6F1375BB4EBB59C4AA8A769D9A7E834204DF3F4FF5EFCBBF15087DC595141013",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "6F1375BB4EBB59C4AA8A769D9A7E834204DF3F4FF5EFCBBF15087DC595141013"
+    }
+  },
+  {
+    "control": "wrong-crc-word-row",
+    "exit": 101,
+    "verified": 1028,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "19FFCFDEC877194B6C2C14E14AD9C0B5854E8EF25BB7D26D7F445BBCD814F9A3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "19FFCFDEC877194B6C2C14E14AD9C0B5854E8EF25BB7D26D7F445BBCD814F9A3"
+    }
+  },
+  {
+    "control": "wrong-crc-word-byte",
+    "exit": 101,
+    "verified": 1028,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "D67EB3E7C2A49954D56DACA6521EDE849531D29AC0328405182E0DA50840D62A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "D67EB3E7C2A49954D56DACA6521EDE849531D29AC0328405182E0DA50840D62A"
+    }
+  },
+  {
+    "control": "wrong-crc-word-table",
+    "exit": 101,
+    "verified": 1028,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D28070987E927DF9D9C449565682FE2993A0F2553428D49B075E493C71468DDC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "D28070987E927DF9D9C449565682FE2993A0F2553428D49B075E493C71468DDC"
+    }
+  },
+  {
+    "control": "wrong-crc-word-stop",
+    "exit": 101,
+    "verified": 1028,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D643888D41CC318B3541675E6315FCF788E8F9C5F0F20B47A81EB095BD162285",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "D643888D41CC318B3541675E6315FCF788E8F9C5F0F20B47A81EB095BD162285"
+    }
+  },
+  {
+    "control": "wrong-crc-word-no-progress",
+    "exit": 101,
+    "verified": 1028,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "8D2E6B60B2AA24C8B557517EBA28CA04760BCD10F78CCFAFC726CA938DEE815E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "8D2E6B60B2AA24C8B557517EBA28CA04760BCD10F78CCFAFC726CA938DEE815E"
+    }
+  },
+  {
+    "control": "wrong-crc-word-paired-high-byte-or",
+    "exit": 101,
+    "verified": 1025,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D53D8D1148E926937C7D08E8FC7D6EACC4138C82619BE6999EFF7CE6CE3AE2C3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\word.rs": "D53D8D1148E926937C7D08E8FC7D6EACC4138C82619BE6999EFF7CE6CE3AE2C3",
+      "specs\\crc32.rs": "AD44A1218BFAD3EAF05C7012AFD5BED90D65F044E8C8C6582CE1C38030E161E2"
+    }
+  }
+]

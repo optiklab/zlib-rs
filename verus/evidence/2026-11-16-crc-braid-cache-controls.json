@@ -1,0 +1,57 @@
+[
+  {
+    "control": "equivalent-crc-braid-cache-width",
+    "exit": 0,
+    "verified": 1077,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "199C294F2504B4452D11AF67294E5F74D2E93F86C9CE8D805FDB38060FDD50E7",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_table.rs": "199C294F2504B4452D11AF67294E5F74D2E93F86C9CE8D805FDB38060FDD50E7"
+    }
+  },
+  {
+    "control": "equivalent-crc-braid-cache-borrow",
+    "exit": 0,
+    "verified": 1077,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "AA1E54167BD767E15C62D60C081EDCB0D6916A0D17842D45C898D36FD735434C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_table.rs": "AA1E54167BD767E15C62D60C081EDCB0D6916A0D17842D45C898D36FD735434C"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-cache-width",
+    "exit": 101,
+    "verified": 1076,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "40DCABC7AE214A7FE04DB8E2856A1681616E838AAA7A8D718A6F545354EC8720",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_table.rs": "40DCABC7AE214A7FE04DB8E2856A1681616E838AAA7A8D718A6F545354EC8720"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-cache-initializer",
+    "exit": 101,
+    "verified": 1076,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "BD81A0245E995CB6BA352FAD2292D0D1F8659149439E96451701AE33B1B2B6DB",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_table.rs": "BD81A0245E995CB6BA352FAD2292D0D1F8659149439E96451701AE33B1B2B6DB"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-cache-getter",
+    "exit": 101,
+    "verified": 1076,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7FBF89FAA8D6E0B9C8F406EACFC120E117D7796C69AF23E8B85DBB1EF833BBAF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_table.rs": "7FBF89FAA8D6E0B9C8F406EACFC120E117D7796C69AF23E8B85DBB1EF833BBAF"
+    }
+  }
+]

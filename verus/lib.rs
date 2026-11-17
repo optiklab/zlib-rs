@@ -23,13 +23,66 @@ mod generic;
 #[path = "../zlib-rs/src/adler32/short.rs"]
 mod short;
 
+#[path = "../zlib-rs/src/deflate/bit_append.rs"]
+mod bit_append;
+#[path = "../proofs/bit_append.rs"]
+mod bit_append_proofs;
+#[path = "../zlib-rs/src/deflate/bit_flush.rs"]
+mod bit_flush;
+#[path = "../proofs/bit_flush.rs"]
+mod bit_flush_proofs;
+#[path = "../zlib-rs/src/deflate/bit_overflow.rs"]
+mod bit_overflow;
+#[path = "../proofs/bit_overflow.rs"]
+mod bit_overflow_proofs;
+#[path = "../zlib-rs/src/deflate/bit_send.rs"]
+mod bit_send;
+#[path = "../zlib-rs/src/deflate/block_header.rs"]
+mod block_header;
+#[path = "../proofs/block_header.rs"]
+mod block_header_proofs;
+#[path = "../specs/block_header.rs"]
+mod block_header_specs;
 mod crc32;
+#[path = "../proofs/crc_braid_block.rs"]
+mod crc_braid_block_proofs;
+#[path = "../proofs/crc_braid_fragments.rs"]
+mod crc_braid_fragments_proofs;
+#[path = "../proofs/crc_braid.rs"]
+mod crc_braid_proofs;
+#[path = "../specs/crc_braid.rs"]
+mod crc_braid_specs;
+#[path = "../proofs/crc_braid_stream.rs"]
+mod crc_braid_stream_proofs;
 #[path = "../proofs/crc_generator.rs"]
 mod crc_generator_proofs;
 #[path = "../proofs/crc32.rs"]
 mod crc_proofs;
 #[path = "../specs/crc32.rs"]
 mod crc_specs;
+#[path = "../proofs/crc_word_bytes.rs"]
+mod crc_word_bytes_proofs;
+#[path = "../proofs/crc_word.rs"]
+mod crc_word_proofs;
+#[path = "../proofs/crc_word_seed.rs"]
+mod crc_word_seed_proofs;
+#[path = "../specs/crc_word.rs"]
+mod crc_word_specs;
+#[path = "../proofs/crc_word_stream.rs"]
+mod crc_word_stream_proofs;
+#[path = "../specs/crc_word_stream.rs"]
+mod crc_word_stream_specs;
+#[path = "../zlib-rs/src/deflate/prime_bits.rs"]
+mod encoder_prime;
+#[path = "../proofs/encoder_prime.rs"]
+mod encoder_prime_proofs;
+
+#[path = "../proofs/pending.rs"]
+mod pending_proofs;
+#[path = "../specs/pending.rs"]
+mod pending_specs;
+#[path = "../zlib-rs/src/deflate/pending_state.rs"]
+mod pending_state;
 
 #[path = "../proofs/bitreader.rs"]
 mod bit_proofs;

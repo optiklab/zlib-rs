@@ -6,6 +6,228 @@ arithmetic from RFC 1951, version 1.3.
 Independent human review of requirement/model fidelity is **outstanding**.
 Proof success does not establish that the RFC was interpreted correctly.
 
+## Pending metadata checkpoint (focused only)
+
+`pending.rs` models bounded, canonical-empty metadata and logical byte
+segments. Independent lemmas establish consumed suffixes, retained prefixes,
+and append contents/frame under a specified byte replacement. Actual
+metadata helpers call these lemmas and pass focused8/0. Nine focused controls
+pass, including rejection of a jointly corrupted advance/transition model.
+This does not prove that the raw Pending storage performs the modeled
+replacement or owns initialized bytes. Full frozen-source qualification of
+the expanded203-input/182-binding root is pending;1144/0 with177 bindings
+remains the latest qualified snapshot.
+
+## Qualified encoder field dispatch
+
+Actual field-length dispatch derives append/merge preconditions and composes
+the existing bit/byte models. No-emission gives the complete concatenation
+and clean state; overflow gives exact first64 bits, total, and the original
+pre-write partial metadata. It does not claim that a failed Pending write
+rolls back the merge or leaves a clean register.
+Fresh2501/da68 qualifies1144/0 with177 bindings; seven controls pass2 equivalent
+1144/0 and5 semantic rejections1143/1, with197 identities/1379 case hashes
+reconciled and3 genuine records retained. Canonical87/0,42 native encoder
+tests in normal/debug-counter builds and lint/formats pass.
+No full989-control/native191-test or performance replay. Pending ownership,
+the complete enclosing method and public-input induction remain open.
+
+## Qualified RFC block-header producer
+
+`block_header_specs::bits` spells out RFC1951 3.2.3's named Stored/Static/Dynamic
+BTYPE cases and BFINAL, rather than recasting the native enum. Its semantic
+dependencies are the actual variant set and canonical `bit_specs` low-first
+sequence/value definitions. `block_header_proofs::rfc_type_tag` independently
+decodes the model to the specified tags/final flag; actual encoding also proves
+zero unused bits. Requirement/model human review remains outstanding.
+
+Fresh0192/6bd0 qualifies1143/0 with176 bindings. Eight controls pass2 equivalent
+1143/0,4 code-only1142/1 and2 model/paired1141/2 rejections. The independent
+tag theorem alone rejects paired reserved-tag corruption0/1. All196 identities/
+1568 hashes/118 unchanged proof hashes across2 pairs reconcile;3 genuine
+records are retained. Canonical86/0, native complete tag/register-boundary
+coverage and lint/formats pass. No full982-control/native191-test or performance
+replay. Pending ownership and encoder roundtrip remain separate obligations.
+
+## Qualified encoder word overflow
+
+The actual overflow merge/serializer/suffix producers refine the unchanged
+canonical low-first sequence model. The first64 bits and exact retained
+suffix reconstruct the complete buffered-plus-field sequence through
+`bit_overflow_proofs::partition`, including count/field widths0..64 and
+totals64..128. No independent new bit-order model is introduced.
+Fresh2548/d644 qualifies1138/0 with175 bindings; eight controls pass2 equivalent
+1138/0 and6 semantic rejections1137/1. All192 identities/1536 case hashes
+reconcile;3 genuine records are retained. Canonical81/0,41 native encoder
+tests, release/debug-counter boundary tests, public priming regressions and
+lint/formats pass. No full974-control/native190-test or performance replay.
+Pending ownership, complete methods and real field producers remain open.
+
+## Qualified encoder nonoverflow append
+
+The actual `send_bits` nonoverflow branch refines canonical low-first
+concatenation through `bit_append::append`. The clean-field/read-agreement
+bridge reuses the unchanged reader-state semantics rather than introducing
+an encoder-specific bit model. Exact numeric word/count results and preserved
+preceding bits accompany clean-upper-bit preservation.
+Freshbf1f/e56d qualifies1134/0 with173 bindings; five controls pass1 equivalent
+1134/0 and4 semantic rejections1133/1, with189 identities/945 case hashes
+reconciled and3 genuine records retained. Canonical77/0, normal/debug native
+count/width matrices and lint/formats pass. No full966-control/native188-test
+or performance replay. Field producers, overflow and Pending ownership remain
+separate obligations.
+
+## Qualified encoder byte flushing
+
+The actual serializer and flush/alignment producers refine the unchanged
+RFC1951 low-first `bit_specs::input_bits`/`buffered_bits` semantics. Byte
+representation reuses `crc_word_specs::little_endian`; the independent
+`bit_flush_proofs::word_bits` theorem connects that representation to the
+canonical bit model. Prefix and padding theorems establish exact byte selection,
+while state contracts establish the remaining suffix and final-octet usage.
+
+Freshd2ab/4bdf qualifies1132/0 with172 bindings. Eleven controls pass3
+equivalent1132/0,7 direct1131/1 and paired1127/5 rejections. Paired seven-bit
+stride corruption survives producer-only5/0 but the independent bit-order
+theorem rejects0/1. All186 identities/2046 case hashes/112 unchanged proof
+hashes across2 pairs reconcile;3 genuine records are retained. Canonical75/0,
+native38 encoder tests,3 debug-boundary tests, public priming regressions and
+lint/formats pass. No full961-control/native187-test or performance replay.
+Pending ownership, complete methods and caller-entry invariants remain open.
+
+## Qualified encoder priming insertion
+
+Actual masked register insertion refines the existing RFC1951 low-first
+`bit_specs::buffered_bits` sequence, preserving preceding bits and zero unused
+bits with exact word/count results. `encoder_prime_proofs::masked_read`
+connects the mask to the requested original value bits; it does not introduce
+a second bit-order model. Canonical bit/reader-state dependencies pass63/0.
+Fresh48d8/44ac qualifies1120/0 with167 bindings and seven selected controls:
+2 equivalent1120/0,5 semantic rejections1119/1. All183 source identities/
+1281 case-input hashes reconcile;3 genuine records are retained. Public
+regressions in debug/release and lint/formats pass. No full950-control,
+native-suite or performance replay. Full priming-loop entry establishment,
+Pending ownership and encoder roundtrip remain open.
+
+## Qualified scalar CRC word reduction
+
+The actual word-table reduction now equals canonical `raw_update(0, bytes)`.
+The proof uses shift composition/linearity to maintain the weighted contribution
+of the consumed byte prefix, rather than defining CRC meaning by the table.
+The actual static initializer discharges every table-cell premise through the
+existing generic constructor. No canonical CRC model or trust boundary changes.
+
+Fresh4f52/c71d qualifies1029/0 with154 bindings and nine selected controls.
+All162 source identities/1458 case hashes/94 unchanged proof hashes across two
+pairs reconcile;3 genuine records are retained at
+`verus\evidence\2026-11-16-crc-word-*`. Canonical focus108/0, nineteen native
+CRC tests and qualified lint/formats pass. The independent weighted-prefix
+lemma rejects paired high-byte OR corruption0/1 outside the ASCII check vector.
+Native outer word-state, endian/alignment and braid joins remain open.
+Only Windows x86-64 is qualified; no full875-control or full178-test replay.
+
+The subsequent seed-injection work adds `crc_word.rs` as a representation
+model: little-endian octets, residual seed bytes and their XOR injection.
+These are not new CRC semantics. Six lemmas now prove correspondence to the
+existing byte recurrence and bind the native wide-XOR caller. Fresh72c4/0817
+qualifies1047/0 with155 bindings and nine controls. All164 identities/1476
+case hashes/96 unchanged proof hashes across two pairs reconcile;3 genuine
+records are retained at `verus\evidence\2026-11-16-crc-word-seed-*`.
+Focus126/0, native20 CRC tests and qualified lint pass; the independent
+word-byte theorem rejects paired low-byte loss3/1. Native byte conversion
+and complete word iteration remain open. No full884-control/179-test replay.
+
+The actual byte producer and complete single-word update now qualify4db8/e40e:
+1053/0 with157 bindings, canonical132/0, native20 and qualified lint/formats.
+The independent encoding theorem uses the pinned vstd exported open-encoding
+bridge and covers all eight bytes plus the four-byte prefix; it does not add
+a local trusted intrinsic specification. Both paired order reversal and upper
+word truncation pass producer-only refinement1/0 but fail this theorem3/1.
+Seven unrestricted controls pass;166 identities/1162 hashes/147 unchanged
+proof hashes across three pairs reconcile. Three genuine records are retained
+at `verus\evidence\2026-11-16-crc-word-bytes-*`.
+No full891-control/179-test or performance replay; outer word iteration and
+native endian/alignment/braid joins remain open.
+
+The outer word-stream model flattens native word encodings and independently
+sums each lane seed shifted through its own and all following words.
+Byte concatenation, seed-XOR transport and lane advancement establish the
+actual indexed loop, including zero contribution for missing/excess lanes.
+Single- and distinct-two-lane properties independently constrain the model.
+Paired first-lane reuse passes producer-only refinement1/0 but fails the
+unchanged two-lane property1/1.
+Fresh3d0c/5d0e qualifies1070/0 with159 bindings and nine controls:
+2 equivalent1070/0,5 incorrect1069/1, weighting1067/3 and paired first-lane1068/2.
+All169 identities/1521 hashes/100 unchanged proof hashes across two pairs
+reconcile;3 genuine records are retained at
+`verus\evidence\2026-11-16-crc-word-stream-*`.
+Canonical focus147/0, model termination2/0, native21 and qualified lint/formats
+pass. The native little-endian identity is verified without a trusted intrinsic
+stub. Big-endian normalization, aligned input ownership, the generic braid
+cache and actual accumulation remain open. No full900-control/native180-test
+or performance replay is claimed.
+
+The actual braid row now qualifies2eb1/21af at1074/0 with160 bindings.
+Its conditional table-row contract gives each lane's exact canonical
+polynomial contribution and residual word, without cross-lane interference.
+The padded weighted-prefix theorem is derived from the existing word theorem
+and shift algebra; no new polynomial reference model is introduced.
+Canonical153/0, native22 and qualified lint/formats pass. Nine controls pass
+2 equivalent1074/0 and7 incorrect1073/1;171 identities/1539 hashes reconcile.
+Three genuine records are retained at
+`verus\evidence\2026-11-16-crc-braid-row-*`.
+There are no paired edits in this tranche and no full909-control/native181-test
+or performance replay. The table-row premise still needs actual cache supply;
+complete block accumulation and outer braid composition remain open.
+
+The actual public scalar configuration's generated five-lane cache/getter
+now qualifies2265/2e57 at1077/0 with161 bindings. Its complete table-cell
+contract follows from the existing generic constructor and unchanged
+canonical polynomial model. Both scalar entry routes use that cache;
+internal4/5/6 test variants still exercise the same generic algorithm.
+Canonical156/0, native22 and qualified lint/formats pass. Five controls pass
+2 equivalent1077/0 and3 incorrect1076/1;172 identities/860 hashes reconcile.
+Three genuine records are retained at
+`verus\evidence\2026-11-16-crc-braid-cache-*`.
+No cache oracle, public API narrowing, paired edits, full914-control/native181-test
+or performance replay. Complete block/outer composition and physical
+aligned-input ownership remain open.
+
+Complete actual block composition now qualifies7e77/3748 at1090/0 with163
+bindings. Its residual-byte correspondence remains independent of the actual
+row shift and rejects a paired seven-bit producer/contract/model corruption.
+Canonical169/0, native23 default and host-supported AVX2 tests, lint/formats
+pass. Ten unrestricted controls pass3 equivalent1090/0,6 incorrect1089/1 and
+paired corruption1087/3;175 identities/1750 hashes/104 unchanged proof hashes
+across2 pairs reconcile. Three genuine records are retained at
+`verus\evidence\2026-11-16-crc-braid-block-*`.
+No full924-control/native182-test or performance replay. Outer braid/merge,
+physical aligned-input ownership and public dispatch remain open.
+
+Actual typed-word braid composition now qualifies453b/a918 at1110/0 with164
+bindings. Positive-shift prefix induction and exact final seed relocation
+establish canonical raw CRC over the entire supplied word sequence.
+Canonical189/0, native24 default/host-supported AVX2 and lint/formats pass.
+Eleven controls pass3 equivalent1110/0,7 incorrect1109/1 and paired first-lane
+corruption1105/5;177 identities/1947 hashes/106 unchanged proof hashes across2
+pairs reconcile. Three genuine records are retained at
+`verus\evidence\2026-11-16-crc-braid-stream-*`.
+No full933-control/native183-test or performance replay. Fragment/complement
+composition is next. Physical alignment/representation is not an assumed
+oracle: the actual `align_to` call is unsupported by the verifier pin.
+
+Actual fragment/complement/default-cache composition qualifiese25a/4271 at
+1114/0 with166 bindings. The independent all-seed empty-update identity
+rejects a paired nonzero-seed error despite producer-only refinement and an
+unchanged zero-seed check vector. Canonical193/0, native25 default/AVX2 and
+lint/formats pass. Ten controls pass3 equivalent1114/0,6 incorrect1113/1 and
+paired corruption1112/2;179 identities/1790 hashes/108 unchanged proof hashes
+across2 pairs reconcile. Three genuine records are retained at
+`verus\evidence\2026-11-16-crc-braid-fragments-*`.
+No full943-control/native184-test or performance replay. The actual unsafe
+byte-to-word partition, public dispatch and other target correspondence remain
+outside the fragment theorem.
+
 ## Qualified actual distance source/state join
 
 `payload_distance.rs` retains the read/drop witness, complete root-plus-leaf

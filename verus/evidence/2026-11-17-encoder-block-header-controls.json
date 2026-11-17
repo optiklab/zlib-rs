@@ -1,0 +1,92 @@
+[
+  {
+    "control": "equivalent-block-header-cast",
+    "exit": 0,
+    "verified": 1143,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "B1FCA1BFF07E1FD977075045EADA96C765965CDD74421623F85E9F21A7B4B170",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_header.rs": "B1FCA1BFF07E1FD977075045EADA96C765965CDD74421623F85E9F21A7B4B170"
+    }
+  },
+  {
+    "control": "wrong-block-header-final",
+    "exit": 101,
+    "verified": 1142,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "824834A670B811DC4ECE73D51C116B670EDA82C5D5DD56475E54826E5894438C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_header.rs": "824834A670B811DC4ECE73D51C116B670EDA82C5D5DD56475E54826E5894438C"
+    }
+  },
+  {
+    "control": "wrong-block-header-type",
+    "exit": 101,
+    "verified": 1142,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "8FA5B9025C8A27434379DE3763B5912FFBF021695BBE74D5C16F45652F119ADD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_header.rs": "8FA5B9025C8A27434379DE3763B5912FFBF021695BBE74D5C16F45652F119ADD"
+    }
+  },
+  {
+    "control": "wrong-block-header-reserved",
+    "exit": 101,
+    "verified": 1142,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7E7FF515AEA55AF2F17DC0C60BA66557FED8FAAC7BC9951C0ABCC17C8B2B6EC6",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_header.rs": "7E7FF515AEA55AF2F17DC0C60BA66557FED8FAAC7BC9951C0ABCC17C8B2B6EC6"
+    }
+  },
+  {
+    "control": "wrong-block-header-unused",
+    "exit": 101,
+    "verified": 1142,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1DBFD56D993C80195AAE7BD80211F2567D6103AC95FB237EC98009E3ED684CAC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_header.rs": "1DBFD56D993C80195AAE7BD80211F2567D6103AC95FB237EC98009E3ED684CAC"
+    }
+  },
+  {
+    "control": "wrong-block-header-model-stored",
+    "exit": 101,
+    "verified": 1141,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "610BBA8206CB3B4B3AF17DE81FF41D4C0D402288478A0167B7D1D57D8E4B9FE8",
+    "mutated_files_sha256": {
+      "specs\\block_header.rs": "610BBA8206CB3B4B3AF17DE81FF41D4C0D402288478A0167B7D1D57D8E4B9FE8"
+    }
+  },
+  {
+    "control": "equivalent-block-header-paired-tag",
+    "exit": 0,
+    "verified": 1143,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A43D523A90F687E17414235686A2DD260123EB9820FB6413EE2943408A20D43F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_header.rs": "A43D523A90F687E17414235686A2DD260123EB9820FB6413EE2943408A20D43F",
+      "specs\\block_header.rs": "C62A927518842183CFE1F84D07B0D69115542AEB7A55424AA8CBD49DF9A15321"
+    }
+  },
+  {
+    "control": "wrong-block-header-paired-reserved",
+    "exit": 101,
+    "verified": 1141,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B0B2775645C04C07853704BE63DDA6E4F93458C1B7EFA3D2A0025354A7E43D39",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_header.rs": "B0B2775645C04C07853704BE63DDA6E4F93458C1B7EFA3D2A0025354A7E43D39",
+      "specs\\block_header.rs": "6BBA9DD0C8A81525F9FDC561F1217236190FA866918BF1A4BE654458A1846208"
+    }
+  }
+]

@@ -1,0 +1,114 @@
+[
+  {
+    "control": "equivalent-crc-braid-block-source",
+    "exit": 0,
+    "verified": 1090,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "7FBB45489AAD63DA16D499CC8CD912B91FA25E2EA6A4F644A5B3E672DCDD7531",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_block.rs": "7FBB45489AAD63DA16D499CC8CD912B91FA25E2EA6A4F644A5B3E672DCDD7531"
+    }
+  },
+  {
+    "control": "equivalent-crc-braid-block-bound",
+    "exit": 0,
+    "verified": 1090,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "B5B6107DA2C82EC9D65FE6A2ED9B17CAEFC266A1EECE1D986749452786F4DF06",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_block.rs": "B5B6107DA2C82EC9D65FE6A2ED9B17CAEFC266A1EECE1D986749452786F4DF06"
+    }
+  },
+  {
+    "control": "equivalent-crc-braid-block-paired-shift",
+    "exit": 0,
+    "verified": 1090,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "88615A72D6AA2604068A468FF9F9A3B001717C87EC58E001286A2002B50D6A90",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "88615A72D6AA2604068A468FF9F9A3B001717C87EC58E001286A2002B50D6A90",
+      "specs\\crc_braid.rs": "92938D588E997E035CDF8545B2DD0E87B8BA8BC42270E7E9E619A3A4630659AA"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-block-source",
+    "exit": 101,
+    "verified": 1089,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "7F2F0F3F81E5547C808A2DF4234FCC4DB38345C8F535402F0267D991D94115A1",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_block.rs": "7F2F0F3F81E5547C808A2DF4234FCC4DB38345C8F535402F0267D991D94115A1"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-block-seed",
+    "exit": 101,
+    "verified": 1089,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "EBE7C05167518A1A8BF370DE59CC45AB9E7D6A3A0D4B2EB795A7861E7593329C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_block.rs": "EBE7C05167518A1A8BF370DE59CC45AB9E7D6A3A0D4B2EB795A7861E7593329C"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-block-reset",
+    "exit": 101,
+    "verified": 1089,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "D196E82AD44A8C68587A524B79E546B07BCF7BF8D04F743EA134959636244B5F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_block.rs": "D196E82AD44A8C68587A524B79E546B07BCF7BF8D04F743EA134959636244B5F"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-block-row",
+    "exit": 101,
+    "verified": 1089,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "46430D8D8CD4C2228D9FAA5F31DEC022357142222BFDD252840EDC9E6A41FC68",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_block.rs": "46430D8D8CD4C2228D9FAA5F31DEC022357142222BFDD252840EDC9E6A41FC68"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-block-no-progress",
+    "exit": 101,
+    "verified": 1089,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "51E30EEB6E9D99C9469A35B68B9E51589D245D2DAA31AEB1C0F4EEAD1EAF3147",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_block.rs": "51E30EEB6E9D99C9469A35B68B9E51589D245D2DAA31AEB1C0F4EEAD1EAF3147"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-block-omit",
+    "exit": 101,
+    "verified": 1089,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "024D4BD8DEFE42F656888FCA1AE810FCE92BCDD24DEFC01F7823299C56A6E934",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_block.rs": "024D4BD8DEFE42F656888FCA1AE810FCE92BCDD24DEFC01F7823299C56A6E934"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-block-paired-seven",
+    "exit": 101,
+    "verified": 1087,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B5316CA87436E7B7AAF536CE45726A752C973BCBAA187259AA86A891665035F4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "B5316CA87436E7B7AAF536CE45726A752C973BCBAA187259AA86A891665035F4",
+      "specs\\crc_braid.rs": "A212E432112D6B606E127867462654CDFA8061E7FCDF6C91E393AA3EE3675E83"
+    }
+  }
+]

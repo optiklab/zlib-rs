@@ -1,0 +1,57 @@
+[
+  {
+    "control": "equivalent-bit-append-count",
+    "exit": 0,
+    "verified": 1134,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "6D8C68A8D73C46FE5A984A1107D3147FACBA401C52A4627B991533BF03E1A3AF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_append.rs": "6D8C68A8D73C46FE5A984A1107D3147FACBA401C52A4627B991533BF03E1A3AF"
+    }
+  },
+  {
+    "control": "wrong-bit-append-count",
+    "exit": 101,
+    "verified": 1133,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F143DBFDC9D989291A955643E59CE6BF96AED579994B19A945C426E691B0E383",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_append.rs": "F143DBFDC9D989291A955643E59CE6BF96AED579994B19A945C426E691B0E383"
+    }
+  },
+  {
+    "control": "wrong-bit-append-direction",
+    "exit": 101,
+    "verified": 1133,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "BCD2C3B869B5607B73F544FD94AD59BD5AF14373EA7C033E88485BD6370C99DA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_append.rs": "BCD2C3B869B5607B73F544FD94AD59BD5AF14373EA7C033E88485BD6370C99DA"
+    }
+  },
+  {
+    "control": "wrong-bit-append-prefix",
+    "exit": 101,
+    "verified": 1133,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "53B026C8441F1DDBB0F8209E8C4B999A0127822761377EB514CE6FA30BE2E01A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_append.rs": "53B026C8441F1DDBB0F8209E8C4B999A0127822761377EB514CE6FA30BE2E01A"
+    }
+  },
+  {
+    "control": "wrong-bit-append-field",
+    "exit": 101,
+    "verified": 1133,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "2A7716E052BF9F7D4C1DAF242A1452525424B7CDF207DE518FE92CB78A234655",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_append.rs": "2A7716E052BF9F7D4C1DAF242A1452525424B7CDF207DE518FE92CB78A234655"
+    }
+  }
+]

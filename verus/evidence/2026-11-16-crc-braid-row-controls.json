@@ -1,0 +1,101 @@
+[
+  {
+    "control": "equivalent-crc-braid-row-bound",
+    "exit": 0,
+    "verified": 1074,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "2D148E547558EF99E58229C214F76565F3ADB944EA50BFC607444A2D78F87D5B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "2D148E547558EF99E58229C214F76565F3ADB944EA50BFC607444A2D78F87D5B"
+    }
+  },
+  {
+    "control": "equivalent-crc-braid-row-byte",
+    "exit": 0,
+    "verified": 1074,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "682A097D75EF9114D768827FD399BB36EF425D759335B449DB1335D5188E2B37",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "682A097D75EF9114D768827FD399BB36EF425D759335B449DB1335D5188E2B37"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-row-selection",
+    "exit": 101,
+    "verified": 1073,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "B96B7482399A53C6AB2BC4D8087398EACB32E68E4F5449F65D21EB907C0F5301",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "B96B7482399A53C6AB2BC4D8087398EACB32E68E4F5449F65D21EB907C0F5301"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-row-or",
+    "exit": 101,
+    "verified": 1073,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "7EEAEDF04382D4FA7BE96B1FDB5F0DD2CAB3859F9117B77BDFF01CF47132A7C1",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "7EEAEDF04382D4FA7BE96B1FDB5F0DD2CAB3859F9117B77BDFF01CF47132A7C1"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-row-shift",
+    "exit": 101,
+    "verified": 1073,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "FF906924E44054A36948BD85AD226A7096549ABE52CD85DB50235CC4B9F59FEA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "FF906924E44054A36948BD85AD226A7096549ABE52CD85DB50235CC4B9F59FEA"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-row-lane",
+    "exit": 101,
+    "verified": 1073,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "A305E201ED5CE5AFE62D44C0E0690094821659F077BE25471CAE5547CDB035A7",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "A305E201ED5CE5AFE62D44C0E0690094821659F077BE25471CAE5547CDB035A7"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-row-no-progress",
+    "exit": 101,
+    "verified": 1073,
+    "errors": 1,
+    "expected_diagnostic": "decreases not satisfied",
+    "mutated_file_sha256": "04B582E42C6423D77168B98A379C5A12C8216DFDFD63DBF5678EA8434EE154BB",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "04B582E42C6423D77168B98A379C5A12C8216DFDFD63DBF5678EA8434EE154BB"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-row-seed",
+    "exit": 101,
+    "verified": 1073,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "1E792E8EC14E5207B44D659C6FAA113A2DD4B2AA3D7B704076BE11567DD117C8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "1E792E8EC14E5207B44D659C6FAA113A2DD4B2AA3D7B704076BE11567DD117C8"
+    }
+  },
+  {
+    "control": "wrong-crc-braid-row-column",
+    "exit": 101,
+    "verified": 1073,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "1CF989619482735D5460778F3A9C3B4489C24F15E340DD3D37E528269C5F0DF3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\crc32\\braid_step.rs": "1CF989619482735D5460778F3A9C3B4489C24F15E340DD3D37E528269C5F0DF3"
+    }
+  }
+]

@@ -39,12 +39,126 @@ Completed kernel subtasks and verification counts do not measure library coverag
 |---|---|---|
 | 1. Scope/toolchain | Pinned authorities, target theorem and reproducible same-source verifier | Baseline established; interpretation review remains in stage8 |
 | 2. Scalar Adler | Actual scalar caller, overflow/access safety and concatenation | Qualified within its documented scalar boundary |
-| 3. CRC | Actual generators/combine/byte/word/braid producers refine CRC semantics | Partial; actual table/byte, cached-power generator and Rust combine/concatenation joins qualified; word/braid, dispatch, ISA and C-ABI joins open |
+| 3. CRC | Actual generators/combine/byte/word/braid producers refine CRC semantics | Partial; actual table/byte, cached-power generator, Rust combine/concatenation, word iteration, complete typed-word braid and fragment/default-cache composition qualified on Windows x86-64; physical aligned-input correspondence, other targets, dispatch, ISA and C-ABI joins open |
 | 4. DEFLATE decoder | Actual input, trees, block/literal/match/history transitions and exact partial/error state | **Current: wire-to-table, symbol consumption/source-prefix, native interpretation, length/distance extras, distance read/state composition, match-segment planning, literal output, scalar/nonoverlap matches and borrowed-slice output qualified; cross-call dispatch/reset/copy, Window/Writer state/ownership and remaining copy backends open; complete decoder open** |
 | 5. zlib/gzip wrappers | Headers, dictionaries, checksums/trailers and member/error policy | Open |
-| 6. Encoder | Token validity, serialization and RFC roundtrip for actual input | Open |
+| 6. Encoder | Token validity, serialization and RFC roundtrip for actual input | Partial; priming, bit/byte serialization, append/overflow, RFC block-header producer and field dispatch qualified; Pending metadata focused proofs pass; token/tree/stream roundtrip and ownership remain open |
 | 7. Public/platform boundary | Streaming, allocation, Rust/C API, unsafe and every supported backend/dispatch join | Open |
 | 8. Assurance | Independent normative/model review plus complete frozen-source/native qualification | Per-stage qualification ongoing; final assurance open |
+
+### Stage6: independent bit-writer foundation
+
+The next encoder subtheorem follows RFC1951 3.1.1: for every clean bounded
+bit register, flushing whole octets preserves exactly its unflushed low-first
+suffix; alignment clears the register after emitting exactly the rounded-up
+prefix, with only zero padding and exact final-octet usage. Establish byte
+rounding and bit correspondence first, then connect the actual post-emission
+state operations without reordering pending writes or debug accounting.
+Pending-storage ownership, native byte serialization, incoming register
+invariants and full token/block/stream roundtrip remain separate obligations.
+
+The actual priming insertion prerequisite now qualifies48d8/44ac at1120/0
+with167 bindings. It proves exact masked word/count results, preservation of
+preceding bits, low-first concatenation and clean unused bits. Canonical
+dependency focus63/0, two public regressions in debug/release and lint/formats
+pass. Seven controls pass2 equivalent1120/0 and5 semantic rejections1119/1;
+183 source identities/1281 case-input hashes reconcile, with3 genuine records
+retained. No full950-control or native-suite replay. The full public priming
+loop and incoming state/ownership induction remain open. Next integrate the
+proved flush-prefix/alignment byte producers and post-emission state updates.
+
+Actual flush/alignment producers now qualifyd2ab/4bdf at1132/0 with172
+bindings. Canonical75/0, native38 encoder tests,3 `ZLIB_DEBUG` boundary tests,
+public priming regressions and lint/formats pass. Eleven controls pass3
+equivalent1132/0,7 direct1131/1 and paired1127/5 rejections;186 identities/
+2046 case hashes/112 unchanged proof hashes across2 pairs reconcile.
+Three genuine records are retained. The independent bit-order theorem alone
+rejects paired stride corruption0/1 despite producer-only refinement5/0.
+No full961-control/native187-test or performance replay. Pending ownership,
+the complete BitWriter methods and incoming caller invariants remain open.
+
+After flushing, connect the actual nonoverflow `send_bits` branch to exact
+low-first append and clean-unused-bit preservation. Its field-cleanliness and
+width premises must ultimately come from the real token/tree/header producers.
+Keep overflow emission, Pending ownership and debug accounting explicit; a
+proof of this branch alone is not a proof of the complete bit writer.
+
+The actual nonoverflow branch now qualifiesbf1f/e56d at1134/0 with173 bindings.
+Canonical77/0, the complete below64 count/width native matrix with four
+patterns in normal/debug-counter builds, and lint/formats pass. Five controls
+pass1 equivalent1134/0 and4 semantic rejections1133/1;189 identities/945
+case-input hashes reconcile and3 genuine records are retained. No full966
+controls/native188 tests or performance replay. Real field producers,
+overflow emission and Pending ownership remain open.
+
+The following overflow subtheorem must partition all valid buffered/field
+widths0..64 whose sum is64..128 into the first64 emitted bits and the exact
+retained suffix. Include zero-count/full-width and already-full-register
+boundaries rather than assuming them away. Preserve the existing mutation
+order relative to Pending capacity failure. If an internal-state witness
+contradicts the intended domain, record it separately from public reachability.
+
+The actual overflow prefix/serializer/suffix producers now qualify2548/d644
+at1138/0 with175 bindings. Canonical81/0,41 native encoder tests,2 overflow
+tests in release/debug-counter builds, public priming regressions and
+lint/formats pass. Eight controls pass2 equivalent1138/0 and6 semantic
+rejections1137/1;192 identities/1536 case hashes reconcile and3 genuine records
+are retained. The complete0..64-width domain includes both empty and full
+registers. No full974-control/native190-test or performance replay. Pending
+ownership, complete enclosing methods and actual field-producer bounds remain
+separate obligations.
+
+The next field producer is the actual BFINAL/BTYPE header from RFC1951 3.2.3:
+derive its three low-first bits and clean upper bits from the real `BlockType`
+variants and final-block flag. The wire model must use the named RFC cases,
+not merely repeat the implementation's enum-discriminant cast. Connect that
+producer to the checked register append/overflow paths before extending to
+token and Huffman-tree fields.
+
+The actual enum/header producer now qualifies0192/6bd0 at1143/0 with176
+bindings. Canonical86/0, native all-six-tags/every-register-boundary emission
+coverage and lint/formats pass. Eight controls pass2 equivalent1143/0,
+4 code-only1142/1 and2 model/paired1141/2 rejections;196 identities/1568
+hashes/118 unchanged proof hashes across2 pairs reconcile, with3 genuine
+records retained. The independent RFC tag theorem rejects the paired reserved
+tag0/1. No full982-control/native191-test or performance replay. Next close
+the actual field-length dispatch and caller-derived append/overflow premises.
+
+Close the actual `send_bits` dispatch next: from the real field length and
+clean incoming register, prove the exact below64/full-word decision and
+derive the append/merge preconditions rather than passing a pre-normalized
+total as a premise. On overflow, preserve the pre-Pending-write word mutation
+and return the exact first octet group plus total; commit the retained suffix
+only after Pending accepts those bytes. Specify the temporarily dirty
+pre-emission register honestly instead of claiming rollback/cleanliness on
+capacity failure.
+
+The actual dispatch join now qualifies2501/da68 at1144/0 with177 bindings.
+Canonical87/0, all42 encoder tests in normal/debug-counter builds and
+lint/formats pass. Seven controls pass2 equivalent1144/0 and5 semantic
+rejections1143/1;197 identities/1379 case hashes reconcile and3 genuine records
+are retained. No full989-control/native191-test or performance replay.
+The pre-emission partial state and post-write suffix commit remain distinct;
+Pending ownership and the complete enclosing method are still open.
+
+Pending metadata must satisfy `out + pending <= capacity` and
+`pending == 0 ==> out == 0`. Establish this at construction and reset, then
+preserve it through append, advance and rewind with exact logical-segment
+accounting. A reset must reclaim the complete physical capacity while leaving
+the allocation/bytes unchanged. Raw storage ownership and initialization
+remain separate from this metadata invariant.
+
+Checkpoint status: the actual Pending reset, remaining-capacity, advance,
+rewind and append-range helpers now pass focused8/0, including three
+independent logical-byte-segment lemmas. Native44 encoder tests pass in normal
+and debug-counter builds; public reset regressions pass in debug/release.
+Nine focused controls pass:2 equivalents5/0,6 direct rejections4/1 and1 paired
+transition-model rejection7/1. This is development evidence, not fresh
+unrestricted qualification. The latest qualified snapshot remains1144/0 with
+177 bindings; the expanded203-input/182-binding root still needs frozen-source
+acceptance, selected full-kernel controls and provenance reconciliation.
+The physical copy, initialized-byte ownership and whole Pending/BitWriter
+caller induction are not proved by these metadata results.
 
 ### Stage4: current critical path
 
@@ -1085,6 +1199,101 @@ No full866-control or full177-test native replay. C-ABI conversion and optimized
 CRC backend/dispatch joins remain separate.
 The relevant direct callers are `crc32\combine.rs`, `crc32\acle.rs` and
 `crc32\loongarch.rs`; the actual cached powers live in `combine.rs`.
+
+The next scalar word boundary is the actual generated word table and its
+byte-contribution reduction. The native word loop now calls a shared indexed
+reducer with the exact result `raw_update(0, bytes)`; its weighted-prefix
+invariant is derived from the existing byte recurrence and shift algebra.
+The actual static initializer discharges the table premise. Canonical CRC
+focus108/0, nineteen native CRC tests and qualified lint/formats pass.
+Fresh4f52/c71d qualifies1029/0 with154 bindings and all nine controls:
+2 equivalent1029/0,6 incorrect1028/1 and paired high-byte OR1025/4.
+All162 identities/1458 hashes/94 unchanged proof hashes across two pairs
+reconcile;3 genuine records are retained. The independent weighted-prefix
+function rejects the paired high-byte corruption0/1. This does not discharge the
+outer word-state fold, byte-order/alignment conversion or braid accumulation.
+The pinned target's four/eight-byte width is checked by native const assertion;
+other targets and performance remain separate qualification obligations.
+Seed transport is now joined to the actual pre-reduction word/CRC/lane XOR,
+without replacing the native wide operation by per-byte seed processing.
+Six lemmas establish arbitrary-length seed injection and the little-endian
+representation bridge. Focus126/0, native20 CRC tests and qualified lint pass.
+Fresh72c4/0817 qualifies1047/0 with155 bindings and nine controls:
+2 equivalent1047/0,5 incorrect1046/1, fourth-byte1045/2, paired low-byte1043/4.
+All164 identities/1476 hashes/96 unchanged proof hashes across two pairs
+reconcile;3 genuine records are retained. The independent word-byte theorem
+rejects paired corruption3/1. No full884-control or full179-test native replay.
+Actual byte conversion and complete single-word update now qualify4db8/e40e
+at1053/0 with157 bindings. Canonical132/0, native20 CRC tests and qualified
+lint/formats pass;7 controls pass1 equivalent1053/0,4 incorrect1052/1 and
+2 paired1051/2. All166 identities/1162 hashes/147 unchanged proof hashes
+across three pairs reconcile;3 genuine records are retained. Both paired
+byte-order and upper-word truncation corruptions pass producer-only refinement1/0
+but fail the unchanged independent encoding theorem3/1. No full891-control/
+179-test or performance replay was included in that snapshot.
+Actual outer word iteration now qualifies3d0c/5d0e at1070/0 with159 bindings.
+Its exact result is canonical raw byte updating XOR independently weighted
+lane contributions, with missing lanes zero and excess lanes ignored.
+Canonical focus147/0 plus model termination2/0, native21 CRC tests and
+qualified lint/formats pass. Nine controls pass2 equivalent1070/0,
+5 incorrect1069/1, weighting1067/3 and paired first-lane1068/2.
+All169 identities/1521 case hashes/100 unchanged proof hashes across two pairs
+reconcile;3 genuine records are retained. Paired first-lane corruption passes
+producer-only1/0 but fails the independent two-lane theorem1/1.
+The actual little-endian identity is checked; the unchanged big-endian
+intrinsic remains outside the qualified target, without an assumed contract.
+No full900-control/native180-test or performance replay. Next, join the
+actual braid row/accumulation and cached table producer, then aligned input
+ownership, finalization and public dispatch. Generic cache support is not
+silently replaced by an assumed table premise or a narrower public theorem.
+The actual braid row now qualifies2eb1/21af at1074/0 with160 bindings.
+Given the correct table row, it proves every lane's polynomial contribution,
+incoming CRC preservation, eight-bit residual shift, cross-lane frame and
+termination. The native compiler-workaround boundary is retained.
+Canonical153/0, native22 CRC tests and qualified lint/formats pass.
+Nine controls pass2 equivalent1074/0 and7 incorrect1073/1; all171 identities/
+1539 hashes reconcile and3 genuine records are retained. The canonical
+polynomial model is unchanged; this tranche has no paired model edits.
+No full909-control/native181-test or performance replay. The actual default
+cache producer, complete block accumulation and outer braid composition
+remain the next connected obligations.
+The actual default five-lane cache/getter now qualifies2265/2e57 at1077/0
+with161 bindings. Short-input and scalar fold fallback routes supply it to the
+same generic algorithm; internal4/5/6 test variants retain their cached
+generators. Canonical156/0, native22 and qualified lint/formats pass.
+Five controls pass2 equivalent1077/0 and3 incorrect1076/1;172 identities/
+860 case hashes reconcile and3 genuine records are retained.
+No new cache assumption, public API narrowing or runtime recomputation.
+No full914-control/native181-test or performance replay. Next, compose actual
+block prefetch/seed injection with complete row accumulation, preserving the
+native row compiler-workaround boundary, then close outer braid/finalization.
+Complete actual block composition now qualifies7e77/3748 at1090/0 with163
+bindings. Canonical169/0, native23 default and separate host-supported AVX2
+tests, lint/formats pass. Ten controls pass3 equivalent1090/0,6 incorrect1089/1
+and paired seven-bit corruption1087/3. All175 identities/1750 case hashes
+and104 unchanged proof hashes across2 pairs reconcile;3 genuine records
+are retained. The actual row compiler-workaround boundary is preserved.
+No full924-control/native182-test or performance replay. Next, close actual
+outer typed-word iteration and lane merging, then aligned ownership/dispatch.
+The complete actual typed-word braid loop and final lane merge now qualify
+453b/a918 at1110/0 with164 bindings. Canonical189/0,24 native CRC tests on
+default/host-supported AVX2, lint/formats pass. Eleven controls pass3
+equivalent1110/0,7 incorrect1109/1 and paired first-lane corruption1105/5;
+177 identities/1947 case hashes/106 unchanged proof hashes across2 pairs
+reconcile, with3 genuine records retained. No full933-control/native183-test
+or performance replay. Next compose prefix/suffix bytes, complements and the
+actual default cache. An isolated aligned-wrapper probe finds `align_to`
+unsupported by the pin; no assumed specification was added. Physical
+representation/ownership and dispatch remain explicit open obligations.
+Actual prefix/word/suffix, complement and default-cache composition now
+qualifiese25a/4271 at1114/0 with166 bindings. Canonical193/0, native25
+default/host-supported AVX2 and lint/formats pass. Ten controls pass3
+equivalent1114/0,6 incorrect1113/1 and paired nonzero-seed corruption1112/2;
+179 identities/1790 hashes/108 unchanged proof hashes across2 pairs reconcile.
+Three genuine records are retained. No full943-control/native184-test or
+performance replay. Physical `align_to` ownership/representation and
+platform/public dispatch remain open; the safe-fragment theorem does not
+assume those facts.
 
 The bit-reader continuation starts with the actual synchronization drain:
 discard the partial octet in least-significant-first order, preserve all

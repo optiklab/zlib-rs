@@ -2,6 +2,12 @@ use core::{marker::PhantomData, mem::MaybeUninit};
 
 use crate::weak_slice::WeakSliceMut;
 
+use super::pending_state;
+
+#[cfg(test)]
+#[path = "pending_tests.rs"]
+mod tests;
+
 pub struct Pending<'a> {
     /// start of the allocation
     buf: WeakSliceMut<'a, MaybeUninit<u8>>,
@@ -16,7 +22,7 @@ pub struct Pending<'a> {
 impl<'a> Pending<'a> {
     pub fn reset_keep(&mut self) {
         // keep the buffer as it is
-        self.pending = 0;
+        pending_state::reset(&mut self.out, &mut self.pending);
     }
 
     pub fn pending(&self) -> &[u8] {
@@ -27,7 +33,7 @@ impl<'a> Pending<'a> {
 
     /// Number of bytes that can be added to the pending buffer until it is full
     pub(crate) fn remaining(&self) -> usize {
-        self.buf.len() - (self.out + self.pending)
+        pending_state::remaining(self.out, self.pending, self.buf.len())
     }
 
     /// Total number of bytes that can be stored in the pending buffer
@@ -41,12 +47,7 @@ impl<'a> Pending<'a> {
     pub fn advance(&mut self, number_of_bytes: usize) {
         debug_assert!(self.pending >= number_of_bytes);
 
-        self.out = self.out.wrapping_add(number_of_bytes);
-        self.pending -= number_of_bytes;
-
-        if self.pending == 0 {
-            self.out = 0;
-        }
+        pending_state::advance(&mut self.out, &mut self.pending, number_of_bytes);
     }
 
     #[inline(always)]
@@ -54,27 +55,21 @@ impl<'a> Pending<'a> {
     pub fn rewind(&mut self, n: usize) {
         assert!(n <= self.pending, "rewinding past then start");
 
-        self.pending -= n;
-
-        if self.pending == 0 {
-            self.out = 0;
-        }
+        pending_state::rewind(&mut self.out, &mut self.pending, n);
     }
 
     #[inline(always)]
     #[track_caller]
     pub fn extend(&mut self, buf: &[u8]) {
-        assert!(
-            self.remaining() >= buf.len(),
-            "buf.len() must fit in remaining()"
-        );
+        let (start, next_pending) =
+            pending_state::prepare_extend(self.out, self.pending, self.buf.len(), buf.len());
 
         // SAFETY: [u8] is valid [MaybeUninit<u8>]
         let buf = unsafe { &*(buf as *const [u8] as *const [MaybeUninit<u8>]) };
 
-        self.buf.as_mut_slice()[self.out + self.pending..][..buf.len()].copy_from_slice(buf);
+        self.buf.as_mut_slice()[start..][..buf.len()].copy_from_slice(buf);
 
-        self.pending += buf.len();
+        self.pending = next_pending;
     }
 
     pub(crate) unsafe fn from_raw_parts(ptr: *mut MaybeUninit<u8>, len: usize) -> Self {

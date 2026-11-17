@@ -19,11 +19,28 @@ use self::{
     window::Window,
 };
 
+pub(crate) use block_header::BlockType;
+
 mod algorithm;
+mod bit_append;
+#[cfg(test)]
+mod bit_append_tests;
+mod bit_flush;
+#[cfg(test)]
+mod bit_flush_tests;
+mod bit_overflow;
+#[cfg(test)]
+mod bit_overflow_tests;
+mod bit_send;
+mod block_header;
+#[cfg(test)]
+mod block_header_tests;
 mod compare256;
 mod hash_calc;
 mod longest_match;
 mod pending;
+mod pending_state;
+mod prime_bits;
 mod slide_hash;
 mod sym_buf;
 mod trees_tbl;
@@ -584,14 +601,12 @@ pub fn prime(stream: &mut DeflateStream, mut bits: i32, value: i32) -> ReturnCod
         put = BitWriter::BIT_BUF_SIZE - state.bit_writer.bits_valid;
         let put = Ord::min(put as i32, bits);
 
-        if state.bit_writer.bits_valid == 0 {
-            state.bit_writer.bit_buffer = value64;
-        } else {
-            state.bit_writer.bit_buffer |=
-                (value64 & ((1 << put) - 1)) << state.bit_writer.bits_valid;
-        }
-
-        state.bit_writer.bits_valid += put as u8;
+        prime_bits::insert(
+            &mut state.bit_writer.bit_buffer,
+            &mut state.bit_writer.bits_valid,
+            value64,
+            put as u8,
+        );
         state.bit_writer.flush_bits();
         value64 >>= put;
         bits -= put;
@@ -987,28 +1002,20 @@ impl<'a> BitWriter<'a> {
 
     fn flush_bits(&mut self) {
         debug_assert!(self.bits_valid <= 64);
-        let removed = self.bits_valid.saturating_sub(7).next_multiple_of(8);
-        let keep_bytes = self.bits_valid / 8; // can never divide by zero
-
-        let src = &self.bit_buffer.to_le_bytes();
-        self.pending.extend(&src[..keep_bytes as usize]);
-
-        self.bits_valid -= removed;
-        self.bit_buffer = self.bit_buffer.checked_shr(removed as u32).unwrap_or(0);
+        let (src, keep_bytes) = bit_flush::flush_bytes(self.bit_buffer, self.bits_valid);
+        self.pending.extend(&src[..keep_bytes]);
+        bit_flush::finish_flush(&mut self.bit_buffer, &mut self.bits_valid);
     }
 
     fn emit_align(&mut self) {
         debug_assert!(self.bits_valid <= 64);
-        let keep_bytes = self.bits_valid.div_ceil(8);
-        let src = &self.bit_buffer.to_le_bytes();
-        self.pending.extend(&src[..keep_bytes as usize]);
-
-        self.bits_used = match self.bits_valid {
-            0 => 8,
-            _ => ((self.bits_valid - 1) & 7) + 1,
-        };
-        self.bit_buffer = 0;
-        self.bits_valid = 0;
+        let (src, keep_bytes) = bit_flush::aligned_bytes(self.bit_buffer, self.bits_valid);
+        self.pending.extend(&src[..keep_bytes]);
+        bit_flush::finish_align(
+            &mut self.bit_buffer,
+            &mut self.bits_valid,
+            &mut self.bits_used,
+        );
 
         self.sent_bits_align();
     }
@@ -1050,30 +1057,19 @@ impl<'a> BitWriter<'a> {
         debug_assert!(len <= 64);
         debug_assert!(self.bits_valid <= 64);
 
-        let total_bits = len + self.bits_valid;
-
         self.send_bits_trace(val, len);
         self.sent_bits_add(len as usize);
 
-        if total_bits < Self::BIT_BUF_SIZE {
-            self.bit_buffer |= val << self.bits_valid;
-            self.bits_valid = total_bits;
-        } else {
-            self.send_bits_overflow(val, total_bits);
+        if let Some((bytes, total_bits)) =
+            bit_send::prepare(&mut self.bit_buffer, &mut self.bits_valid, val, len)
+        {
+            self.send_bits_overflow(bytes, val, total_bits);
         }
     }
 
-    fn send_bits_overflow(&mut self, val: u64, total_bits: u8) {
-        if self.bits_valid == Self::BIT_BUF_SIZE {
-            self.pending.extend(&self.bit_buffer.to_le_bytes());
-            self.bit_buffer = val;
-            self.bits_valid = total_bits - Self::BIT_BUF_SIZE;
-        } else {
-            self.bit_buffer |= val << self.bits_valid;
-            self.pending.extend(&self.bit_buffer.to_le_bytes());
-            self.bit_buffer = val >> (Self::BIT_BUF_SIZE - self.bits_valid);
-            self.bits_valid = total_bits - Self::BIT_BUF_SIZE;
-        }
+    fn send_bits_overflow(&mut self, bytes: [u8; 8], val: u64, total_bits: u8) {
+        self.pending.extend(&bytes);
+        bit_overflow::finish(&mut self.bit_buffer, &mut self.bits_valid, val, total_bits);
     }
 
     fn send_code(&mut self, code: usize, tree: &[Value]) {
@@ -1090,7 +1086,7 @@ impl<'a> BitWriter<'a> {
     }
 
     pub(crate) fn emit_tree(&mut self, block_type: BlockType, is_last_block: bool) {
-        let header_bits = ((block_type as u64) << 1) | (is_last_block as u64);
+        let header_bits = block_header::encode(block_type, is_last_block);
         self.send_bits(header_bits, 3);
         trace!("\n--- Emit Tree: Last: {}\n", is_last_block as u8);
     }
@@ -1723,12 +1719,6 @@ pub(crate) fn read_buf_window(stream: &mut DeflateStream, offset: usize, size: u
     stream.total_in = stream.total_in.wrapping_add(len as crate::c_api::z_size);
 
     len
-}
-
-pub(crate) enum BlockType {
-    StoredBlock = 0,
-    StaticTrees = 1,
-    DynamicTrees = 2,
 }
 
 pub(crate) fn zng_tr_stored_block(

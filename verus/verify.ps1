@@ -23,6 +23,22 @@ if ($LASTEXITCODE -ne 0 -or $solver -notmatch 'Z3 version 4\.16\.0') {
     throw 'Select Z3 4.16.0 from the pinned release'
 }
 $bindings = [ordered]@{
+    'pending_state::reset' = 'zlib-rs\src\deflate\pending_state.rs'
+    'pending_state::remaining' = 'zlib-rs\src\deflate\pending_state.rs'
+    'pending_state::advance' = 'zlib-rs\src\deflate\pending_state.rs'
+    'pending_state::rewind' = 'zlib-rs\src\deflate\pending_state.rs'
+    'pending_state::prepare_extend' = 'zlib-rs\src\deflate\pending_state.rs'
+    'bit_send::prepare' = 'zlib-rs\src\deflate\bit_send.rs'
+    'block_header::encode' = 'zlib-rs\src\deflate\block_header.rs'
+    'bit_overflow::merge' = 'zlib-rs\src\deflate\bit_overflow.rs'
+    'bit_overflow::finish' = 'zlib-rs\src\deflate\bit_overflow.rs'
+    'bit_append::append' = 'zlib-rs\src\deflate\bit_append.rs'
+    'bit_flush::word_bytes' = 'zlib-rs\src\deflate\bit_flush.rs'
+    'bit_flush::flush_bytes' = 'zlib-rs\src\deflate\bit_flush.rs'
+    'bit_flush::aligned_bytes' = 'zlib-rs\src\deflate\bit_flush.rs'
+    'bit_flush::finish_flush' = 'zlib-rs\src\deflate\bit_flush.rs'
+    'bit_flush::finish_align' = 'zlib-rs\src\deflate\bit_flush.rs'
+    'encoder_prime::insert' = 'zlib-rs\src\deflate\prime_bits.rs'
     'fixed_tables::code' = 'zlib-rs\src\inflate\inffixed_tbl.rs'
     'payload_root::read_root' = 'zlib-rs\src\inflate\payload_root.rs'
     'payload_child::read_child' = 'zlib-rs\src\inflate\payload_child.rs'
@@ -111,6 +127,19 @@ $bindings = [ordered]@{
     'crc32::byte::crc32_table_update' = 'zlib-rs\src\crc32\byte.rs'
     'crc32::byte::get_crc_table' = 'zlib-rs\src\crc32\byte.rs'
     'crc32::byte::crc32_naive_inner' = 'zlib-rs\src\crc32\byte.rs'
+    'crc32::word::crc32_word' = 'zlib-rs\src\crc32\word.rs'
+    'crc32::word::mix_word' = 'zlib-rs\src\crc32\word.rs'
+    'crc32::word::update_word' = 'zlib-rs\src\crc32\word.rs'
+    'crc32::word_bytes::little_endian' = 'zlib-rs\src\crc32\word_bytes.rs'
+    'crc32::word_stream::native_to_little' = 'zlib-rs\src\crc32\word_stream.rs'
+    'crc32::word_stream::crc32_words_inner' = 'zlib-rs\src\crc32\word_stream.rs'
+    'crc32::braid_step::step' = 'zlib-rs\src\crc32\braid_step.rs'
+    'crc32::braid_table::get' = 'zlib-rs\src\crc32\braid_table.rs'
+    'crc32::braid_block::update' = 'zlib-rs\src\crc32\braid_block.rs'
+    'crc32::braid_block::accumulate' = 'zlib-rs\src\crc32\braid_block.rs'
+    'crc32::braid_stream::update' = 'zlib-rs\src\crc32\braid_stream.rs'
+    'crc32::braid_fragments::update' = 'zlib-rs\src\crc32\braid_fragments.rs'
+    'crc32::braid_fragments::update_default' = 'zlib-rs\src\crc32\braid_fragments.rs'
     'bitreader::drain_sync_buffer' = 'zlib-rs\src\inflate\bitreader\sync_buffer.rs'
     'buffer::reset_bits' = 'zlib-rs\src\inflate\bitreader\buffer.rs'
     'buffer::prime_bits' = 'zlib-rs\src\inflate\bitreader\buffer.rs'
@@ -192,6 +221,48 @@ $requirements = [ordered]@{
     'crc_generator_proofs::raw_concat' = 'proofs\crc_generator.rs'
     'crc_generator_proofs::raw_affine' = 'proofs\crc_generator.rs'
     'crc_generator_proofs::checksum_concat' = 'proofs\crc_generator.rs'
+    'crc_word_proofs::weighted_prefix_step' = 'proofs\crc_word.rs'
+    'crc_word_seed_proofs::byte_seed_transport' = 'proofs\crc_word_seed.rs'
+    'crc_word_seed_proofs::residual_step' = 'proofs\crc_word_seed.rs'
+    'crc_word_seed_proofs::seed_prefix' = 'proofs\crc_word_seed.rs'
+    'crc_word_seed_proofs::seed_injection' = 'proofs\crc_word_seed.rs'
+    'crc_word_seed_proofs::word_xor_bytes' = 'proofs\crc_word_seed.rs'
+    'crc_word_seed_proofs::word_seed_injection' = 'proofs\crc_word_seed.rs'
+    'crc_word_bytes_proofs::byte_encodings' = 'proofs\crc_word_bytes.rs'
+    'crc_word_stream_proofs::raw_seed_xor' = 'proofs\crc_word_stream.rs'
+    'crc_word_stream_proofs::bytes_step' = 'proofs\crc_word_stream.rs'
+    'crc_word_stream_proofs::lane_terms_advance' = 'proofs\crc_word_stream.rs'
+    'crc_word_stream_proofs::lane_advance' = 'proofs\crc_word_stream.rs'
+    'crc_word_stream_proofs::single_lane' = 'proofs\crc_word_stream.rs'
+    'crc_word_stream_proofs::no_lanes' = 'proofs\crc_word_stream.rs'
+    'crc_word_stream_proofs::two_lanes' = 'proofs\crc_word_stream.rs'
+    'crc_word_stream_proofs::word_step' = 'proofs\crc_word_stream.rs'
+    'crc_braid_proofs::weighted_prefix_step' = 'proofs\crc_braid.rs'
+    'crc_braid_block_proofs::word_step' = 'proofs\crc_braid_block.rs'
+    'crc_braid_block_proofs::residual_initial' = 'proofs\crc_braid_block.rs'
+    'crc_braid_block_proofs::residual_step' = 'proofs\crc_braid_block.rs'
+    'crc_braid_block_proofs::residual_byte' = 'proofs\crc_braid_block.rs'
+    'crc_braid_block_proofs::lane_step' = 'proofs\crc_braid_block.rs'
+    'crc_braid_stream_proofs::words_length' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::words_concat' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::lane_terms_extensional' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::lane_terms_shift' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::lane_terms_zero' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::lane_first_seed' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::initial_lanes' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::block_tail' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::block_progress' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_stream_proofs::final_merge' = 'proofs\crc_braid_stream.rs'
+    'crc_braid_fragments_proofs::empty_preserves_seed' = 'proofs\crc_braid_fragments.rs'
+    'encoder_prime_proofs::masked_read' = 'proofs\encoder_prime.rs'
+    'bit_flush_proofs::zero_clean' = 'proofs\bit_flush.rs'
+    'bit_append_proofs::clean_read' = 'proofs\bit_append.rs'
+    'bit_overflow_proofs::partition' = 'proofs\bit_overflow.rs'
+    'block_header_proofs::rfc_type_tag' = 'proofs\block_header.rs'
+    'bit_flush_proofs::octet_bit' = 'proofs\bit_flush.rs'
+    'bit_flush_proofs::word_bits' = 'proofs\bit_flush.rs'
+    'bit_flush_proofs::flush_prefix' = 'proofs\bit_flush.rs'
+    'bit_flush_proofs::alignment_padding' = 'proofs\bit_flush.rs'
     'crc_proofs::shift_compose' = 'proofs\crc32.rs'
     'crc_proofs::shift_zero' = 'proofs\crc32.rs'
     'crc_proofs::xor_interchange' = 'proofs\crc32.rs'
@@ -624,6 +695,24 @@ $files = @(
     'verus\Cargo.toml', 'verus\Cargo.lock', 'verus\rust-toolchain.toml', 'verus\lib.rs',
     'specs\adler32.rs', 'proofs\adler32.rs', 'zlib-rs\src\adler32\constants.rs',
     'verus\crc32.rs', 'specs\crc32.rs', 'proofs\crc32.rs', 'proofs\crc_generator.rs',
+    'proofs\crc_word.rs', 'zlib-rs\src\crc32.rs', 'zlib-rs\src\crc32\braid.rs',
+    'specs\crc_word.rs', 'proofs\crc_word_seed.rs',
+    'proofs\crc_word_bytes.rs',
+    'specs\crc_word_stream.rs', 'proofs\crc_word_stream.rs',
+    'proofs\crc_braid.rs',
+    'specs\crc_braid.rs', 'proofs\crc_braid_block.rs',
+    'proofs\crc_braid_stream.rs',
+    'proofs\crc_braid_fragments.rs',
+    'proofs\encoder_prime.rs', 'zlib-rs\src\deflate.rs',
+    'libz-rs-sys\tests\deflate_prime.rs',
+    'libz-rs-sys\tests\deflate_reset_pending.rs',
+    'specs\pending.rs', 'proofs\pending.rs',
+    'zlib-rs\src\deflate\pending.rs', 'zlib-rs\src\deflate\pending_tests.rs',
+    'proofs\bit_flush.rs', 'zlib-rs\src\deflate\bit_flush_tests.rs',
+    'proofs\bit_append.rs', 'zlib-rs\src\deflate\bit_append_tests.rs',
+    'proofs\bit_overflow.rs', 'zlib-rs\src\deflate\bit_overflow_tests.rs',
+    'specs\block_header.rs', 'proofs\block_header.rs',
+    'zlib-rs\src\deflate\block_header_tests.rs',
     'zlib-rs\src\crc32\constants.rs',
     'specs\bitreader.rs', 'proofs\bitreader.rs', 'specs\huffman.rs', 'proofs\huffman.rs',
     'proofs\canonical_intervals.rs',

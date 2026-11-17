@@ -1,0 +1,90 @@
+[
+  {
+    "control": "equivalent-bit-overflow-count",
+    "exit": 0,
+    "verified": 1138,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "9E080FF2E4EC7493B90474D6918BD9C1807E063BC36E41F6B244B0F5BD9D1530",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_overflow.rs": "9E080FF2E4EC7493B90474D6918BD9C1807E063BC36E41F6B244B0F5BD9D1530"
+    }
+  },
+  {
+    "control": "equivalent-bit-overflow-boundary",
+    "exit": 0,
+    "verified": 1138,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "6E9C5CA0C7227F466E0875E60BD30AFAD326950B66E60DA10E460B0B19C8BBE7",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_overflow.rs": "6E9C5CA0C7227F466E0875E60BD30AFAD326950B66E60DA10E460B0B19C8BBE7"
+    }
+  },
+  {
+    "control": "wrong-bit-overflow-prefix",
+    "exit": 101,
+    "verified": 1137,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B13B9179D2577D89CB8C804254656D9BD48B6517A36EA3BA352FE5A050508715",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_overflow.rs": "B13B9179D2577D89CB8C804254656D9BD48B6517A36EA3BA352FE5A050508715"
+    }
+  },
+  {
+    "control": "wrong-bit-overflow-direction",
+    "exit": 101,
+    "verified": 1137,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E9482FA4ECFAE3F3D79CCCBAD2A7CCDF6F2E8AD9268A51122EAF2490093008C3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_overflow.rs": "E9482FA4ECFAE3F3D79CCCBAD2A7CCDF6F2E8AD9268A51122EAF2490093008C3"
+    }
+  },
+  {
+    "control": "wrong-bit-overflow-full-selection",
+    "exit": 101,
+    "verified": 1137,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "90817C0B26488E05AB6EA6E2965ED2A152F79AAD16AE8BC060208B208C034E1B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_overflow.rs": "90817C0B26488E05AB6EA6E2965ED2A152F79AAD16AE8BC060208B208C034E1B"
+    }
+  },
+  {
+    "control": "wrong-bit-overflow-residual-direction",
+    "exit": 101,
+    "verified": 1137,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "C60C31492EB19B752DA4863BE69FB8A8AA365108CB0BFB41786CBA624DE78F74",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_overflow.rs": "C60C31492EB19B752DA4863BE69FB8A8AA365108CB0BFB41786CBA624DE78F74"
+    }
+  },
+  {
+    "control": "wrong-bit-overflow-count",
+    "exit": 101,
+    "verified": 1137,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A6203D7497C1AFA8255BD4EB1765AA5228E5D157481810AD02502D78F6206E24",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_overflow.rs": "A6203D7497C1AFA8255BD4EB1765AA5228E5D157481810AD02502D78F6206E24"
+    }
+  },
+  {
+    "control": "wrong-bit-overflow-zero-boundary",
+    "exit": 101,
+    "verified": 1137,
+    "errors": 1,
+    "expected_diagnostic": "possible bit shift underflow/overflow",
+    "mutated_file_sha256": "63A26501B59CF7613F30198FAB7518583602D98B903664A1CA00E73F9D52D20C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_overflow.rs": "63A26501B59CF7613F30198FAB7518583602D98B903664A1CA00E73F9D52D20C"
+    }
+  }
+]

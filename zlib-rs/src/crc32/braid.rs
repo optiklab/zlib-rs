@@ -5,98 +5,47 @@
 //   at a time, based on the algorithm in section 4.11 from
 //   https://github.com/zlib-ng/zlib-ng/blob/develop/doc/crc-doc.1.0.pdf.
 
+#[cfg(test)]
 use super::byte::crc32_naive_inner;
 pub(crate) use super::byte::get_crc_table;
-use super::tables::build_crc32_table;
-
-const W: usize = core::mem::size_of::<usize>();
+use super::word::W;
+#[cfg(test)]
+use super::word_stream::crc32_words_inner;
 
 // The logic assumes that W >= sizeof(u32).
 // In Rust, this is generally true.
 const _: () = assert!(W >= core::mem::size_of::<u32>());
 
-// Pre-computed tables for the CRC32 algorithm.
-// CRC32_BYTE_TABLE corresponds to MulByXPowD from the paper.
-// CRC32_WORD_TABLE is MulWordByXpowD.
-static CRC32_WORD_TABLE: [[u32; 256]; W] = build_crc32_table::<256, W, 1>();
-
-// Work-around for not being able to define generic consts or statics
-// Crc32BraidTable::<N>::TABLE is the generic table for any braid size N.
-struct Crc32BraidTable<const N: usize>;
-
-impl<const N: usize> Crc32BraidTable<N> {
-    const TABLE: [[u32; 256]; W] = build_crc32_table::<256, W, N>();
-}
-
-fn crc32_words_inner(words: &[usize], start: u32, per_word_crcs: &[u32]) -> u32 {
-    words.iter().enumerate().fold(start, |crc, (i, word)| {
-        let value = word.to_le() ^ (crc ^ per_word_crcs.get(i).unwrap_or(&0)) as usize;
-        value
-            .to_le_bytes()
-            .into_iter()
-            // The & is load-bearing for performance, using the table directly will memcpy it.
-            // See also https://github.com/trifectatechfoundation/zlib-rs/pull/571.
-            .zip(&CRC32_WORD_TABLE)
-            .fold(0u32, |crc, (b, tab)| crc ^ tab[usize::from(b)])
-    })
-}
-
-pub fn crc32_braid<const N: usize>(start: u32, data: &[u8]) -> u32 {
+pub(super) fn crc32_braid(start: u32, data: &[u8]) -> u32 {
     // Get a word-aligned sub-slice of the input data
     // SAFETY: it is safe to transmute a slice of u8 into a usize.
     let (prefix, words, suffix) = unsafe { data.align_to::<usize>() };
-    let crc = !start;
-    let crc = crc32_naive_inner(prefix, crc);
-
-    let mut crcs = [0u32; N];
-    crcs[0] = crc;
-
-    // TODO: this would normally use words.chunks_exact(N), but
-    // we need to pass the last full block to crc32_words_inner
-    // because we accumulate partial crcs in the array and we
-    // need to roll those into the final value. The last call to
-    // crc32_words_inner does that for us with its per_word_crcs
-    // argument.
-    let blocks = words.len() / N;
-    let blocks = blocks.saturating_sub(1);
-    for i in 0..blocks {
-        // Load the next N words.
-        let mut buffer: [usize; N] =
-            core::array::from_fn(|j| usize::to_le(words[i * N + j]) ^ (crcs[j] as usize));
-
-        crcs.fill(0);
-        for j in 0..W {
-            braid_core(&mut crcs, &mut buffer, j);
-        }
-    }
-
-    let crc = core::mem::take(&mut crcs[0]);
-    let crc = crc32_words_inner(&words[blocks * N..], crc, &crcs);
-    let crc = crc32_naive_inner(suffix, crc);
-    !crc
-}
-
-// A workaround for https://github.com/trifectatechfoundation/zlib-rs/issues/407.
-//
-// We're seeing misoptimization with rust versions that use LLVM 20, earlier LLVMs are fine, and
-// LLVM 21 similarly appears to do fine. The offending feature is `+avx512vl`,  the
-// "Vector Length Extension", which extends some instructions operating on 512-bit operands with
-// variants that support 256-bit or 128-bit operands.
-//
-// The avx512vl target feature only became stable in 1.89.0: before that, we can't detect it
-// statically. Therefore we use avx2 as a proxy, it is implied by avx512vl.
-#[cfg_attr(all(target_arch = "x86_64", target_feature = "avx2"), inline(never))]
-#[cfg_attr(not(target_arch = "x86_64"), inline(always))]
-fn braid_core<const N: usize>(crcs: &mut [u32; N], buffer: &mut [usize; N], j: usize) {
-    for k in 0..N {
-        crcs[k] ^= Crc32BraidTable::<N>::TABLE[j][buffer[k] & 0xff];
-        buffer[k] >>= 8;
-    }
+    super::braid_fragments::update_default(start, prefix, words, suffix)
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::crc32::braid_step::step as braid_core;
+    use crate::crc32::tables::build_crc32_table;
+
+    struct Crc32BraidTable<const N: usize>;
+
+    impl<const N: usize> Crc32BraidTable<N> {
+        const TABLE: [[u32; 256]; W] = build_crc32_table::<256, W, N>();
+    }
+
+    fn crc32_braid<const N: usize>(start: u32, data: &[u8]) -> u32 {
+        // SAFETY: every usize bit pattern is valid; align_to supplies alignment.
+        let (prefix, words, suffix) = unsafe { data.align_to::<usize>() };
+        crate::crc32::braid_fragments::update::<N>(
+            start,
+            prefix,
+            words,
+            suffix,
+            &Crc32BraidTable::<N>::TABLE,
+        )
+    }
 
     fn crc32_naive(data: &[u8], start: u32) -> u32 {
         let crc = !start;
@@ -112,6 +61,77 @@ mod test {
         let crc = crc32_words_inner(words, crc, &[]);
         let crc = crc32_naive_inner(suffix, crc);
         !crc
+    }
+
+    #[test]
+    fn braid_row_matches_crc32fast() {
+        use crate::crc32::braid_table::{get, N};
+
+        let words: [usize; N] = core::array::from_fn(|lane| usize::MAX / (lane + 1));
+        let initial: [u32; N] =
+            core::array::from_fn(|lane| 0x1234_5678u32.rotate_left((lane * 7) as u32));
+        for row in 0..W {
+            let mut buffer = words;
+            let mut crcs = initial;
+            braid_core(&mut crcs, &mut buffer, row, get());
+            for lane in 0..N {
+                let mut bytes = [0; W * N];
+                bytes[0] = words[lane] as u8;
+                let mut reference = crc32fast::Hasher::new_with_initial(u32::MAX);
+                reference.update(&bytes[..W * N - row]);
+                assert_eq!(crcs[lane], initial[lane] ^ !reference.finalize());
+                assert_eq!(buffer[lane], words[lane] >> 8);
+            }
+        }
+    }
+
+    #[test]
+    fn braid_block_matches_crc32fast() {
+        use crate::crc32::braid_table::{get, N};
+
+        let words: [usize; N + 2] = core::array::from_fn(|index| usize::MAX / (index + 1));
+        for seed in [0u32, 0x1234_5678, u32::MAX] {
+            let initial: [u32; N] =
+                core::array::from_fn(|lane| seed.rotate_left((lane * 7) as u32));
+            let mut crcs = initial;
+            crate::crc32::braid_block::update(&mut crcs, &words, 1, get());
+            for lane in 0..N {
+                let mut reference = crc32fast::Hasher::new_with_initial(!initial[lane]);
+                reference.update(&words[lane + 1].to_ne_bytes());
+                reference.update(&[0; W * (N - 1)]);
+                assert_eq!(crcs[lane], !reference.finalize());
+            }
+        }
+    }
+
+    #[test]
+    fn typed_word_blocks_match_crc32fast() {
+        fn check<const N: usize>() {
+            let words: Vec<usize> = (0..5 * N + 2)
+                .map(|index| usize::MAX / (index + 1))
+                .collect();
+            for length in 0..=words.len() {
+                let input = &words[..length];
+                let bytes: Vec<u8> = input.iter().flat_map(|word| word.to_ne_bytes()).collect();
+                for seed in [0u32, 0x1234_5678, u32::MAX] {
+                    let mut reference = crc32fast::Hasher::new_with_initial(!seed);
+                    reference.update(&bytes);
+                    assert_eq!(
+                        crate::crc32::braid_stream::update::<N>(
+                            input,
+                            seed,
+                            &Crc32BraidTable::<N>::TABLE,
+                        ),
+                        !reference.finalize(),
+                        "lanes={N}, words={length}, seed={seed}",
+                    );
+                }
+            }
+        }
+        check::<1>();
+        check::<4>();
+        check::<5>();
+        check::<6>();
     }
 
     #[test]

@@ -5,6 +5,11 @@ use crate::CRC32_INITIAL_VALUE;
 #[cfg(target_arch = "aarch64")]
 pub(crate) mod acle;
 mod braid;
+mod braid_block;
+mod braid_fragments;
+mod braid_step;
+mod braid_stream;
+mod braid_table;
 mod byte;
 mod combine;
 mod constants;
@@ -16,6 +21,9 @@ mod tables;
 #[cfg(target_arch = "x86_64")]
 #[cfg(feature = "vpclmulqdq")]
 mod vpclmulqdq;
+mod word;
+mod word_bytes;
+mod word_stream;
 
 pub use combine::{crc32_combine, crc32_combine_gen, crc32_combine_op};
 
@@ -32,7 +40,7 @@ pub fn crc32(start: u32, buf: &[u8]) -> u32 {
 }
 
 fn crc32_braid(start: u32, buf: &[u8]) -> u32 {
-    braid::crc32_braid::<5>(start, buf)
+    braid::crc32_braid(start, buf)
 }
 
 pub fn get_crc_table() -> &'static [u32; 256] {
@@ -99,7 +107,7 @@ impl Crc32Fold {
         }
 
         // NOTE: the start value is ignored.
-        self.value = braid::crc32_braid::<5>(self.value, src);
+        self.value = crc32_braid(self.value, src);
     }
 
     pub fn fold_copy(&mut self, dst: &mut [u8], src: &[u8]) {
@@ -124,7 +132,7 @@ impl Crc32Fold {
 
 #[cfg(test)]
 mod test {
-    use braid::crc32_braid;
+    use super::crc32_braid;
 
     use super::*;
 
@@ -227,7 +235,7 @@ mod test {
 
         let flat = &flat[i..];
 
-        assert_eq!(crc32_braid::<5>(START, flat), crc32(START, flat));
+        assert_eq!(crc32_braid(START, flat), crc32(START, flat));
         assert_eq!(crc32(2380683574, flat), 1175758345);
     }
 

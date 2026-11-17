@@ -1,0 +1,79 @@
+[
+  {
+    "control": "equivalent-encoder-prime-empty",
+    "exit": 0,
+    "verified": 1120,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "B3BD1816C3D13BFE41DEE5AC61FC77923F7E823365567C324FAF944DFAB62974",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\prime_bits.rs": "B3BD1816C3D13BFE41DEE5AC61FC77923F7E823365567C324FAF944DFAB62974"
+    }
+  },
+  {
+    "control": "equivalent-encoder-prime-count",
+    "exit": 0,
+    "verified": 1120,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "92A3FBDC07407315B00EB97FD2AAF8C73228954E2D206C3CBFF0313EAD2580D1",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\prime_bits.rs": "92A3FBDC07407315B00EB97FD2AAF8C73228954E2D206C3CBFF0313EAD2580D1"
+    }
+  },
+  {
+    "control": "wrong-encoder-prime-unmasked-empty",
+    "exit": 101,
+    "verified": 1119,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E12E551F963B0986A3908E4E64AA10C848FF60A5F6A1EB83A286CABE89C45536",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\prime_bits.rs": "E12E551F963B0986A3908E4E64AA10C848FF60A5F6A1EB83A286CABE89C45536"
+    }
+  },
+  {
+    "control": "wrong-encoder-prime-mask",
+    "exit": 101,
+    "verified": 1119,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "AA5136D9D60DE41E1DE6417061814DFAFFF844164E5C3F512EAE94340EC6F346",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\prime_bits.rs": "AA5136D9D60DE41E1DE6417061814DFAFFF844164E5C3F512EAE94340EC6F346"
+    }
+  },
+  {
+    "control": "wrong-encoder-prime-direction",
+    "exit": 101,
+    "verified": 1119,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "90FE9BD3B1EBAF01A87F93ED67C61D874CEAC79762D712CA5645877809CFF92A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\prime_bits.rs": "90FE9BD3B1EBAF01A87F93ED67C61D874CEAC79762D712CA5645877809CFF92A"
+    }
+  },
+  {
+    "control": "wrong-encoder-prime-count",
+    "exit": 101,
+    "verified": 1119,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "DFAD0DF7AA65122328BAE08E4A8DB0D265EF7CAFB89D9A77A91B97B87EF9076C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\prime_bits.rs": "DFAD0DF7AA65122328BAE08E4A8DB0D265EF7CAFB89D9A77A91B97B87EF9076C"
+    }
+  },
+  {
+    "control": "wrong-encoder-prime-prefix",
+    "exit": 101,
+    "verified": 1119,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9FDAB3CD867E31E37C6AED250E38182B701A865F0C6146046EBC801F8940409A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\prime_bits.rs": "9FDAB3CD867E31E37C6AED250E38182B701A865F0C6146046EBC801F8940409A"
+    }
+  }
+]

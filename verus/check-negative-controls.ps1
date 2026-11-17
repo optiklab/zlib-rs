@@ -106,6 +106,32 @@ $files = @(
     'zlib-rs\src\adler32\constants.rs', 'zlib-rs\src\adler32\short.rs',
     'zlib-rs\src\adler32\combine.rs', 'zlib-rs\src\adler32\generic.rs',
     'verus\crc32.rs', 'specs\crc32.rs', 'proofs\crc32.rs', 'proofs\crc_generator.rs',
+    'proofs\crc_word.rs', 'zlib-rs\src\crc32.rs', 'zlib-rs\src\crc32\braid.rs',
+    'specs\crc_word.rs', 'proofs\crc_word_seed.rs',
+    'proofs\crc_word_bytes.rs', 'zlib-rs\src\crc32\word_bytes.rs',
+    'specs\crc_word_stream.rs', 'proofs\crc_word_stream.rs',
+    'zlib-rs\src\crc32\word_stream.rs',
+    'proofs\crc_braid.rs', 'zlib-rs\src\crc32\braid_step.rs',
+    'zlib-rs\src\crc32\braid_table.rs',
+    'specs\crc_braid.rs', 'proofs\crc_braid_block.rs', 'zlib-rs\src\crc32\braid_block.rs',
+    'proofs\crc_braid_stream.rs', 'zlib-rs\src\crc32\braid_stream.rs',
+    'proofs\crc_braid_fragments.rs', 'zlib-rs\src\crc32\braid_fragments.rs',
+    'proofs\encoder_prime.rs', 'zlib-rs\src\deflate\prime_bits.rs',
+    'proofs\bit_flush.rs', 'zlib-rs\src\deflate\bit_flush.rs',
+    'zlib-rs\src\deflate\bit_flush_tests.rs',
+    'proofs\bit_append.rs', 'zlib-rs\src\deflate\bit_append.rs',
+    'zlib-rs\src\deflate\bit_append_tests.rs',
+    'proofs\bit_overflow.rs', 'zlib-rs\src\deflate\bit_overflow.rs',
+    'zlib-rs\src\deflate\bit_overflow_tests.rs',
+    'zlib-rs\src\deflate\bit_send.rs',
+    'zlib-rs\src\deflate\pending_state.rs',
+    'specs\pending.rs', 'proofs\pending.rs',
+    'zlib-rs\src\deflate\pending.rs', 'zlib-rs\src\deflate\pending_tests.rs',
+    'libz-rs-sys\tests\deflate_reset_pending.rs',
+    'specs\block_header.rs', 'proofs\block_header.rs',
+    'zlib-rs\src\deflate\block_header.rs', 'zlib-rs\src\deflate\block_header_tests.rs',
+    'zlib-rs\src\deflate.rs', 'libz-rs-sys\tests\deflate_prime.rs',
+    'zlib-rs\src\crc32\word.rs',
     'zlib-rs\src\crc32\constants.rs', 'zlib-rs\src\crc32\combine.rs',
     'zlib-rs\src\crc32\tables.rs', 'zlib-rs\src\crc32\byte.rs',
     'specs\bitreader.rs', 'proofs\bitreader.rs', 'specs\huffman.rs', 'proofs\huffman.rs',
@@ -132,6 +158,1040 @@ $files = @(
     'verus\verify.ps1', 'verus\check-negative-controls.ps1'
 )
 $cases = @(
+    @{
+        Name = 'equivalent-pending-remaining'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = 'capacity - (out + pending)'
+        New = 'capacity - out - pending'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-pending-advance'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = '*out = out.wrapping_add(amount);'
+        New = '*out += amount;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-reset-cursor'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = '*pending = 0;'
+        New = '*pending = 0; return;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-pending-remaining'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = 'capacity - (out + pending)'
+        New = 'capacity - pending'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-pending-advance'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = '*out = out.wrapping_add(amount);'
+        New = '*out += 0;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-pending-rewind'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = 'pub(super) fn rewind(out: &mut usize, pending: &mut usize, amount: usize) {'
+        New = 'pub(super) fn rewind(out: &mut usize, pending: &mut usize, amount: usize) { let amount = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-pending-append-start'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = 'let start = out + pending;'
+        New = 'let start = pending;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-pending-append-length'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = 'let next_pending = pending + amount;'
+        New = 'let next_pending = amount;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-pending-advance-paired-model'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = '*out = out.wrapping_add(amount);'
+        New = '*out += 0;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\pending_state.rs'
+                Old = 'else { *old(out) as int + amount as int },'
+                New = 'else { *old(out) as int },'
+            },
+            @{
+                File = 'proofs\pending.rs'
+                Old = 'next_out == if amount == pending { 0 } else { out + amount },'
+                New = 'next_out == if amount == pending { 0 } else { out },'
+            }
+        )
+        DiagnosticFile = 'proofs\pending.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-bit-send-total'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'let total = *count + len;'
+        New = 'let total = len + *count;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-bit-send-boundary'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'if total < 64 {'
+        New = 'if total <= 63 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-bit-send-total'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'let total = *count + len;'
+        New = 'let total = *count;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-send-boundary'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'if total < 64 {'
+        New = 'if total <= 64 {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-send-merge'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'bit_overflow::merge(word, *count, value);'
+        New = 'let _ = value;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-send-bytes'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'let bytes = bit_flush::word_bytes(*word);'
+        New = 'let bytes = bit_flush::word_bytes(value);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-send-returned-total'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'Some((bytes, total))'
+        New = 'Some((bytes, 64))'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-block-header-cast'
+        File = 'zlib-rs\src\deflate\block_header.rs'
+        Old = 'let kind = block_type as u64;'
+        New = 'let kind = (block_type as u8) as u64;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-header-final'
+        File = 'zlib-rs\src\deflate\block_header.rs'
+        Old = '    result'
+        New = '    result ^ 1'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-header-type'
+        File = 'zlib-rs\src\deflate\block_header.rs'
+        Old = '    result'
+        New = '    result ^ 2'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-header-reserved'
+        File = 'zlib-rs\src\deflate\block_header.rs'
+        Old = '    result'
+        New = '    result | 6'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-header-unused'
+        File = 'zlib-rs\src\deflate\block_header.rs'
+        Old = '    result'
+        New = '    result | 8'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-header-model-stored'
+        File = 'specs\block_header.rs'
+        Old = 'BlockType::StoredBlock => seq![last, false, false],'
+        New = 'BlockType::StoredBlock => seq![last, true, false],'
+        DiagnosticFile = 'proofs\block_header.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-block-header-paired-tag'
+        File = 'zlib-rs\src\deflate\block_header.rs'
+        Old = 'StaticTrees = 1,'
+        New = 'StaticTrees = 0 + 1,'
+        Additional = @(@{
+            File = 'specs\block_header.rs'
+            Old = 'BlockType::StaticTrees => seq![last, true, false],'
+            New = 'BlockType::StaticTrees => seq![last, !false, false],'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-header-paired-reserved'
+        File = 'zlib-rs\src\deflate\block_header.rs'
+        Old = 'DynamicTrees = 2,'
+        New = 'DynamicTrees = 3,'
+        Additional = @(@{
+            File = 'specs\block_header.rs'
+            Old = 'BlockType::DynamicTrees => seq![last, false, true],'
+            New = 'BlockType::DynamicTrees => seq![last, true, true],'
+        })
+        DiagnosticFile = 'proofs\block_header.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-bit-overflow-count'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = '*count = total - 64;'
+        New = '*count = total - 32 - 32;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-bit-overflow-boundary'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = '*word = if *count == 64 {'
+        New = '*word = if *count >= 64 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-bit-overflow-prefix'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = '*word |= value << count;'
+        New = '*word = value << count;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-overflow-direction'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = '*word |= value << count;'
+        New = '*word |= value >> count;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-overflow-full-selection'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = '*word = if *count == 64 {'
+        New = '*word = if *count <= 64 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-overflow-residual-direction'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = '        value >> (64 - *count)'
+        New = '        value << (64 - *count)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-overflow-count'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = '*count = total - 64;'
+        New = '*count = total - 63;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-overflow-zero-boundary'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = '} else if *count == 0 {'
+        New = '} else if *count == 65 {'
+        Failure = 'possible bit shift underflow/overflow'
+    },
+    @{
+        Name = 'equivalent-bit-append-count'
+        File = 'zlib-rs\src\deflate\bit_append.rs'
+        Old = '*count = total;'
+        New = '*count += total - *count;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-bit-append-count'
+        File = 'zlib-rs\src\deflate\bit_append.rs'
+        Old = '*count = total;'
+        New = '*count = total + 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-append-direction'
+        File = 'zlib-rs\src\deflate\bit_append.rs'
+        Old = '*word |= value << *count;'
+        New = '*word |= value >> *count;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-append-prefix'
+        File = 'zlib-rs\src\deflate\bit_append.rs'
+        Old = '*word |= value << *count;'
+        New = '*word = value << *count;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-append-field'
+        File = 'zlib-rs\src\deflate\bit_append.rs'
+        Old = '*word |= value << *count;'
+        New = '*word |= (value & 0xff) << *count;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-bit-flush-count'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = '(bytes, (count / 8) as usize)'
+        New = '(bytes, (count as usize) / 8)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-bit-flush-used'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = '_ => ((*count - 1) & 7) + 1,'
+        New = '_ => 1 + ((*count - 1) & 7),'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-bit-flush-serialization'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let shift = (8 * index) as u32;'
+        New = 'let shift = (7 * index) as u32;'
+        Failure = 'invariant not satisfied at end of loop'
+    },
+    @{
+        Name = 'wrong-bit-flush-count'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = '(bytes, (count / 8) as usize)'
+        New = '(bytes, (count % 8) as usize)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-flush-rounding'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = '(bytes, ((count + 7) / 8) as usize)'
+        New = '(bytes, (count / 8) as usize)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-flush-removed'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let removed = (*count / 8) * 8;'
+        New = 'let removed = *count % 8;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-flush-direction'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = '*word >>= removed;'
+        New = '*word <<= removed;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-flush-aligned-count'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = '*count = 0;'
+        New = '*count = 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-bit-flush-empty-used'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = '0 => 8,'
+        New = '0 => 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-bit-flush-paired-stride'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let shift = (8 * index) as u32;'
+        New = 'let shift = (index * 8) as u32;'
+        Additional = @(@{
+            File = 'specs\crc_word.rs'
+            Old = 'Seq::new(width, |index: int| (value >> ((8 * index) as u32)) as u8)'
+            New = 'Seq::new(width, |index: int| (value >> ((index * 8) as u32)) as u8)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-bit-flush-paired-stride'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let shift = (8 * index) as u32;'
+        New = 'let shift = (7 * index) as u32;'
+        Additional = @(@{
+            File = 'specs\crc_word.rs'
+            Old = 'Seq::new(width, |index: int| (value >> ((8 * index) as u32)) as u8)'
+            New = 'Seq::new(width, |index: int| (value >> ((7 * index) as u32)) as u8)'
+        })
+        DiagnosticFile = 'proofs\bit_flush.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-prime-empty'
+        File = 'zlib-rs\src\deflate\prime_bits.rs'
+        Old = 'if *count == 0 {'
+        New = 'if *count < 1 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-encoder-prime-count'
+        File = 'zlib-rs\src\deflate\prime_bits.rs'
+        Old = '*count += bits;'
+        New = '*count = bits + *count;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-prime-unmasked-empty'
+        File = 'zlib-rs\src\deflate\prime_bits.rs'
+        Old = '*word = masked;'
+        New = '*word = value;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-prime-mask'
+        File = 'zlib-rs\src\deflate\prime_bits.rs'
+        Old = 'let masked = value & ((1u64 << bits) - 1);'
+        New = 'let masked = value;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-prime-direction'
+        File = 'zlib-rs\src\deflate\prime_bits.rs'
+        Old = '*word |= masked << *count;'
+        New = '*word |= masked >> *count;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-prime-count'
+        File = 'zlib-rs\src\deflate\prime_bits.rs'
+        Old = '*count += bits;'
+        New = '*count += 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-prime-prefix'
+        File = 'zlib-rs\src\deflate\prime_bits.rs'
+        Old = '*word |= masked << *count;'
+        New = '*word = masked << *count;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-braid-fragments-prefix'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = 'crc32_naive_inner(prefix, crc)'
+        New = 'crc32_naive_inner(&prefix[..], crc)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-braid-fragments-default'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = 'update::<{ braid_table::N }>'
+        New = 'update::<5>'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-braid-fragments-paired-initial'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = 'let crc = !start;'
+        New = 'let crc = !(start);'
+        Additional = @(@{
+            File = 'specs\crc32.rs'
+            Old = '!raw_update(!start, bytes)'
+            New = '!raw_update(!(start), bytes)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-braid-fragments-initial'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = 'let crc = !start;'
+        New = 'let crc = start;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-fragments-prefix'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = 'let crc = crc32_naive_inner(prefix, crc);'
+        New = 'let crc = crc;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-fragments-middle'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = 'braid_stream::update::<N>(words, crc, table)'
+        New = 'braid_stream::update::<N>(words, 0, table)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-fragments-suffix'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = 'crc32_naive_inner(suffix, crc)'
+        New = 'crc32_naive_inner(prefix, crc)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-fragments-final'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = '    !crc'
+        New = '    crc'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-fragments-default-seed'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        Old = 'update::<{ braid_table::N }>(start, prefix, words, suffix, braid_table::get())'
+        New = 'update::<{ braid_table::N }>(0, prefix, words, suffix, braid_table::get())'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-fragments-paired-nonzero'
+        File = 'zlib-rs\src\crc32\braid_fragments.rs'
+        DiagnosticFile = 'proofs\crc_braid_fragments.rs'
+        Old = 'let crc = !start;'
+        New = 'let crc = if start == 0 { !start } else { start };'
+        Additional = @(
+            @{ File = 'specs\crc32.rs'; Old = '!raw_update(!start, bytes)'; New = '!raw_update(if start == 0 { !start } else { start }, bytes)' },
+            @{ File = 'zlib-rs\src\crc32\braid_fragments.rs'; Old = 'raw_concat(!start, prefix@, middle)'; New = 'raw_concat(if start == 0 { !start } else { start }, prefix@, middle)' },
+            @{ File = 'zlib-rs\src\crc32\braid_fragments.rs'; Old = 'raw_concat(!start, prefix@ + middle, suffix@)'; New = 'raw_concat(if start == 0 { !start } else { start }, prefix@ + middle, suffix@)' }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-braid-stream-bound'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'while words.len() - offset - N >= N {'
+        New = 'while N <= words.len() - offset - N {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-braid-stream-offset'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'offset += N;'
+        New = 'offset = N + offset;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-braid-stream-short'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'return result;'
+        New = 'return start;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-stream-initial'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'crcs[0] = start;'
+        New = 'crcs[0] = 0;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-stream-block'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'braid_block::update(&mut crcs, words, offset, table);'
+        New = 'let _ = table;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-stream-offset'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'offset += N;'
+        New = 'offset += 1;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-stream-clear'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'crcs[0] = 0;'
+        New = 'crcs[0] = 1;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-crc-braid-stream-tail'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'let tail = &words[offset..];'
+        New = 'let tail = &words[..];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-crc-braid-stream-no-progress'
+        File = 'zlib-rs\src\crc32\braid_stream.rs'
+        Old = 'while words.len() - offset - N >= N {'
+        New = "while words.len() - offset - N >= N {`n        if words.len() - offset - N >= N { continue; }"
+        Failure = 'decreases not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-braid-block-source'
+        File = 'zlib-rs\src\crc32\braid_block.rs'
+        Old = 'words[start + lane]'
+        New = 'words[lane + start]'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-braid-block-bound'
+        File = 'zlib-rs\src\crc32\braid_block.rs'
+        Old = 'while row < W {'
+        New = 'while row != W {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-braid-block-paired-shift'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'buffer[lane] = word >> 8;'
+        New = 'buffer[lane] = word >> (4 + 4);'
+        Additional = @(@{
+            File = 'specs\crc_braid.rs'
+            Old = 'value >> ((8 * consumed) as u32)'
+            New = 'value >> (((4 + 4) * consumed) as u32)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-braid-block-source'
+        File = 'zlib-rs\src\crc32\braid_block.rs'
+        Old = 'words[start + lane]'
+        New = 'words[lane]'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-block-seed'
+        File = 'zlib-rs\src\crc32\braid_block.rs'
+        Old = 'mix_word(word, crcs[lane], 0)'
+        New = 'mix_word(word, 0, 0)'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-block-reset'
+        File = 'zlib-rs\src\crc32\braid_block.rs'
+        Old = 'crcs[lane] = 0;'
+        New = 'crcs[lane] = 1;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-block-row'
+        File = 'zlib-rs\src\crc32\braid_block.rs'
+        Old = 'braid_step::step(crcs, buffer, row, table);'
+        New = 'braid_step::step(crcs, buffer, 0, table);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-block-no-progress'
+        File = 'zlib-rs\src\crc32\braid_block.rs'
+        Old = 'while row < W {'
+        New = "while row < W {`n        if row < W { continue; }"
+        Failure = 'decreases not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-block-omit'
+        File = 'zlib-rs\src\crc32\braid_block.rs'
+        Old = 'accumulate(crcs, &mut buffer, table);'
+        New = 'return;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-block-paired-seven'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        DiagnosticFile = 'proofs\crc_braid_block.rs'
+        Old = 'buffer[lane] = word >> 8;'
+        New = 'buffer[lane] = word >> 7;'
+        Additional = @(
+            @{ File = 'zlib-rs\src\crc32\braid_step.rs'; Old = 'old(buffer)@[lane] >> 8'; New = 'old(buffer)@[lane] >> 7' },
+            @{ File = 'zlib-rs\src\crc32\braid_step.rs'; Old = 'before_buffer[index] >> 8'; New = 'before_buffer[index] >> 7' },
+            @{ File = 'specs\crc_braid.rs'; Old = 'value >> ((8 * consumed) as u32)'; New = 'value >> ((7 * consumed) as u32)' },
+            @{ File = 'specs\crc_braid.rs'; Old = 'if consumed < 8'; New = 'if consumed < 10' }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-braid-cache-width'
+        File = 'zlib-rs\src\crc32\braid_table.rs'
+        Old = 'build_crc32_table::<256, W, N>()'
+        New = 'build_crc32_table::<256, W, 5>()'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-braid-cache-borrow'
+        File = 'zlib-rs\src\crc32\braid_table.rs'
+        Old = '&CRC32_BRAID_TABLE'
+        New = '&(CRC32_BRAID_TABLE)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-braid-cache-width'
+        File = 'zlib-rs\src\crc32\braid_table.rs'
+        Old = 'build_crc32_table::<256, W, N>()'
+        New = 'build_crc32_table::<256, W, 1>()'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-cache-initializer'
+        File = 'zlib-rs\src\crc32\braid_table.rs'
+        Old = 'build_crc32_table::<256, W, N>()'
+        New = '[[0; 256]; W]'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-cache-getter'
+        File = 'zlib-rs\src\crc32\braid_table.rs'
+        Old = '&CRC32_BRAID_TABLE'
+        New = '&[[0; 256]; W]'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-braid-row-bound'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'while lane < N {'
+        New = 'while lane != N {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-braid-row-byte'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'crcs[lane] ^= table[row][word & 0xff];'
+        New = 'crcs[lane] ^= table[row][usize::from(word as u8)];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-braid-row-selection'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'crcs[lane] ^= table[row][word & 0xff];'
+        New = 'crcs[lane] ^= table[0][word & 0xff];'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-row-or'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'crcs[lane] ^= table[row][word & 0xff];'
+        New = 'crcs[lane] |= table[row][word & 0xff];'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-row-shift'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'buffer[lane] = word >> 8;'
+        New = 'buffer[lane] = word >> 7;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-row-lane'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'let word = buffer[lane];'
+        New = 'let word = buffer[0];'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-row-no-progress'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'while lane < N {'
+        New = "while lane < N {`n        if lane < N { continue; }"
+        Failure = 'decreases not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-row-seed'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'crcs[lane] ^= table[row][word & 0xff];'
+        New = 'crcs[lane] = table[row][word & 0xff];'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-braid-row-column'
+        File = 'zlib-rs\src\crc32\braid_step.rs'
+        Old = 'crcs[lane] ^= table[row][word & 0xff];'
+        New = 'crcs[lane] ^= table[row][0];'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-word-stream-bound'
+        File = 'zlib-rs\src\crc32\word_stream.rs'
+        Old = 'while index < words.len() {'
+        New = 'while index != words.len() {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-word-stream-paired-index'
+        File = 'zlib-rs\src\crc32\word_stream.rs'
+        Old = 'per_word_crcs[index]'
+        New = 'per_word_crcs[index + 0]'
+        Additional = @(
+            @{ File = 'specs\crc_word_stream.rs'; Old = 'lanes[index]'; New = 'lanes[index + 0]' },
+            @{ File = 'specs\crc_word_stream.rs'; Old = 'lanes[index as int]'; New = 'lanes[(index + 0) as int]' }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-word-stream-initial'
+        File = 'zlib-rs\src\crc32\word_stream.rs'
+        Old = 'let mut crc = start;'
+        New = 'let mut crc = 0;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-stream-missing-lane'
+        File = 'zlib-rs\src\crc32\word_stream.rs'
+        Old = '            0'
+        New = '            1'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-stream-word'
+        File = 'zlib-rs\src\crc32\word_stream.rs'
+        Old = 'native_to_little(words[index])'
+        New = 'native_to_little(words[0])'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-stream-normalize'
+        File = 'zlib-rs\src\crc32\word_stream.rs'
+        Old = 'pub(super) fn native_to_little(word: usize) -> usize {'
+        New = "pub(super) fn native_to_little(word: usize) -> usize {`n    let word = word ^ 1;"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-stream-no-progress'
+        File = 'zlib-rs\src\crc32\word_stream.rs'
+        Old = 'while index < words.len() {'
+        New = "while index < words.len() {`n        if index < words.len() { continue; }"
+        Failure = 'decreases not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-stream-model-weight'
+        File = 'specs\crc_word_stream.rs'
+        DiagnosticFile = 'proofs\crc_word_stream.rs'
+        Old = '8 * width * ((count - index) as nat)'
+        New = '8 * width * ((count - index - 1) as nat)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-stream-paired-first-lane'
+        File = 'zlib-rs\src\crc32\word_stream.rs'
+        DiagnosticFile = 'proofs\crc_word_stream.rs'
+        Old = 'per_word_crcs[index]'
+        New = 'per_word_crcs[0]'
+        Additional = @(
+            @{ File = 'specs\crc_word_stream.rs'; Old = 'lanes[index]'; New = 'lanes[0]' },
+            @{ File = 'specs\crc_word_stream.rs'; Old = 'lanes[index as int]'; New = 'lanes[0]' }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-word-bytes-paired-shift'
+        File = 'zlib-rs\src\crc32\word_bytes.rs'
+        Old = 'let shift = (8 * index) as u32;'
+        New = 'let shift = (index * 8) as u32;'
+        Additional = @(@{
+            File = 'specs\crc_word.rs'
+            Old = 'Seq::new(width, |index: int| (value >> ((8 * index) as u32)) as u8)'
+            New = 'Seq::new(width, |index: int| (value >> ((index * 8) as u32)) as u8)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-word-bytes-paired-order'
+        File = 'zlib-rs\src\crc32\word_bytes.rs'
+        DiagnosticFile = 'proofs\crc_word_bytes.rs'
+        Old = 'let shift = (8 * index) as u32;'
+        New = 'let shift = (8 * (W - 1 - index)) as u32;'
+        Additional = @(@{
+            File = 'specs\crc_word.rs'
+            Old = 'Seq::new(width, |index: int| (value >> ((8 * index) as u32)) as u8)'
+            New = 'Seq::new(width, |index: int| (value >> ((8 * (width - 1 - index)) as u32)) as u8)'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-crc-word-bytes-paired-upper'
+        File = 'zlib-rs\src\crc32\word_bytes.rs'
+        DiagnosticFile = 'proofs\crc_word_bytes.rs'
+        Old = 'let wide = value as u64;'
+        New = 'let wide = value as u32 as u64;'
+        Additional = @(@{
+            File = 'specs\crc_word.rs'
+            Old = 'Seq::new(width, |index: int| (value >> ((8 * index) as u32)) as u8)'
+            New = 'Seq::new(width, |index: int| ((value as u32 as u64) >> ((8 * index) as u32)) as u8)'
+        })
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-crc-word-bytes-mask'
+        File = 'zlib-rs\src\crc32\word_bytes.rs'
+        Old = 'bytes[index] = (wide >> shift) as u8;'
+        New = 'bytes[index] = (wide >> shift) as u8 & 0x7f;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-bytes-no-progress'
+        File = 'zlib-rs\src\crc32\word_bytes.rs'
+        Old = 'while index < W {'
+        New = "while index < W {`n        if index < W { continue; }"
+        Failure = 'decreases not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-bytes-update-lane'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let value = mix_word(word, crc, lane);'
+        New = 'let value = mix_word(word, crc, 0);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-bytes-update-word'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let value = mix_word(word, crc, lane);'
+        New = 'let value = mix_word(0, crc, lane);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-word-seed-commute'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let seed = crc ^ lane;'
+        New = 'let seed = lane ^ crc;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-word-seed-paired-bound'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let value = word ^ seed as usize;'
+        New = 'let value = word ^ (seed as usize);'
+        Additional = @(@{
+            File = 'specs\crc_word.rs'
+            Old = 'if 0 <= index < 4'
+            New = 'if 0 <= index && index <= 3'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-word-seed-lane'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let seed = crc ^ lane;'
+        New = 'let seed = crc;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-seed-crc'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let seed = crc ^ lane;'
+        New = 'let seed = lane;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-seed-or'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let value = word ^ seed as usize;'
+        New = 'let value = word | seed as usize;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-seed-truncate'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let value = word ^ seed as usize;'
+        New = 'let value = word ^ (seed as u16) as usize;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-seed-byte-order'
+        File = 'specs\crc_word.rs'
+        DiagnosticFile = 'proofs\crc_word_seed.rs'
+        Old = 'Seq::new(width, |index: int| (value >> ((8 * index) as u32)) as u8)'
+        New = 'Seq::new(width, |index: int| (value >> ((8 * (width - 1 - index)) as u32)) as u8)'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-crc-word-seed-fourth-byte'
+        File = 'specs\crc_word.rs'
+        DiagnosticFile = 'proofs\crc_word_seed.rs'
+        Old = 'if 0 <= index < 4'
+        New = 'if 0 <= index < 3'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-seed-paired-low-byte'
+        File = 'zlib-rs\src\crc32\word.rs'
+        DiagnosticFile = 'proofs\crc_word_seed.rs'
+        Old = 'let value = word ^ seed as usize;'
+        New = 'let value = word ^ (seed >> 8) as usize;'
+        Additional = @(@{
+            File = 'specs\crc_word.rs'
+            Old = 'seed >> ((8 * index) as u32)'
+            New = '(seed >> 8) >> ((8 * index) as u32)'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-crc-word-index'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'usize::from(bytes[index])'
+        New = 'bytes[index] as usize'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-crc-word-paired-xor'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'crc ^= table[index][usize::from(bytes[index])];'
+        New = 'crc = table[index][usize::from(bytes[index])] ^ crc;'
+        Additional = @(@{
+            File = 'specs\crc32.rs'
+            Old = 'shift_bits(crc ^ byte as u32, 8)'
+            New = 'shift_bits(crc ^ byte as u32, 4 + 4)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-crc-word-seed'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'let mut crc = 0u32;'
+        New = 'let mut crc = 1u32;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-row'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'crc ^= table[index][usize::from(bytes[index])];'
+        New = 'crc ^= table[W - 1 - index][usize::from(bytes[index])];'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-byte'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'usize::from(bytes[index])'
+        New = 'usize::from(bytes[index] & 0x7f)'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-table'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'build_crc32_table::<256, W, 1>()'
+        New = 'build_crc32_table::<256, W, 2>()'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-stop'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'while index < W {'
+        New = 'while index < W - 1 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-no-progress'
+        File = 'zlib-rs\src\crc32\word.rs'
+        Old = 'while index < W {'
+        New = "while index < W {`n        if index < W { continue; }"
+        Failure = 'decreases not satisfied'
+    },
+    @{
+        Name = 'wrong-crc-word-paired-high-byte-or'
+        File = 'zlib-rs\src\crc32\word.rs'
+        DiagnosticFile = 'proofs\crc_word.rs'
+        Old = 'crc ^= table[index][usize::from(bytes[index])];'
+        New = 'crc = if bytes[index] >= 128 { crc | table[index][usize::from(bytes[index])] } else { crc ^ table[index][usize::from(bytes[index])] };'
+        Additional = @(@{
+            File = 'specs\crc32.rs'
+            Old = 'shift_bits(crc ^ byte as u32, 8)'
+            New = 'shift_bits(if byte >= 128 { crc | byte as u32 } else { crc ^ byte as u32 }, 8)'
+        })
+        Failure = 'postcondition not satisfied'
+    },
     @{
         Name = 'equivalent-crc-cache-index'
         File = 'zlib-rs\src\crc32\combine.rs'
