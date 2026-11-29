@@ -1,0 +1,68 @@
+[
+  {
+    "control": "equivalent-encoder-scan-increment",
+    "exit": 0,
+    "verified": 1439,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "B3F05BC87DC701FFF65C1F05C6E29DB4BC18E3DB7534C2663D7C8E18D66EBC01",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "B3F05BC87DC701FFF65C1F05C6E29DB4BC18E3DB7534C2663D7C8E18D66EBC01"
+    }
+  },
+  {
+    "control": "wrong-encoder-scan-increment",
+    "exit": 101,
+    "verified": 1438,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "C3B28D0D41BCD71A21A41FD11DCFF032BB6F1C0584B610CCE4D0C1DAFD76055A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "C3B28D0D41BCD71A21A41FD11DCFF032BB6F1C0584B610CCE4D0C1DAFD76055A"
+    }
+  },
+  {
+    "control": "wrong-encoder-scan-guard",
+    "exit": 101,
+    "verified": 1438,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "2C0DF12D7942723967D646EB4B6DF9BE17324B5A4D2547FAD4085436AA58DCDC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "2C0DF12D7942723967D646EB4B6DF9BE17324B5A4D2547FAD4085436AA58DCDC"
+    }
+  },
+  {
+    "control": "wrong-encoder-scan-distance-extent",
+    "exit": 101,
+    "verified": 1438,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "094AA3D75DB067231D7F8C84DA0F51026B012F4B492CA00046D72719436D77CD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "094AA3D75DB067231D7F8C84DA0F51026B012F4B492CA00046D72719436D77CD"
+    }
+  },
+  {
+    "control": "equivalent-encoder-scan-reset-boundary",
+    "exit": 0,
+    "verified": 1439,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "BAA4A1F4A64D5FECD9210ACEEDEA5914F165592656813AB79560DBE1615B8F84",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_frequencies.rs": "BAA4A1F4A64D5FECD9210ACEEDEA5914F165592656813AB79560DBE1615B8F84"
+    }
+  },
+  {
+    "control": "wrong-encoder-scan-reset-boundary",
+    "exit": 101,
+    "verified": 1438,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "2E8A5616CA05ADEAA964CD09330A7A2F2DE3F0209CFCD5F949E81116C188D093",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_frequencies.rs": "2E8A5616CA05ADEAA964CD09330A7A2F2DE3F0209CFCD5F949E81116C188D093"
+    }
+  }
+]

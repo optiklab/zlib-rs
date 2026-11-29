@@ -1,116 +1,14 @@
-use core::marker::PhantomData;
-
+#[cfg(test)]
 use crate::{Code, ReturnCode};
 
 pub(super) mod buffer;
+mod input;
+mod owned;
 mod sync_buffer;
 
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct BitReader<'a> {
-    ptr: *const u8,
-    end: *const u8,
-    bit_buffer: u64,
-    bits_used: u8,
-    _marker: PhantomData<&'a [u8]>,
-}
+pub(crate) use owned::BitReader;
 
 impl<'a> BitReader<'a> {
-    pub fn new(slice: &'a [u8]) -> Self {
-        let range = slice.as_ptr_range();
-
-        Self {
-            ptr: range.start,
-            end: range.end,
-            bit_buffer: 0,
-            bits_used: 0,
-            _marker: PhantomData,
-        }
-    }
-
-    /// # Safety
-    ///
-    /// For nonempty input, ptr and len must satisfy the requirements of
-    /// [`core::slice::from_raw_parts`]. Empty input may use a null pointer.
-    #[inline(always)]
-    pub unsafe fn update_slice(&mut self, ptr: *const u8, len: usize) {
-        let end = ptr.wrapping_add(len);
-
-        *self = Self {
-            ptr,
-            end,
-            bit_buffer: self.bit_buffer,
-            bits_used: self.bits_used,
-            _marker: PhantomData,
-        };
-    }
-
-    #[inline(always)]
-    pub fn advance(&mut self, bytes: usize) {
-        self.ptr = Ord::min(self.ptr.wrapping_add(bytes), self.end);
-    }
-
-    #[inline(always)]
-    pub fn as_ptr(&self) -> *const u8 {
-        self.ptr
-    }
-
-    #[inline(always)]
-    pub fn as_mut_ptr(&mut self) -> *mut u8 {
-        self.ptr as *mut u8
-    }
-
-    #[inline(always)]
-    pub fn as_slice(&self) -> &[u8] {
-        let len = self.bytes_remaining();
-        if len == 0 {
-            return &[];
-        }
-        // SAFETY: condition of constructing this struct.
-        unsafe { core::slice::from_raw_parts(self.ptr, len) }
-    }
-
-    #[inline(always)]
-    pub fn bits_in_buffer(&self) -> u8 {
-        self.bits_used
-    }
-
-    #[inline(always)]
-    pub fn hold(&self) -> u64 {
-        self.bit_buffer
-    }
-
-    #[inline(always)]
-    pub fn bytes_remaining(&self) -> usize {
-        self.end as usize - self.ptr as usize
-    }
-
-    #[inline(always)]
-    pub fn bytes_remaining_including_buffer(&self) -> usize {
-        (self.end as usize - self.ptr as usize) + (self.bits_used as usize >> 3)
-    }
-
-    #[inline(always)]
-    pub fn need_bits(&mut self, n: usize) -> Result<(), ReturnCode> {
-        if self.bits_used as usize >= n {
-            return Ok(());
-        }
-        let input = if self.ptr == self.end {
-            &[]
-        } else {
-            // SAFETY: the reader's construction/update invariant covers its nonempty slice.
-            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
-        };
-        let (consumed, complete) =
-            buffer::fill_from_slice(&mut self.bit_buffer, &mut self.bits_used, input, n);
-        // SAFETY: the kernel advances no further than the supplied slice.
-        self.ptr = unsafe { self.ptr.add(consumed) };
-        if complete {
-            Ok(())
-        } else {
-            Err(ReturnCode::Ok)
-        }
-    }
-
     #[inline]
     #[cfg(test)]
     pub fn read_header_counts(&mut self) -> Result<(usize, usize, usize), ReturnCode> {
@@ -281,177 +179,6 @@ impl<'a> BitReader<'a> {
     }
 
     #[inline]
-    #[allow(clippy::too_many_arguments)]
-    pub fn read_header_and_tables(
-        &mut self,
-        mode: &mut super::Mode,
-        saved_mode: &mut super::Mode,
-        nlen: &mut usize,
-        ndist: &mut usize,
-        ncode: &mut usize,
-        len_table: &mut super::Table,
-        dist_table: &mut super::Table,
-        next: &mut usize,
-        lengths: &mut [u16],
-        have: &mut usize,
-        table: &mut [Code],
-        literals: &mut [Code; crate::ENOUGH_LENS],
-        distances: &mut [Code; crate::ENOUGH_DISTS],
-        work: &mut [u16; 288],
-    ) -> super::header_tables::HeaderResult {
-        let input = if self.ptr == self.end {
-            &[]
-        } else {
-            // SAFETY: the reader's construction/update invariant covers its nonempty slice.
-            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
-        };
-        let (consumed, outcome) = super::header_tables::read_header_and_tables(
-            mode,
-            saved_mode,
-            nlen,
-            ndist,
-            ncode,
-            len_table,
-            dist_table,
-            next,
-            &mut self.bit_buffer,
-            &mut self.bits_used,
-            input,
-            lengths,
-            have,
-            table,
-            literals,
-            distances,
-            work,
-        );
-        // SAFETY: the kernel advances no further than the supplied slice.
-        self.ptr = unsafe { self.ptr.add(consumed) };
-        outcome
-    }
-
-    #[inline]
-    pub fn read_payload_literal(
-        &mut self,
-        table: &[Code],
-        root: usize,
-        back: &mut usize,
-        length: &mut usize,
-        extra: &mut usize,
-    ) -> Result<super::header_state::Mode, ReturnCode> {
-        let input = if self.ptr == self.end {
-            &[]
-        } else {
-            // SAFETY: construction/update establishes the nonempty input slice.
-            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
-        };
-        let (consumed, mode) = super::payload_state::read_literal(
-            &mut self.bit_buffer,
-            &mut self.bits_used,
-            input,
-            table,
-            root,
-            back,
-            length,
-            extra,
-        );
-        // SAFETY: the kernel advances no further than the supplied slice.
-        self.ptr = unsafe { self.ptr.add(consumed) };
-        mode.ok_or(ReturnCode::Ok)
-    }
-
-    #[inline]
-    pub fn read_payload_length_extra(
-        &mut self,
-        width: usize,
-        length: &mut usize,
-        back: &mut usize,
-        was: &mut usize,
-    ) -> Result<(), ReturnCode> {
-        let input = if self.ptr == self.end {
-            &[]
-        } else {
-            // SAFETY: construction/update establishes the nonempty input slice.
-            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
-        };
-        let (consumed, complete) = super::payload_extra::read_length_extra(
-            &mut self.bit_buffer,
-            &mut self.bits_used,
-            input,
-            width,
-            length,
-            back,
-            was,
-        );
-        // SAFETY: the kernel advances no further than the supplied slice.
-        self.ptr = unsafe { self.ptr.add(consumed) };
-        if complete {
-            Ok(())
-        } else {
-            Err(ReturnCode::Ok)
-        }
-    }
-
-    #[inline]
-    pub fn read_payload_distance_extra(
-        &mut self,
-        width: usize,
-        offset: &mut usize,
-        back: &mut usize,
-        maximum: usize,
-        strict: bool,
-    ) -> Result<super::header_state::Mode, ReturnCode> {
-        let input = if self.ptr == self.end {
-            &[]
-        } else {
-            // SAFETY: construction/update establishes the nonempty input slice.
-            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
-        };
-        let (consumed, mode) = super::payload_distance_extra::read_distance_extra(
-            &mut self.bit_buffer,
-            &mut self.bits_used,
-            input,
-            width,
-            offset,
-            back,
-            maximum,
-            strict,
-        );
-        // SAFETY: the kernel advances no further than the supplied slice.
-        self.ptr = unsafe { self.ptr.add(consumed) };
-        mode.ok_or(ReturnCode::Ok)
-    }
-
-    #[inline]
-    pub fn read_payload_distance(
-        &mut self,
-        table: &[Code],
-        root: usize,
-        back: &mut usize,
-        offset: &mut usize,
-        extra: &mut usize,
-    ) -> Result<super::header_state::Mode, ReturnCode> {
-        let input = if self.ptr == self.end {
-            &[]
-        } else {
-            // SAFETY: construction/update establishes the nonempty input slice.
-            unsafe { core::slice::from_raw_parts(self.ptr, self.bytes_remaining()) }
-        };
-        let (consumed, mode) = super::payload_distance::read_distance(
-            &mut self.bit_buffer,
-            &mut self.bits_used,
-            input,
-            table,
-            root,
-            back,
-            offset,
-            extra,
-        );
-        // SAFETY: the kernel advances no further than the supplied slice.
-        self.ptr = unsafe { self.ptr.add(consumed) };
-        mode.ok_or(ReturnCode::Ok)
-    }
-
-    #[inline]
     #[cfg(test)]
     pub fn read_code_length_table(
         &mut self,
@@ -482,12 +209,6 @@ impl<'a> BitReader<'a> {
         outcome.ok_or(ReturnCode::Ok)
     }
 
-    /// Remove zero to seven bits as needed to go to a byte boundary
-    #[inline(always)]
-    pub fn next_byte_boundary(&mut self) {
-        buffer::align_to_byte(&mut self.bit_buffer, &mut self.bits_used);
-    }
-
     #[inline(always)]
     #[cfg(test)]
     pub fn pull_byte(&mut self) -> Result<u8, ReturnCode> {
@@ -502,58 +223,6 @@ impl<'a> BitReader<'a> {
 
         Ok(byte)
     }
-
-    #[inline(always)]
-    /// Copy enough bytes from the BitReader's underlying slice to fill the internal
-    /// bit buffer with 7 bytes of data.
-    ///
-    /// Safety:
-    ///
-    /// `self.ptr` must point to at least 8 readable bytes, as indicated by `bytes_remaining()`
-    pub unsafe fn refill(&mut self) {
-        debug_assert!(self.bytes_remaining() >= 8);
-
-        // SAFETY: the caller ensures eight readable bytes.
-        let input = unsafe { core::slice::from_raw_parts(self.ptr, 8) };
-        let increment = buffer::refill_from_slice(&mut self.bit_buffer, &mut self.bits_used, input);
-        self.ptr = self.ptr.wrapping_add(increment as usize);
-    }
-
-    #[inline(always)]
-    pub fn bits(&mut self, n: usize) -> u64 {
-        // debug_assert!( n <= self.bits_used, "{n} bits requested, but only {} avaliable", self.bits_used);
-
-        buffer::peek_bits(self.bit_buffer, n)
-    }
-
-    #[inline(always)]
-    pub fn drop_bits(&mut self, n: u8) {
-        buffer::consume_bits(&mut self.bit_buffer, &mut self.bits_used, n);
-    }
-
-    #[inline(always)]
-    pub fn start_sync_search(&mut self) -> ([u8; 4], usize) {
-        sync_buffer::drain_sync_buffer(&mut self.bit_buffer, &mut self.bits_used)
-    }
-
-    #[inline(always)]
-    pub fn init_bits(&mut self) {
-        buffer::reset_bits(&mut self.bit_buffer, &mut self.bits_used);
-    }
-
-    #[inline(always)]
-    pub fn prime(&mut self, bits: u8, value: u64) {
-        buffer::prime_bits(&mut self.bit_buffer, &mut self.bits_used, bits, value);
-    }
-
-    #[inline(always)]
-    pub fn return_unused_bytes(&mut self) {
-        let len = buffer::return_unused_bits(&mut self.bit_buffer, &mut self.bits_used);
-        // SAFETY: ptr is advanced whenever bits_used is incremented by 8, so this sub is always
-        // in bounds.
-        self.ptr = unsafe { self.ptr.sub(len as usize) };
-        assert!(self.bits_used <= 32);
-    }
 }
 
 #[cfg(feature = "std")]
@@ -561,20 +230,589 @@ impl std::io::Read for BitReader<'_> {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         assert_eq!(self.bits_used, 0, "bit buffer not cleared before read");
 
-        let number_of_bytes = Ord::min(buf.len(), self.bytes_remaining());
-
-        // SAFETY: `buf` is a mutable (exclusive) reference, so it cannot overlap the memory that
-        // the reader contains
-        unsafe { core::ptr::copy_nonoverlapping(self.ptr, buf.as_mut_ptr(), number_of_bytes) }
-
-        self.ptr = unsafe { self.ptr.add(number_of_bytes) };
-        Ok(number_of_bytes)
+        Ok(self.read_bytes(buf))
     }
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn wrapper_words_follow_finite_schedules_with_empty_chunks() {
+        use crate::inflate::wrapper_word::LengthOutcome;
+        let input = [0x12u8, 0x34, 0x56, 0x78, 0xa5];
+        let schedules: &[&[usize]] = &[
+            &[],
+            &[0, 0, 0],
+            &[0, 1, 0, 2],
+            &[0, 1, 0, 3],
+            &[0, 1, 0, usize::MAX],
+            &[usize::MAX, usize::MAX],
+        ];
+        for len in 0..=input.len() {
+            for chunks in schedules {
+                for (total, validate) in [(0x7856_3412usize, true), (7, true), (7, false)] {
+                    let mut identifier_reader = BitReader::empty();
+                    let mut length_reader = BitReader::empty();
+                    let mut identifier = 0xdead_beef;
+                    let mut position = 0;
+                    let mut complete = false;
+                    for &budget in *chunks {
+                        if position == len {
+                            break;
+                        }
+                        let take = budget.min(len - position);
+                        let ptr = input[position..].as_ptr();
+                        unsafe {
+                            identifier_reader.update_slice(ptr, take);
+                            length_reader.update_slice(ptr, take);
+                        }
+                        complete = identifier_reader.read_zlib_identifier(&mut identifier);
+                        let outcome = length_reader.read_gzip_length(total, validate);
+                        position += take;
+                        assert_eq!(complete, !matches!(outcome, LengthOutcome::NeedInput));
+                        if complete {
+                            assert_eq!(identifier, 0x1234_5678);
+                            assert_eq!(
+                                matches!(outcome, LengthOutcome::InvalidLength),
+                                validate && total != 0x7856_3412
+                            );
+                            break;
+                        }
+                        assert_eq!(identifier, 0xdead_beef);
+                    }
+                    let offered = chunks
+                        .iter()
+                        .fold(0usize, |sum, &budget| sum.saturating_add(budget))
+                        .min(len);
+                    assert_eq!(complete, offered >= 4);
+                    let consumed = if complete { 4 } else { offered };
+                    assert_eq!(position - identifier_reader.bytes_remaining(), consumed);
+                    assert_eq!(position - length_reader.bytes_remaining(), consumed);
+                    if !complete {
+                        assert_eq!(identifier, 0xdead_beef);
+                        assert_eq!(identifier_reader.bits_in_buffer() as usize, 8 * offered);
+                        assert_eq!(length_reader.bits_in_buffer() as usize, 8 * offered);
+                    }
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn byte_reads_preserve_output_tail_and_accept_null_empty_input() {
+        use std::io::Read;
+        let input = [3u8, 7, 11, 19, 23];
+        for capacity in 0..=input.len() + 2 {
+            let mut reader = BitReader::new(&input);
+            let mut out = [0xa5; 7];
+            let count = reader.read(&mut out[..capacity]).unwrap();
+            assert_eq!(count, capacity.min(input.len()));
+            assert_eq!(&out[..count], &input[..count]);
+            assert!(out[count..].iter().all(|byte| *byte == 0xa5));
+            assert_eq!(reader.as_slice(), &input[count..]);
+        }
+        let mut reader = BitReader::empty();
+        unsafe { reader.update_slice(core::ptr::null(), 0) };
+        let mut out = [0xa5; 3];
+        assert_eq!(reader.read(&mut out).unwrap(), 0);
+        assert_eq!(out, [0xa5; 3]);
+        assert!(reader.as_ptr().is_null());
+    }
+
+    #[test]
+    fn advance_clamps_before_pointer_arithmetic_and_preserves_primed_bits() {
+        let input = [0x12, 0x34, 0x56, 0x78];
+        for start in 0..=input.len() {
+            for requested in [0, 1, 4, 5, usize::MAX] {
+                let mut reader = BitReader::new(&input);
+                assert!(reader.prime_request(16, 0x1234));
+                assert!(reader.prime_request(16, 0x5678));
+                reader.advance(start);
+                reader.advance(requested);
+                let offset = start + requested.min(input.len() - start);
+                assert_eq!(reader.as_slice(), &input[offset..]);
+                assert_eq!(reader.as_ptr(), input[offset..].as_ptr());
+                assert_eq!(reader.hold(), 0x5678_1234);
+                assert_eq!(reader.bits_in_buffer(), 32);
+            }
+        }
+        let mut reader = BitReader::empty();
+        unsafe { reader.update_slice(core::ptr::null(), 0) };
+        reader.advance(usize::MAX);
+        assert!(reader.as_ptr().is_null());
+        assert!(reader.as_slice().is_empty());
+    }
+
+    #[test]
+    fn gzip_length_reader_preserves_original_exhaustion_error_and_success_states() {
+        use crate::inflate::wrapper_word::LengthOutcome;
+        let input = [0x12, 0x34, 0x56, 0x78, 0xa5, 0x5a];
+        for count in 0..=64u8 {
+            for word in [0, u64::MAX, 0x0123_4567_89ab_cdef] {
+                for available in 0..=input.len() {
+                    for validate in [false, true] {
+                        let mut filled = BitReader::new(&input[..available]);
+                        filled.bit_buffer = word;
+                        filled.bits_used = count;
+                        let ready = filled.need_bits(32).is_ok();
+                        for total in [filled.hold() as u32 as usize, usize::MAX, 0] {
+                            let mut checked = BitReader::new(&input[..available]);
+                            checked.bit_buffer = word;
+                            checked.bits_used = count;
+                            let mut original = filled;
+                            let expected = if !ready {
+                                LengthOutcome::NeedInput
+                            } else if validate && original.hold() as u32 != total as u32 {
+                                LengthOutcome::InvalidLength
+                            } else {
+                                original.init_bits();
+                                LengthOutcome::Complete
+                            };
+                            assert_eq!(checked.read_gzip_length(total, validate), expected);
+                            assert_eq!(
+                                (checked.hold(), checked.bits_in_buffer(), checked.as_ptr()),
+                                (
+                                    original.hold(),
+                                    original.bits_in_buffer(),
+                                    original.as_ptr()
+                                )
+                            );
+                            assert_eq!(checked.bytes_remaining(), original.bytes_remaining());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn dictionary_reader_matches_original_refill_decode_and_reset() {
+        let input = [0x12, 0x34, 0x56, 0x78, 0xa5, 0x5a];
+        for count in 0..=64u8 {
+            for word in [0, u64::MAX, 0x0123_4567_89ab_cdef, 0xfedc_ba98_7654_3210] {
+                for available in 0..=input.len() {
+                    let mut original = BitReader::new(&input[..available]);
+                    original.bit_buffer = word;
+                    original.bits_used = count;
+                    let mut checked = original;
+                    let mut expected = 0xdead_beef;
+                    let mut identifier = expected;
+                    let complete = original.need_bits(32).is_ok();
+                    if complete {
+                        expected = u32::from_be((original.hold() as u32).to_le());
+                        original.init_bits();
+                    }
+                    assert_eq!(checked.read_zlib_identifier(&mut identifier), complete);
+                    assert_eq!(identifier, expected);
+                    assert_eq!(
+                        (checked.hold(), checked.bits_in_buffer(), checked.as_ptr()),
+                        (
+                            original.hold(),
+                            original.bits_in_buffer(),
+                            original.as_ptr()
+                        )
+                    );
+                    assert_eq!(checked.bytes_remaining(), original.bytes_remaining());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn block_header_matches_original_all_tags_cache_and_input_budgets() {
+        for count in 0..=64u8 {
+            for word in [0, u64::MAX, 0x0123_4567_89ab_cdef, 0xfedc_ba98_7654_3210] {
+                for tag in 0..8 {
+                    let input = [tag | 0xa0, 0x5a, 0xff];
+                    for available in 0..=input.len() {
+                        let mut original = BitReader::new(&input[..available]);
+                        original.bit_buffer = word;
+                        original.bits_used = count;
+                        let mut checked = original;
+                        let expected = if original.need_bits(3).is_err() {
+                            None
+                        } else {
+                            let mut parsed = original;
+                            let last = parsed.bits(1) != 0;
+                            parsed.drop_bits(1);
+                            Some((last, parsed.bits(2) as u8))
+                        };
+                        assert_eq!(checked.read_block_header(), expected);
+                        assert_eq!(
+                            (checked.hold(), checked.bits_in_buffer(), checked.as_ptr()),
+                            (
+                                original.hold(),
+                                original.bits_in_buffer(),
+                                original.as_ptr()
+                            )
+                        );
+                        assert_eq!(checked.bytes_remaining(), original.bytes_remaining());
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn block_header_resumes_partial_bits_without_consuming_the_tag() {
+        for held in 0..3 {
+            for tag in 0..8u8 {
+                let mask = (1u8 << held) - 1;
+                let mut reader = BitReader::new(&[]);
+                reader.bit_buffer = (tag & mask) as u64;
+                reader.bits_used = held;
+                assert_eq!(reader.read_block_header(), None);
+                assert_eq!(reader.bits_in_buffer(), held);
+                let input = [(tag >> held) | 0xa0, 0x5a];
+                // SAFETY: input remains live and readable until this reader is dropped.
+                unsafe { reader.update_slice(input.as_ptr(), input.len()) };
+                assert_eq!(reader.read_block_header(), Some((tag & 1 != 0, tag >> 1)));
+                assert_eq!(reader.bits_in_buffer(), held + 8);
+                assert_eq!(reader.bytes_remaining(), 1);
+                reader.drop_bits(1);
+                reader.drop_bits(2);
+                let source = (tag & mask) as u64 | ((input[0] as u64) << held);
+                assert_eq!(reader.hold(), source >> 3);
+                assert_eq!(reader.bits_in_buffer(), held + 5);
+                assert_eq!(reader.as_slice(), &[0x5a]);
+            }
+        }
+    }
+
+    #[test]
+    fn stored_header_matches_original_across_cache_and_input_boundaries() {
+        use crate::inflate::stored_start::StoredOutcome;
+        let input = [0x03, 0x00, 0xfc, 0xff, 0xa5, 0x5a];
+        for count in 0..=64u8 {
+            for word in [0, u64::MAX, 0xffff_0000, 0x0123_4567_89ab_cdef] {
+                for available in 0..=input.len() {
+                    let mut original = BitReader::new(&input[..available]);
+                    original.bit_buffer = word;
+                    original.bits_used = count;
+                    let mut checked = original;
+                    original.next_byte_boundary();
+                    let expected = if original.need_bits(32).is_err() {
+                        StoredOutcome::NeedInput
+                    } else {
+                        let hold = original.bits(32) as u32;
+                        if hold as u16 != !((hold >> 16) as u16) {
+                            StoredOutcome::InvalidLength
+                        } else {
+                            StoredOutcome::Length(hold as usize & 0xFFFF)
+                        }
+                    };
+                    assert_eq!(checked.read_stored_length(), expected);
+                    assert_eq!(
+                        (
+                            checked.hold(),
+                            checked.bits_in_buffer(),
+                            checked.as_ptr(),
+                            checked.bytes_remaining()
+                        ),
+                        (
+                            original.hold(),
+                            original.bits_in_buffer(),
+                            original.as_ptr(),
+                            original.bytes_remaining()
+                        )
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn stored_header_resumes_every_split_without_consuming_payload() {
+        use crate::inflate::stored_start::StoredOutcome;
+        for length in [0u16, 1, 255, 256, 65535] {
+            let first = length.to_le_bytes();
+            let second = (!length).to_le_bytes();
+            let source = [first[0], first[1], second[0], second[1], 0xa5, 0x5a];
+            for split in 0..4 {
+                let mut reader = BitReader::new(&source[..split]);
+                assert_eq!(reader.read_stored_length(), StoredOutcome::NeedInput);
+                assert_eq!(reader.bits_in_buffer(), (split * 8) as u8);
+                unsafe { reader.update_slice(source[split..].as_ptr(), source.len() - split) };
+                assert_eq!(
+                    reader.read_stored_length(),
+                    StoredOutcome::Length(length as usize)
+                );
+                assert_eq!(reader.bits_in_buffer(), 32);
+                reader.init_bits();
+                assert_eq!(reader.as_slice(), &[0xa5, 0x5a]);
+            }
+        }
+    }
+
+    #[test]
+    fn stored_decoder_start_and_copy_resume_without_losing_payload() {
+        use crate::inflate::{stored_decode, stored_start::StoredOutcome, writer::Writer};
+        for invalid in [false, true] {
+            let source = [0xf9, 2, 0, if invalid { 0xfc } else { 0xfd }, 0xff, 17, 42];
+            for split in 1..=source.len() {
+                let mut reader = BitReader::new(&source[..split]);
+                assert_eq!(reader.read_block_header(), Some((true, 0)));
+                reader.drop_bits(3);
+                let mut result = stored_decode::start_block(&mut reader);
+                let mut supplied = split;
+                if matches!(result, StoredOutcome::NeedInput) {
+                    assert!(split < 5);
+                    assert_eq!(reader.bytes_remaining(), 0);
+                    unsafe { reader.update_slice(source[split..].as_ptr(), source.len() - split) };
+                    supplied = source.len();
+                    result = stored_decode::start_block(&mut reader);
+                }
+                assert_eq!(reader.as_slice(), &source[5..supplied]);
+                if invalid {
+                    assert_eq!(result, StoredOutcome::InvalidLength);
+                    assert_eq!(reader.bits_in_buffer(), 32);
+                } else {
+                    assert_eq!(result, StoredOutcome::Length(2));
+                    assert_eq!(reader.bits_in_buffer(), 0);
+                    let mut output = [0xcc; 5];
+                    {
+                        let mut writer = Writer::new(&mut output[1..3]);
+                        let mut left = 2;
+                        if !stored_decode::copy_block(&mut reader, &mut writer, &mut left) {
+                            assert_eq!(reader.bytes_remaining(), 0);
+                            assert!(supplied < source.len());
+                            unsafe {
+                                reader.update_slice(
+                                    source[supplied..].as_ptr(),
+                                    source.len() - supplied,
+                                )
+                            };
+                            assert!(stored_decode::copy_block(
+                                &mut reader,
+                                &mut writer,
+                                &mut left
+                            ));
+                        }
+                        assert_eq!(left, 0);
+                        assert_eq!(writer.filled(), &[17, 42]);
+                    }
+                    assert_eq!(output, [0xcc, 17, 42, 0xcc, 0xcc]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn block_and_stored_headers_preserve_payload_across_input_splits() {
+        use crate::inflate::stored_start::StoredOutcome;
+        for invalid in [false, true] {
+            let source = [
+                0xf9,
+                2,
+                0,
+                if invalid { 0xfc } else { 0xfd },
+                0xff,
+                0xa5,
+                0x5a,
+            ];
+            for split in 1..=source.len() {
+                let mut reader = BitReader::new(&source[..split]);
+                assert_eq!(reader.read_block_header(), Some((true, 0)));
+                reader.drop_bits(3);
+                let mut length = reader.read_stored_length();
+                if split < 5 {
+                    assert_eq!(length, StoredOutcome::NeedInput);
+                    // SAFETY: the source remains live for every use of the reader.
+                    unsafe { reader.update_slice(source[split..].as_ptr(), source.len() - split) };
+                    length = reader.read_stored_length();
+                }
+                assert_eq!(
+                    length,
+                    if invalid {
+                        StoredOutcome::InvalidLength
+                    } else {
+                        StoredOutcome::Length(2)
+                    }
+                );
+                reader.drop_bits(32);
+                reader.return_unused_bytes();
+                let end = if split < 5 { source.len() } else { split };
+                assert_eq!(reader.as_slice(), &source[5..end]);
+                let mut out = [0xcc; 4];
+                let copied = reader.read_bytes(&mut out);
+                assert_eq!(copied, end - 5);
+                assert_eq!(&out[..copied], &source[5..end]);
+                assert_eq!(&out[copied..], &[0xcc; 4][copied..]);
+            }
+        }
+    }
+
+    #[test]
+    fn payload_extra_adapters_resume_without_repeating_field_updates() {
+        use crate::inflate::header_state::Mode;
+        let source = [0xff, 0xff, 0xff, 0xa5, 0x5a];
+        for split in 0..=source.len() {
+            for strict in [false, true] {
+                let mut reader = BitReader::new(&source[..split]);
+                let (mut length, mut back, mut was) = (227, 10, 99);
+                if reader
+                    .read_payload_length_extra(5, &mut length, &mut back, &mut was)
+                    .is_err()
+                {
+                    assert_eq!((length, back, was), (227, 10, 99));
+                    // SAFETY: the source remains live for every use of the reader.
+                    unsafe { reader.update_slice(source.as_ptr(), source.len()) };
+                    assert_eq!(
+                        reader.read_payload_length_extra(5, &mut length, &mut back, &mut was),
+                        Ok(())
+                    );
+                }
+                assert_eq!((length, back, was), (258, 15, 258));
+                let mut offset = 24577;
+                let mut mode =
+                    reader.read_payload_distance_extra(13, &mut offset, &mut back, 32767, strict);
+                if mode.is_err() {
+                    assert!(matches!(mode, Err(ReturnCode::Ok)));
+                    assert_eq!((offset, back), (24577, 15));
+                    // SAFETY: the source remains live for every use of the reader.
+                    unsafe { reader.update_slice(source[split..].as_ptr(), source.len() - split) };
+                    mode = reader.read_payload_distance_extra(
+                        13,
+                        &mut offset,
+                        &mut back,
+                        32767,
+                        strict,
+                    );
+                }
+                assert!(matches!(
+                    (strict, mode),
+                    (true, Ok(Mode::Bad)) | (false, Ok(Mode::Match))
+                ));
+                assert_eq!((offset, back, was), (32768, 28, 258));
+                assert_eq!(reader.bits_in_buffer(), 6);
+                assert_eq!(reader.bits(6), 63);
+                assert_eq!(reader.as_ptr(), source.as_ptr().wrapping_add(3));
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_header_adapter_preserves_split_input_and_error_metadata() {
+        for header in [0x9c78u16, 0x2078, 0x1879, 0x1c88, 0xffff] {
+            let [cmf, flg] = header.to_le_bytes();
+            let input = [cmf, flg, 0xa5, 0x5a];
+            for split in 0..=input.len() {
+                for configured in [0, 8, 15] {
+                    for allowed in [false, true] {
+                        let mut reader = BitReader::new(&input[..split]);
+                        let mut supplied = split;
+                        if reader.need_bits(16).is_err() {
+                            assert_eq!(reader.bytes_remaining_including_buffer(), split);
+                            assert_eq!(reader.bytes_remaining(), 0);
+                            // SAFETY: input remains initialized and live throughout the test.
+                            unsafe {
+                                reader.update_slice(input[split..].as_ptr(), input.len() - split)
+                            };
+                            supplied = input.len();
+                            assert_eq!(reader.need_bits(16), Ok(()));
+                        }
+                        assert_eq!(reader.hold(), u64::from(header));
+                        assert_eq!(reader.bits_in_buffer(), 16);
+                        let (mut width, mut limit, mut flags, mut checksum) =
+                            (configured, 123, -1, 456);
+                        let outcome = reader.start_zlib_header(
+                            &mut width,
+                            &mut limit,
+                            &mut flags,
+                            &mut checksum,
+                            (allowed, 1),
+                        );
+                        let length = (cmf >> 4) + 8;
+                        let check = allowed && u16::from_be_bytes([cmf, flg]) % 31 == 0;
+                        let consumed = if check && cmf & 15 == 8 { 4 } else { 0 };
+                        let expected_width = if consumed != 0 && configured == 0 {
+                            length
+                        } else {
+                            configured
+                        };
+                        let expected = if !check {
+                            Err("incorrect header check\0")
+                        } else if cmf & 15 != 8 {
+                            Err("unknown compression method\0")
+                        } else if length > 15 || length > expected_width {
+                            Err("invalid window size\0")
+                        } else {
+                            Ok(flg & 32 != 0)
+                        };
+                        assert_eq!(outcome, expected);
+                        assert_eq!(width, expected_width);
+                        assert_eq!(reader.as_ptr(), input.as_ptr().wrapping_add(2));
+                        assert_eq!(reader.bytes_remaining(), supplied - 2);
+                        if outcome.is_ok() {
+                            assert_eq!((limit, flags, checksum), (1usize << length, 0, 1));
+                            assert_eq!((reader.hold(), reader.bits_in_buffer()), (0, 0));
+                            assert_eq!(reader.bytes_remaining_including_buffer(), supplied - 2);
+                            // SAFETY: input remains initialized and live throughout the test.
+                            unsafe { reader.update_slice(input[2..].as_ptr(), 2) };
+                            let mut payload = [0; 2];
+                            assert_eq!(reader.read_bytes(&mut payload), 2);
+                            assert_eq!(payload, [0xa5, 0x5a]);
+                        } else {
+                            assert_eq!((limit, flags, checksum), (123, -1, 456));
+                            assert_eq!(
+                                (reader.hold(), reader.bits_in_buffer()),
+                                (u64::from(header) >> consumed, 16 - consumed)
+                            );
+                            assert_eq!(
+                                reader.bytes_remaining_including_buffer(),
+                                supplied - 2 + usize::from((16 - consumed) / 8)
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn priming_requests_enforce_public_limits_without_consuming_input() {
+        let input = [0xa5, 0x5a];
+        for count in 0..=64 {
+            let mask = match count {
+                0 => 0,
+                64 => u64::MAX,
+                _ => (1u64 << count) - 1,
+            };
+            let word = 0x5a93_c6f0_8124_7bed & mask;
+            for bits in [i32::MIN, -1, 0, 1, 7, 8, 15, 16, 17, i32::MAX] {
+                for value in [i32::MIN, -1, 0, 1, 0x12345, i32::MAX] {
+                    let mut reader = BitReader::new(&input);
+                    reader.bit_buffer = word;
+                    reader.bits_used = count;
+                    let accepted = bits <= 0 || (bits <= 16 && i32::from(count) + bits <= 32);
+                    assert_eq!(reader.prime_request(bits, value), accepted);
+                    let expected = if bits < 0 {
+                        (0, 0)
+                    } else if bits == 0 || !accepted {
+                        (word, count)
+                    } else {
+                        let field = value as u64 & ((1u64 << bits) - 1);
+                        (word + (field << count), count + bits as u8)
+                    };
+                    assert_eq!((reader.hold(), reader.bits_in_buffer()), expected);
+                    assert_eq!(reader.as_ptr(), input.as_ptr());
+                    assert_eq!(reader.bytes_remaining(), input.len());
+                }
+            }
+        }
+        for bits in [i32::MIN, -1, 0, 17, i32::MAX] {
+            let mut reader = BitReader::new(&input);
+            reader.bit_buffer = u64::MAX;
+            assert_eq!(reader.prime_request(bits, -1), bits <= 0);
+            assert_eq!(
+                (reader.hold(), reader.bits_in_buffer()),
+                (if bits < 0 { 0 } else { u64::MAX }, 0)
+            );
+        }
+    }
 
     #[test]
     fn priming_masks_values_and_preserves_the_existing_low_first_prefix() {
@@ -776,6 +1014,80 @@ mod test {
                 }
                 assert_eq!(reader.need_bits(1), Err(ReturnCode::Ok));
             }
+        }
+    }
+
+    #[test]
+    fn dynamic_table_adapter_preserves_partial_input_and_error_frames() {
+        use crate::inflate::header_state::{HeaderAction, Mode, Table};
+        use crate::inflate::header_tables::HeaderResult;
+        for (input, action, advanced, count, final_have) in [
+            (&[][..], HeaderAction::NeedInput, 0, 0, 37),
+            (&[0][..], HeaderAction::NeedInput, 1, 8, 37),
+            (&[0, 0][..], HeaderAction::NeedInput, 2, 2, 0),
+            (&[0, 0, 0][..], HeaderAction::NeedInput, 3, 1, 3),
+            (&[30, 0, 0xa5][..], HeaderAction::InvalidCounts, 2, 2, 37),
+        ] {
+            let mut reader = BitReader::new(input);
+            let (mut mode, mut saved) = (Mode::Table, Mode::Head);
+            let (mut nlen, mut ndist, mut ncode, mut next, mut have) = (0, 0, 0, 0, 37);
+            let (mut len_table, mut dist_table) = (Table::default(), Table::default());
+            let sentinel = Code {
+                op: 16,
+                bits: 3,
+                val: 123,
+            };
+            let mut lengths = [9u16; 320];
+            let mut table = [sentinel; 128];
+            let mut literals = [sentinel; crate::ENOUGH_LENS];
+            let mut distances = [sentinel; crate::ENOUGH_DISTS];
+            let mut work = [42u16; 288];
+            assert_eq!(
+                reader.read_header_and_tables(
+                    &mut mode,
+                    &mut saved,
+                    &mut nlen,
+                    &mut ndist,
+                    &mut ncode,
+                    &mut len_table,
+                    &mut dist_table,
+                    &mut next,
+                    &mut lengths,
+                    &mut have,
+                    &mut table,
+                    &mut literals,
+                    &mut distances,
+                    &mut work,
+                ),
+                HeaderResult::Reading(action)
+            );
+            assert_eq!(reader.as_ptr(), input.as_ptr().wrapping_add(advanced));
+            assert_eq!(reader.as_slice(), &input[advanced..]);
+            assert_eq!(
+                (reader.hold(), reader.bits_in_buffer(), have),
+                (0, count, final_have)
+            );
+            if action == HeaderAction::NeedInput {
+                assert!(matches!(mode, Mode::Table | Mode::LenLens));
+                assert_eq!(saved as u8, mode as u8);
+            } else {
+                assert!(matches!(mode, Mode::Bad));
+                assert!(matches!(saved, Mode::Head));
+            }
+            for (index, value) in lengths.into_iter().enumerate() {
+                assert_eq!(
+                    value,
+                    if final_have == 3 && (16..19).contains(&index) {
+                        0
+                    } else {
+                        9
+                    }
+                );
+            }
+            assert_eq!(table, [sentinel; 128]);
+            assert_eq!(literals, [sentinel; crate::ENOUGH_LENS]);
+            assert_eq!(distances, [sentinel; crate::ENOUGH_DISTS]);
+            assert_eq!(work, [42; 288]);
         }
     }
 

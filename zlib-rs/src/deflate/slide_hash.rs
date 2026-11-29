@@ -1,3 +1,5 @@
+use super::hash_slide::generic_slide_hash_chain;
+
 pub fn slide_hash(state: &mut crate::deflate::State) {
     let wsize = state.w_size as u16;
 
@@ -33,17 +35,6 @@ fn slide_hash_chain(table: &mut [u16], wsize: u16) {
     }
 
     rust::slide_hash_chain(table, wsize);
-}
-
-#[inline(always)]
-fn generic_slide_hash_chain<const N: usize>(table: &mut [u16], wsize: u16) {
-    debug_assert_eq!(table.len() % N, 0);
-
-    for chunk in table.chunks_exact_mut(N) {
-        for m in chunk.iter_mut() {
-            *m = m.saturating_sub(wsize);
-        }
-    }
 }
 
 mod rust {
@@ -137,6 +128,46 @@ mod tests {
         rust::slide_hash_chain(&mut input, WSIZE);
 
         assert_eq!(input, OUTPUT);
+    }
+
+    #[test]
+    #[should_panic]
+    fn hash_slide_rejects_zero_chunk() {
+        generic_slide_hash_chain::<0>(&mut [], 0);
+    }
+
+    #[test]
+    #[cfg(not(debug_assertions))]
+    fn hash_slide_preserves_incomplete_release_chunk() {
+        let mut table = [7u16; 65];
+        generic_slide_hash_chain::<32>(&mut table, 3);
+        assert_eq!(&table[..64], &[4u16; 64]);
+        assert_eq!(table[64], 7);
+    }
+
+    #[test]
+    fn hash_slide_preserves_chunk_boundaries_and_saturates() {
+        fn check<const N: usize>(len: usize, wsize: u16) {
+            let mut storage: Vec<u16> = (0..len + 2).map(|i| (i * 131) as u16).collect();
+            let original = storage.clone();
+            generic_slide_hash_chain::<N>(&mut storage[1..len + 1], wsize);
+            assert_eq!(storage[0], original[0]);
+            assert_eq!(storage[len + 1], original[len + 1]);
+            for i in 1..len + 1 {
+                assert_eq!(
+                    i32::from(storage[i]),
+                    (i32::from(original[i]) - i32::from(wsize)).max(0)
+                );
+            }
+        }
+
+        for wsize in [0, 1, 255, 256, 512, 32768, u16::MAX] {
+            for len in [0, 64, 512, 65536] {
+                check::<32>(len, wsize);
+                check::<64>(len, wsize);
+            }
+            check::<32>(32, wsize);
+        }
     }
 
     #[test]

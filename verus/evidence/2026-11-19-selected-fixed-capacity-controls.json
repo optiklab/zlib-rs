@@ -1,0 +1,169 @@
+[
+  {
+    "control": "equivalent-block-cost-capacity-selected-branch",
+    "exit": 0,
+    "verified": 1749,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "40D4B697435D49AA0A00AC91547247203E8A00BB17D9D41F2F72C4C7F0B8684E",
+    "mutated_files_sha256": {
+      "specs\\encoder_block_cost.rs": "40D4B697435D49AA0A00AC91547247203E8A00BB17D9D41F2F72C4C7F0B8684E"
+    }
+  },
+  {
+    "control": "wrong-block-cost-capacity-fixed-body",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D2ECF8BE20DE8E0332CC8A502BB72E5E8CC413B04B48E8DC24B770272871F294",
+    "mutated_files_sha256": {
+      "specs\\encoder_block_cost.rs": "D2ECF8BE20DE8E0332CC8A502BB72E5E8CC413B04B48E8DC24B770272871F294"
+    }
+  },
+  {
+    "control": "equivalent-block-cost-capacity-incoming",
+    "exit": 0,
+    "verified": 1749,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "DEBAA14E9BD0718DCBB6AF0A747AD545BB003471F0772EE6963E176127B4E6F7",
+    "mutated_files_sha256": {
+      "specs\\encoder_block_cost.rs": "DEBAA14E9BD0718DCBB6AF0A747AD545BB003471F0772EE6963E176127B4E6F7"
+    }
+  },
+  {
+    "control": "wrong-block-cost-capacity-incoming",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9296BF316C3063F39518C94DAD6CB12A36847A5EA36E8DD646F9AA224E5DB5D5",
+    "mutated_files_sha256": {
+      "specs\\encoder_block_cost.rs": "9296BF316C3063F39518C94DAD6CB12A36847A5EA36E8DD646F9AA224E5DB5D5"
+    }
+  },
+  {
+    "control": "wrong-block-cost-capacity-body",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "0A8BFE99117B28A14071B4A0B2682EAF4F65DABEF63CC873E07CC5896F22B637",
+    "mutated_files_sha256": {
+      "specs\\encoder_block_cost.rs": "0A8BFE99117B28A14071B4A0B2682EAF4F65DABEF63CC873E07CC5896F22B637"
+    }
+  },
+  {
+    "control": "wrong-block-cost-capacity-forced",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "EF5AD031C8DEF577C600B71E861E6966DE1307AB4E70D408BDD339B9AC93FBAD",
+    "mutated_files_sha256": {
+      "specs\\encoder_block_cost.rs": "EF5AD031C8DEF577C600B71E861E6966DE1307AB4E70D408BDD339B9AC93FBAD"
+    }
+  },
+  {
+    "control": "equivalent-block-cost-rounding",
+    "exit": 0,
+    "verified": 1749,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "2DED597AED2E4D526194159720E2E10713AB7008B09FC8F69BF677DF299C9E2C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_cost.rs": "2DED597AED2E4D526194159720E2E10713AB7008B09FC8F69BF677DF299C9E2C"
+    }
+  },
+  {
+    "control": "wrong-block-cost-rounding",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B56557003EA2EBE5997402D611F486D31BF661FF9D65292256CA8ED04E073870",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_cost.rs": "B56557003EA2EBE5997402D611F486D31BF661FF9D65292256CA8ED04E073870"
+    }
+  },
+  {
+    "control": "equivalent-block-cost-choice",
+    "exit": 0,
+    "verified": 1749,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "AF72CB3C8EA498C96AAFF5B18D42B68047408C14B5E7A0F99C8701F447A5416B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_cost.rs": "AF72CB3C8EA498C96AAFF5B18D42B68047408C14B5E7A0F99C8701F447A5416B"
+    }
+  },
+  {
+    "control": "wrong-block-cost-choice",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "71A570158E26D9B734E220B7E8100B3A10669EE19FD127FAD2DB351E86645225",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_cost.rs": "71A570158E26D9B734E220B7E8100B3A10669EE19FD127FAD2DB351E86645225"
+    }
+  },
+  {
+    "control": "wrong-block-cost-stored-overhead",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7A9B866C571F9E401418AF223D6212F9CBF6836D3B3FA200D2C7BC661EE2C1EB",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_cost.rs": "7A9B866C571F9E401418AF223D6212F9CBF6836D3B3FA200D2C7BC661EE2C1EB"
+    }
+  },
+  {
+    "control": "wrong-block-cost-stored-window",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "0CC33CA0AF158E99BE6288FF1B28819911D38B0E9E7CC87A42012CEBC139B084",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_cost.rs": "0CC33CA0AF158E99BE6288FF1B28819911D38B0E9E7CC87A42012CEBC139B084"
+    }
+  },
+  {
+    "control": "equivalent-block-cost-paired-rounding",
+    "exit": 0,
+    "verified": 1749,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "2DED597AED2E4D526194159720E2E10713AB7008B09FC8F69BF677DF299C9E2C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_cost.rs": "2DED597AED2E4D526194159720E2E10713AB7008B09FC8F69BF677DF299C9E2C",
+      "specs\\encoder_block_cost.rs": "18E9E2CD65A836E3FA8910D03DE1B15EACB5D725D3D98A7CE57C0795AA979DAD"
+    }
+  },
+  {
+    "control": "wrong-block-cost-paired-rounding",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B56557003EA2EBE5997402D611F486D31BF661FF9D65292256CA8ED04E073870",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\block_cost.rs": "B56557003EA2EBE5997402D611F486D31BF661FF9D65292256CA8ED04E073870",
+      "specs\\encoder_block_cost.rs": "7A108D2D9DA302E55AA44E06A08EE8E553783BB6302D94DF3A9CFF25C5213115"
+    }
+  },
+  {
+    "control": "wrong-block-cost-record-budget",
+    "exit": 101,
+    "verified": 1748,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "0471E01C737646B9FA283062D74C1A78726FDC7ECFCC2A541E1F5C01AA4B7355",
+    "mutated_files_sha256": {
+      "specs\\encoder_block_cost.rs": "0471E01C737646B9FA283062D74C1A78726FDC7ECFCC2A541E1F5C01AA4B7355"
+    }
+  }
+]

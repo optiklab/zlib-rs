@@ -1,0 +1,114 @@
+[
+  {
+    "control": "equivalent-encoder-runs-long-extra",
+    "exit": 0,
+    "verified": 1452,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "DF09873C3EEE3625205DF8E035A5BD67175C786AD529EF591927417AC5C4C0BD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_run.rs": "DF09873C3EEE3625205DF8E035A5BD67175C786AD529EF591927417AC5C4C0BD"
+    }
+  },
+  {
+    "control": "wrong-encoder-runs-literal",
+    "exit": 101,
+    "verified": 1451,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "804670EFC4E69370D2D057BB9434349F5704EC98340EF51C34E83FCBEEFC1E30",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_run.rs": "804670EFC4E69370D2D057BB9434349F5704EC98340EF51C34E83FCBEEFC1E30"
+    }
+  },
+  {
+    "control": "equivalent-encoder-runs-paired-literal",
+    "exit": 0,
+    "verified": 1452,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0C9A801F91B07A036F868283D31622A1F774F24DBCAF0A55C4A529B8E26251DF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_run.rs": "0C9A801F91B07A036F868283D31622A1F774F24DBCAF0A55C4A529B8E26251DF",
+      "specs\\encoder_tree_runs.rs": "7D131EFA46584F01A5CCCB798283991D1C1A1E8BB2B09A132805CB0EF7517D68"
+    }
+  },
+  {
+    "control": "wrong-encoder-runs-paired-literal",
+    "exit": 101,
+    "verified": 1450,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "804670EFC4E69370D2D057BB9434349F5704EC98340EF51C34E83FCBEEFC1E30",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_run.rs": "804670EFC4E69370D2D057BB9434349F5704EC98340EF51C34E83FCBEEFC1E30",
+      "specs\\encoder_tree_runs.rs": "98F56CDB135C33FFCD116EBD2D90EE365782C0E58B2907122ACB173EEFC386DD"
+    }
+  },
+  {
+    "control": "wrong-encoder-runs-record-frequency",
+    "exit": 101,
+    "verified": 1451,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "AE4DFFEF6BBE265FE6391AC4EFA70266BB8A88A8DC3619613643519F2799128D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "AE4DFFEF6BBE265FE6391AC4EFA70266BB8A88A8DC3619613643519F2799128D"
+    }
+  },
+  {
+    "control": "wrong-encoder-runs-discard-emissions",
+    "exit": 101,
+    "verified": 1451,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "715CFDA5BAAECD71F63D4F15EA4236E8086FA65569478EA81950BAB7245EF93F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "715CFDA5BAAECD71F63D4F15EA4236E8086FA65569478EA81950BAB7245EF93F"
+    }
+  },
+  {
+    "control": "equivalent-encoder-scan-increment",
+    "exit": 0,
+    "verified": 1452,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "4AD3712B1C12BD020742C0BF654637DCEEBBCA024A93011D10EC0A64097E6E64",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "4AD3712B1C12BD020742C0BF654637DCEEBBCA024A93011D10EC0A64097E6E64"
+    }
+  },
+  {
+    "control": "wrong-encoder-scan-increment",
+    "exit": 101,
+    "verified": 1451,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "97E4F0CA101CD46022C992FF521A72791C651469B588422F81DCB15431C0D569",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "97E4F0CA101CD46022C992FF521A72791C651469B588422F81DCB15431C0D569"
+    }
+  },
+  {
+    "control": "wrong-encoder-scan-guard",
+    "exit": 101,
+    "verified": 1451,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "5A78792B6C86D699B7F29D346B14E64A577BCF4A8CAA452E81038EA5852F7BA6",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "5A78792B6C86D699B7F29D346B14E64A577BCF4A8CAA452E81038EA5852F7BA6"
+    }
+  },
+  {
+    "control": "wrong-encoder-scan-distance-extent",
+    "exit": 101,
+    "verified": 1451,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "2432757B4AAB8028BE3CB0EA998548DB9F1225975A513156A7514C181E7EFEA0",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "2432757B4AAB8028BE3CB0EA998548DB9F1225975A513156A7514C181E7EFEA0"
+    }
+  }
+]

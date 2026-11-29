@@ -1,0 +1,114 @@
+[
+  {
+    "control": "equivalent-canonical-payload-width",
+    "exit": 0,
+    "verified": 1726,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "3C97EED06DCD6070CA49829574ED615AE116C444145C6FEB386FF3FDE4F68285",
+    "mutated_files_sha256": {
+      "specs\\encoder_payload.rs": "3C97EED06DCD6070CA49829574ED615AE116C444145C6FEB386FF3FDE4F68285"
+    }
+  },
+  {
+    "control": "equivalent-canonical-payload-concat",
+    "exit": 0,
+    "verified": 1726,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "CAD8A48DF3C691FF060FBA7C69BEDE0AE9F519D71B00663147C0F0B8FD177801",
+    "mutated_files_sha256": {
+      "specs\\encoder_payload.rs": "CAD8A48DF3C691FF060FBA7C69BEDE0AE9F519D71B00663147C0F0B8FD177801"
+    }
+  },
+  {
+    "control": "wrong-canonical-payload-codeword",
+    "exit": 101,
+    "verified": 1725,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D1D9846D80F75787C2A56DD7214828D7738D7E45E9E6E62F29ACFAD40944983A",
+    "mutated_files_sha256": {
+      "specs\\encoder_payload.rs": "D1D9846D80F75787C2A56DD7214828D7738D7E45E9E6E62F29ACFAD40944983A"
+    }
+  },
+  {
+    "control": "wrong-canonical-payload-width",
+    "exit": 101,
+    "verified": 1725,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1CA426153A3494A085619D7A52AFA578A92C1FBAE8A7DE2C76D93FE3743810EE",
+    "mutated_files_sha256": {
+      "specs\\encoder_payload.rs": "1CA426153A3494A085619D7A52AFA578A92C1FBAE8A7DE2C76D93FE3743810EE"
+    }
+  },
+  {
+    "control": "wrong-canonical-payload-length-extra",
+    "exit": 101,
+    "verified": 1725,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "4CC78284729DD0C2610A95E7CD9C680218C43DB28D137BF2B155F2EC3D871D73",
+    "mutated_files_sha256": {
+      "specs\\encoder_payload.rs": "4CC78284729DD0C2610A95E7CD9C680218C43DB28D137BF2B155F2EC3D871D73"
+    }
+  },
+  {
+    "control": "wrong-canonical-payload-distance-extra",
+    "exit": 101,
+    "verified": 1725,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "69ADF006CD8DBB841A9690669AE8CDA3672269F152E44A1F9470371965015143",
+    "mutated_files_sha256": {
+      "specs\\encoder_payload.rs": "69ADF006CD8DBB841A9690669AE8CDA3672269F152E44A1F9470371965015143"
+    }
+  },
+  {
+    "control": "wrong-canonical-payload-order",
+    "exit": 101,
+    "verified": 1725,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E83BC40FFCC5D3F3C6FE55A756F1E3E045616B3020AEDB3AFC6B399B57D64D52",
+    "mutated_files_sha256": {
+      "specs\\encoder_payload.rs": "E83BC40FFCC5D3F3C6FE55A756F1E3E045616B3020AEDB3AFC6B399B57D64D52"
+    }
+  },
+  {
+    "control": "wrong-canonical-payload-assignment",
+    "exit": 101,
+    "verified": 1725,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "57906D5C4B18CE0A96DBE33B3DBA322E2887A71064F4C553A19D17EAE7F21514",
+    "mutated_files_sha256": {
+      "specs\\encoder_payload.rs": "57906D5C4B18CE0A96DBE33B3DBA322E2887A71064F4C553A19D17EAE7F21514"
+    }
+  },
+  {
+    "control": "wrong-assignment-paired-model",
+    "exit": 101,
+    "verified": 1723,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "4D5A695F25139FCDCA8352DDA716EFC710ABFC4733ED0029C5A7D1D374BAD951",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\code_assign.rs": "4D5A695F25139FCDCA8352DDA716EFC710ABFC4733ED0029C5A7D1D374BAD951",
+      "specs\\encoder_tree.rs": "708DBDC22CE646B605DBBCFA3899D21F97E0267090540A739E2421F66CEE1C8A"
+    }
+  },
+  {
+    "control": "equivalent-assignment-paired-model",
+    "exit": 0,
+    "verified": 1726,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "AF28BCB34490E87CEC777744DD7E63551A0ADFC53C016E66D26A2192014A4EC2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\code_assign.rs": "AF28BCB34490E87CEC777744DD7E63551A0ADFC53C016E66D26A2192014A4EC2",
+      "specs\\encoder_tree.rs": "D7A40598C7ACC94239CF6333CAD432C9B2841111D5C32F75110A92B301B1E5AB"
+    }
+  }
+]

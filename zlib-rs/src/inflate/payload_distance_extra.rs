@@ -16,6 +16,7 @@ use vstd::prelude::*;
     requires width <= 15, *old(count) <= 64, *old(offset) <= 65535, *old(back) <= 45,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), result.0 <= 2, *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *final(offset) <= 98302, *final(back) <= 60,
         model::result(*old(word), *old(count), bit_specs::input_bits(input@), width,
             result.0 as nat, *final(word), *final(count), *old(offset), *old(back),

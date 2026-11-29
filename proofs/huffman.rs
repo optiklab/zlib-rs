@@ -101,6 +101,41 @@ pub(crate) proof fn root_codes_frame(lengths: Seq<u16>, work: Seq<u16>, processe
     }
 }
 
+pub proof fn length_base_step(symbol: nat)
+    requires 265 <= symbol <= 284,
+    ensures model::length_base(symbol)
+            == 2 * model::length_base((symbol - 4) as nat) - 3,
+        model::length_extra(symbol)
+            == model::length_extra((symbol - 4) as nat) + 1,
+{
+    if symbol >= 269 {
+        let group = model::length_extra(symbol);
+        let previous = model::capacity((group - 1) as nat);
+        let width = model::capacity(group);
+        let previous_block = model::capacity(group + 1);
+        let block = model::capacity(group + 2);
+        let offset = (symbol - 265) % 4;
+        assert((symbol - 265) / 4 == (symbol - 261) / 4 - 1);
+        assert((symbol - 269) % 4 == offset);
+        assert(model::length_extra((symbol - 4) as nat) == group - 1);
+        assert(width == 2 * previous);
+        assert(block == 2 * previous_block);
+        assert(model::length_base(symbol) == 3 + block + offset * width);
+        assert(model::length_base((symbol - 4) as nat)
+            == 3 + previous_block + offset * previous);
+        assert(3 + block + offset * width
+            == 2 * (3 + previous_block + offset * previous) - 3) by (nonlinear_arith)
+            requires width == 2 * previous, block == 2 * previous_block;
+    } else {
+        assert(265 <= symbol <= 268);
+        assert(model::capacity(1) == 2 && model::capacity(3) == 8) by (compute);
+        assert(model::length_extra(symbol) == 1);
+        assert((symbol - 265) % 4 == symbol - 265);
+        assert(model::length_base((symbol - 4) as nat) == symbol - 258);
+        assert(model::length_base(symbol) == 11 + 2 * (symbol - 265));
+    }
+}
+
 pub proof fn distance_base_step(symbol: nat)
     requires 4 <= symbol <= 29,
     ensures model::distance_base(symbol)

@@ -33,6 +33,7 @@ pub(crate) enum DynamicHeaderOutcome {
         *old(count) <= 64,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         bit_specs::cached_suffix(*old(word), *old(count), Seq::empty()) ==>
             bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
         *final(count) as int <= *old(count) as int + 8 * result.0 as int,

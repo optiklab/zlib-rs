@@ -22,10 +22,12 @@ pub fn deflate_huff(stream: &mut DeflateStream, flush: DeflateFlush) -> BlockSta
 
         /* Output a literal byte */
         let state = &mut stream.state;
-        let lc = state.window.filled()[state.strstart];
-        let bflush = state.tally_lit(lc);
-        state.lookahead -= 1;
-        state.strstart += 1;
+        let bflush = state.sym_buf.huff_batch(
+            state.window.filled(),
+            &mut state.l_desc.dyn_tree,
+            &mut state.lookahead,
+            &mut state.strstart,
+        );
         if bflush {
             flush_block!(stream, false);
         }

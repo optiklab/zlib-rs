@@ -14,6 +14,9 @@ pub(crate) mod byte;
 pub(crate) mod combine;
 #[path = "../zlib-rs/src/crc32/constants.rs"]
 pub(crate) mod constants;
+#[path = "../zlib-rs/src/crc32/fold_state.rs"]
+mod fold_state;
+pub(crate) use fold_state::Crc32Fold;
 #[path = "../zlib-rs/src/crc32/tables.rs"]
 pub(crate) mod tables;
 #[path = "../zlib-rs/src/crc32/word.rs"]

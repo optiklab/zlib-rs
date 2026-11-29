@@ -1,0 +1,158 @@
+[
+  {
+    "control": "equivalent-header-token-emission-code",
+    "exit": 0,
+    "verified": 1693,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "B12E8039A74099E98954006EB30169CD8EA9EE581564A163B0FFC0778049924C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "B12E8039A74099E98954006EB30169CD8EA9EE581564A163B0FFC0778049924C"
+    }
+  },
+  {
+    "control": "equivalent-header-token-emission-capacity",
+    "exit": 0,
+    "verified": 1693,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "DDF6E89E1982973A3FAE51DCD83972DC87ACD61FF0F6C84EDDFA3FD1672C0057",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "DDF6E89E1982973A3FAE51DCD83972DC87ACD61FF0F6C84EDDFA3FD1672C0057"
+    }
+  },
+  {
+    "control": "wrong-header-token-emission-code",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "69009CCA28570A33F0B85F59D950DE3F19CC15533EDBB8FF26BAAF82D7ADCB75",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "69009CCA28570A33F0B85F59D950DE3F19CC15533EDBB8FF26BAAF82D7ADCB75"
+    }
+  },
+  {
+    "control": "wrong-header-token-emission-code-width",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "28AC11FD318554BD4D31C2A858C927C27D9E40A1BB1A0BA66A7D6F9C5D6AFD34",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "28AC11FD318554BD4D31C2A858C927C27D9E40A1BB1A0BA66A7D6F9C5D6AFD34"
+    }
+  },
+  {
+    "control": "wrong-header-token-emission-extra",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "8B38CF7A17E933C33061D54E16AF15A75D0E688E86B9FE3C47D90F3933853E25",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "8B38CF7A17E933C33061D54E16AF15A75D0E688E86B9FE3C47D90F3933853E25"
+    }
+  },
+  {
+    "control": "wrong-header-token-emission-extra-width",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "35D4A58A0A125AC5EBA11E75906FDB8E52BFC59DFC78A5CCF5E38B016A9C7090",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "35D4A58A0A125AC5EBA11E75906FDB8E52BFC59DFC78A5CCF5E38B016A9C7090"
+    }
+  },
+  {
+    "control": "wrong-header-token-emission-skip-repeat",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "80C96C0712AF2E52538095389D5C0E67580E070CCC0DB7FFC15C5407A8CBE3DA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "80C96C0712AF2E52538095389D5C0E67580E070CCC0DB7FFC15C5407A8CBE3DA"
+    }
+  },
+  {
+    "control": "wrong-header-token-emission-offset",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "38376DD6EF26D43EEB0EFBD2794599488EDDFE1CF4A2680B3D05B6DE1297FD38",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "38376DD6EF26D43EEB0EFBD2794599488EDDFE1CF4A2680B3D05B6DE1297FD38"
+    }
+  },
+  {
+    "control": "wrong-header-token-emission-capacity",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "506133BFF28D0FD4E06DB7F717AF0D6889BDD9252ED1AC2537FD77D9C046C31F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_token.rs": "506133BFF28D0FD4E06DB7F717AF0D6889BDD9252ED1AC2537FD77D9C046C31F"
+    }
+  },
+  {
+    "control": "wrong-header-token-fields-repeat-16",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5EFEA3CC799DC3405005BA30A22DE2A3E97319A9508F21CFC7CD8F63299D5C26",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_words.rs": "5EFEA3CC799DC3405005BA30A22DE2A3E97319A9508F21CFC7CD8F63299D5C26"
+    }
+  },
+  {
+    "control": "wrong-header-token-fields-literal-extra",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E54FB9AB475E6CE3871C0DFA5F7F381F15504413DA3D375B8D0C5462EBA39F68",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_words.rs": "E54FB9AB475E6CE3871C0DFA5F7F381F15504413DA3D375B8D0C5462EBA39F68"
+    }
+  },
+  {
+    "control": "wrong-header-token-fields-domain",
+    "exit": 101,
+    "verified": 1692,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "ABAC46621A411D293ECDEC3501195775C55B7F7F510834D6D6301E151076FF64",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_words.rs": "ABAC46621A411D293ECDEC3501195775C55B7F7F510834D6D6301E151076FF64"
+    }
+  },
+  {
+    "control": "equivalent-header-token-fields-paired-width",
+    "exit": 0,
+    "verified": 1693,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "3804665F9140D505891A07A00B38A06A6735BDB47B41FC66DE44F4DA6BE18E5C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_words.rs": "3804665F9140D505891A07A00B38A06A6735BDB47B41FC66DE44F4DA6BE18E5C",
+      "specs\\dynamic_header.rs": "D8F5A0AB098C9D8C9959E1C114E2FEF0284DEC638C080EBAB33007E67B0178CC"
+    }
+  },
+  {
+    "control": "wrong-header-token-fields-paired-width",
+    "exit": 101,
+    "verified": 1689,
+    "errors": 4,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "40E55271EF260FC27FA8696FB2DC09908DB140D9D88E59C378BAB222E5D7A419",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_words.rs": "40E55271EF260FC27FA8696FB2DC09908DB140D9D88E59C378BAB222E5D7A419",
+      "specs\\dynamic_header.rs": "DD4364B187F41E9269A1E48BFC5A18A31C44AF8CC095EFF7C29BF89635CCFAD0"
+    }
+  }
+]

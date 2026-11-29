@@ -1,0 +1,125 @@
+[
+  {
+    "control": "equivalent-fixed-cost-prefix-paired-weight",
+    "exit": 0,
+    "verified": 1642,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "3C48BF7672B1A5E38DD539607F6054A7683BB6A9C0EB6715FF4531C3971A45DB",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "3C48BF7672B1A5E38DD539607F6054A7683BB6A9C0EB6715FF4531C3971A45DB",
+      "specs\\encoder_length_cost.rs": "A00E559FDCBB4CD808639E4253BC8698455164000795193715F9FEE1484598CA"
+    }
+  },
+  {
+    "control": "wrong-fixed-cost-prefix-paired-weight",
+    "exit": 101,
+    "verified": 1637,
+    "errors": 5,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "A102A111541CBAB8268D2FC532A60B45AD19E69E029B1EE7B0307669CC704D3E",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "A102A111541CBAB8268D2FC532A60B45AD19E69E029B1EE7B0307669CC704D3E",
+      "specs\\encoder_length_cost.rs": "75F25940F38E51ED4244687B3449EFEA08CF884AE9D2A867B4D5E7DA03B52088"
+    }
+  },
+  {
+    "control": "equivalent-fixed-padding-zero-extra",
+    "exit": 0,
+    "verified": 1642,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "1FCB6BA63FA6C94D6F9357B59A7F541DD68537D58362E3C20930E1B0DC0F581C",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "1FCB6BA63FA6C94D6F9357B59A7F541DD68537D58362E3C20930E1B0DC0F581C"
+    }
+  },
+  {
+    "control": "wrong-fixed-padding-last-extra",
+    "exit": 101,
+    "verified": 1641,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "865DDD53E41E58BD2E3F034F34A3C8142E7CD41609F7F5BC6AA03ED624C8CB1F",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "865DDD53E41E58BD2E3F034F34A3C8142E7CD41609F7F5BC6AA03ED624C8CB1F"
+    }
+  },
+  {
+    "control": "equivalent-fixed-padding-delta",
+    "exit": 0,
+    "verified": 1642,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "BB7C23C874AC292526106E52C206AF659672BC53C11D6F516883EBCF2B749ED1",
+    "mutated_files_sha256": {
+      "proofs\\encoder_length_encoded_cost.rs": "BB7C23C874AC292526106E52C206AF659672BC53C11D6F516883EBCF2B749ED1"
+    }
+  },
+  {
+    "control": "wrong-fixed-padding-delta",
+    "exit": 101,
+    "verified": 1640,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "56517807710E910287ED3CB2305E67F64899FB352F482A3D91AB223E70E55827",
+    "mutated_files_sha256": {
+      "proofs\\encoder_length_encoded_cost.rs": "56517807710E910287ED3CB2305E67F64899FB352F482A3D91AB223E70E55827"
+    }
+  },
+  {
+    "control": "wrong-fixed-padding-maximum",
+    "exit": 101,
+    "verified": 1640,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5C85A6AAB6C5384BA1478130D5016441DB65C06C59359854B661E5E5B611F595",
+    "mutated_files_sha256": {
+      "proofs\\encoder_length_encoded_cost.rs": "5C85A6AAB6C5384BA1478130D5016441DB65C06C59359854B661E5E5B611F595"
+    }
+  },
+  {
+    "control": "equivalent-fixed-padding-guard",
+    "exit": 0,
+    "verified": 1642,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "CE612B555D773BACCD867912E86A4FC98ED0FDDF435A994712C052AF1962FF34",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_build.rs": "CE612B555D773BACCD867912E86A4FC98ED0FDDF435A994712C052AF1962FF34"
+    }
+  },
+  {
+    "control": "wrong-fixed-padding-raw-cost",
+    "exit": 101,
+    "verified": 1640,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "526418A2EAFB08BE4502E467666F33C666AE8A1C7834A46C88A13F03169B3043",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_build.rs": "526418A2EAFB08BE4502E467666F33C666AE8A1C7834A46C88A13F03169B3043"
+    }
+  },
+  {
+    "control": "wrong-fixed-padding-descriptor-cost",
+    "exit": 101,
+    "verified": 1641,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "89DCD470B1C808A91F9B6EB655E8AA9764C98ABAEC1B938F57AD6DCBFA491E33",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_desc.rs": "89DCD470B1C808A91F9B6EB655E8AA9764C98ABAEC1B938F57AD6DCBFA491E33"
+    }
+  },
+  {
+    "control": "wrong-fixed-padding-sequence-cost",
+    "exit": 101,
+    "verified": 1641,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "07C605A84960129C03F7128F8E5C7C73B58319AB3DAD9F1BEE3195BD0E984AE9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_sequence.rs": "07C605A84960129C03F7128F8E5C7C73B58319AB3DAD9F1BEE3195BD0E984AE9"
+    }
+  }
+]

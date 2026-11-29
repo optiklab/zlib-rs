@@ -96,6 +96,7 @@ pub(crate) fn distance_step(code: Code, offset: &mut usize, extra: &mut usize) -
     requires payload_symbol_specs::ready(table@, width, true), *old(count) <= 64,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), result.0 <= 2, *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         model::literal_read(table@, width, *old(word), *old(count), bit_specs::input_bits(input@),
             result.0 as nat, *final(word), *final(count), *old(length), *old(extra),
             *final(back), *final(length), *final(extra), result.1),

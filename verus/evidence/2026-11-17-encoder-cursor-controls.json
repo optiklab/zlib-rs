@@ -1,0 +1,138 @@
+[
+  {
+    "control": "equivalent-encoder-cursor-boundary",
+    "exit": 0,
+    "verified": 1461,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "600D4DCD0C03FEBA059E330C5DF3213AE1C307317786F42A7382FD3F848F59E4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_cursor.rs": "600D4DCD0C03FEBA059E330C5DF3213AE1C307317786F42A7382FD3F848F59E4"
+    }
+  },
+  {
+    "control": "wrong-encoder-cursor-lookahead",
+    "exit": 101,
+    "verified": 1459,
+    "errors": 2,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "7AB7F2A848270A596D496601CEC66BAAD76E4BDBF4D25D464F5D3EF777547F71",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_cursor.rs": "7AB7F2A848270A596D496601CEC66BAAD76E4BDBF4D25D464F5D3EF777547F71"
+    }
+  },
+  {
+    "control": "wrong-encoder-cursor-advance",
+    "exit": 101,
+    "verified": 1460,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "9028C7DADC298AA0D9C697D8C9DED08544387BA516096E251D35D6E2D3A876DD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_cursor.rs": "9028C7DADC298AA0D9C697D8C9DED08544387BA516096E251D35D6E2D3A876DD"
+    }
+  },
+  {
+    "control": "wrong-encoder-cursor-previous",
+    "exit": 101,
+    "verified": 1460,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "684AA22C8F61617C4AC327DC71723DDA3F9D58A2A515CFB1945FE657F4C16B45",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_cursor.rs": "684AA22C8F61617C4AC327DC71723DDA3F9D58A2A515CFB1945FE657F4C16B45"
+    }
+  },
+  {
+    "control": "equivalent-encoder-cursor-paired-limit",
+    "exit": 0,
+    "verified": 1461,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "41DC669F179E0718E94FC71EBBFEA1667EE3AC3EE52ECC23FB55368336C5780C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_cursor.rs": "41DC669F179E0718E94FC71EBBFEA1667EE3AC3EE52ECC23FB55368336C5780C",
+      "specs\\encoder_tree_cursor.rs": "23527B36F95FB74B6AAAF9C4B4425A9A88A9BCD97F33345C8ED19F6AA40CB254"
+    }
+  },
+  {
+    "control": "wrong-encoder-cursor-paired-limit",
+    "exit": 101,
+    "verified": 1459,
+    "errors": 2,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "E4A77E9842C6E335C88460F92403EA3EC23718764B86D989409A45C0128576B5",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_cursor.rs": "E4A77E9842C6E335C88460F92403EA3EC23718764B86D989409A45C0128576B5",
+      "specs\\encoder_tree_cursor.rs": "926DA06700CEB629073EBE25D2165BC9AD2C62DD5DB44A2D7CBF3213CDFB0971"
+    }
+  },
+  {
+    "control": "equivalent-encoder-runs-long-extra",
+    "exit": 0,
+    "verified": 1461,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "DF09873C3EEE3625205DF8E035A5BD67175C786AD529EF591927417AC5C4C0BD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_run.rs": "DF09873C3EEE3625205DF8E035A5BD67175C786AD529EF591927417AC5C4C0BD"
+    }
+  },
+  {
+    "control": "wrong-encoder-runs-literal",
+    "exit": 101,
+    "verified": 1460,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "804670EFC4E69370D2D057BB9434349F5704EC98340EF51C34E83FCBEEFC1E30",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_run.rs": "804670EFC4E69370D2D057BB9434349F5704EC98340EF51C34E83FCBEEFC1E30"
+    }
+  },
+  {
+    "control": "equivalent-encoder-runs-paired-literal",
+    "exit": 0,
+    "verified": 1461,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0C9A801F91B07A036F868283D31622A1F774F24DBCAF0A55C4A529B8E26251DF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_run.rs": "0C9A801F91B07A036F868283D31622A1F774F24DBCAF0A55C4A529B8E26251DF",
+      "specs\\encoder_tree_runs.rs": "7D131EFA46584F01A5CCCB798283991D1C1A1E8BB2B09A132805CB0EF7517D68"
+    }
+  },
+  {
+    "control": "wrong-encoder-runs-paired-literal",
+    "exit": 101,
+    "verified": 1459,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "804670EFC4E69370D2D057BB9434349F5704EC98340EF51C34E83FCBEEFC1E30",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_run.rs": "804670EFC4E69370D2D057BB9434349F5704EC98340EF51C34E83FCBEEFC1E30",
+      "specs\\encoder_tree_runs.rs": "98F56CDB135C33FFCD116EBD2D90EE365782C0E58B2907122ACB173EEFC386DD"
+    }
+  },
+  {
+    "control": "wrong-encoder-runs-record-frequency",
+    "exit": 101,
+    "verified": 1460,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "5FAAB63B6F8B61A5CAA6720C7F47D1AB86AD8944CCB6407DB343B19E9A05CF27",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "5FAAB63B6F8B61A5CAA6720C7F47D1AB86AD8944CCB6407DB343B19E9A05CF27"
+    }
+  },
+  {
+    "control": "wrong-encoder-runs-discard-emissions",
+    "exit": 101,
+    "verified": 1460,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "249BA5722D040C811EA80FD172804B6EAB2CB7A25ED88E531C656289FC73206E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "249BA5722D040C811EA80FD172804B6EAB2CB7A25ED88E531C656289FC73206E"
+    }
+  }
+]

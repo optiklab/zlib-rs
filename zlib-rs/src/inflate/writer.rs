@@ -1,97 +1,19 @@
 use core::fmt;
+#[cfg(test)]
 use core::mem::MaybeUninit;
 use core::ops::Range;
 
-use crate::cpu_features::CpuFeatures;
+#[cfg(test)]
 use crate::weak_slice::WeakSliceMut;
 
-pub struct Writer<'a> {
-    buf: WeakSliceMut<'a, MaybeUninit<u8>>,
-    filled: usize,
-}
+mod owned;
+#[cfg(test)]
+use owned::copy_chunk_unchecked;
+pub use owned::Writer;
 
 impl<'a> Writer<'a> {
-    /// Creates a new `Writer` from a fully initialized buffer.
-    #[inline]
-    pub fn new(buf: &'a mut [u8]) -> Writer<'a> {
-        // SAFETY: Because buf is a slice, most of the preconditions for
-        // core::slice::from_raw_parts_mut are satisfied:
-        // * buf.as_mut_ptr() is non-null.
-        // * The memory range is within a single allocated object.
-        // * buf is mutable, so the range is valid for both reads
-        //   and writes of up to buf.len() * size_of::<u8>() bytes.
-        // * The contents of the slice are initialized.
-        // * buf.as_mut_ptr() + buf.len() does not wrap around
-        //   the end of the address space.
-        // The remaining precondition is enforced by the borrow checker when this function is called:
-        // * The memory range cannot be accessed through any other pointer for the
-        //   duration of lifetime 'a.
-        unsafe { Self::new_uninit(buf.as_mut_ptr(), buf.len()) }
-    }
-
-    /// Creates a new `Writer` from an uninitialized buffer.
-    ///
-    /// # Safety
-    ///
-    /// The arguments must satisfy the requirements of [`core::slice::from_raw_parts_mut`].
-    #[inline]
-    pub unsafe fn new_uninit(ptr: *mut u8, len: usize) -> Writer<'a> {
-        // SAFETY: The preconditions for WeakSliceMut::from_raw_parts_mut are the same
-        // as for core::slice::from_raw_parts_mut, and the caller is responsible for
-        // ensuring the latter.
-        let buf = unsafe { WeakSliceMut::from_raw_parts_mut(ptr as *mut MaybeUninit<u8>, len) };
-        Writer { buf, filled: 0 }
-    }
-
-    #[inline]
-    pub unsafe fn new_uninit_raw(ptr: *mut u8, len: usize, capacity: usize) -> Writer<'a> {
-        let buf =
-            unsafe { WeakSliceMut::from_raw_parts_mut(ptr as *mut MaybeUninit<u8>, capacity) };
-        Writer { buf, filled: len }
-    }
-
-    /// Pointer to where the next byte will be written
-    #[inline]
-    pub fn next_out(&mut self) -> *mut MaybeUninit<u8> {
-        self.buf.as_mut_ptr().wrapping_add(self.filled).cast()
-    }
-
-    /// Returns the total capacity of the buffer.
-    #[inline]
-    pub fn capacity(&self) -> usize {
-        self.buf.len()
-    }
-
-    /// Returns the length of the filled part of the buffer
-    #[inline]
-    pub fn len(&self) -> usize {
-        self.filled
-    }
-
-    /// Returns a shared reference to the filled portion of the buffer.
-    #[inline]
-    pub fn filled(&self) -> &[u8] {
-        // SAFETY: the filled area of the buffer is always initialized, and self.filled is always
-        // in-bounds.
-        unsafe { core::slice::from_raw_parts(self.buf.as_ptr().cast(), self.filled) }
-    }
-
-    /// Returns the number of bytes at the end of the slice that have not yet been filled.
-    #[inline]
-    pub fn remaining(&self) -> usize {
-        self.capacity() - self.filled
-    }
-
-    #[inline]
-    pub fn is_full(&self) -> bool {
-        self.filled == self.buf.len()
-    }
-
-    pub fn push(&mut self, byte: u8) {
-        super::literal_output::push(self.buf.as_mut_slice(), &mut self.filled, byte);
-    }
-
     /// Appends data to the buffer
+    #[cfg(test)]
     #[inline(always)]
     pub fn extend(&mut self, buf: &[u8]) {
         // using simd here (on x86_64) was not fruitful
@@ -100,96 +22,6 @@ impl<'a> Writer<'a> {
             &mut self.filled,
             slice_to_uninit(buf),
         );
-    }
-
-    #[inline(always)]
-    pub fn extend_from_window(&mut self, window: &super::window::Window, range: Range<usize>) {
-        self.extend_from_window_with_features::<{ CpuFeatures::NONE }>(window, range)
-    }
-
-    pub fn extend_from_window_with_features<const FEATURES: usize>(
-        &mut self,
-        window: &super::window::Window,
-        range: Range<usize>,
-    ) {
-        match FEATURES {
-            #[cfg(target_arch = "x86_64")]
-            CpuFeatures::AVX2 => self.extend_from_window_help::<32>(window, range),
-            _ => self.extend_from_window_runtime_dispatch(window, range),
-        }
-    }
-
-    fn extend_from_window_runtime_dispatch(
-        &mut self,
-        window: &super::window::Window,
-        range: Range<usize>,
-    ) {
-        // NOTE: the dynamic check for avx512 makes avx2 slower. Measure this carefully before re-enabling
-        //
-        //        #[cfg(target_arch = "x86_64")]
-        //        if crate::cpu_features::is_enabled_avx512() {
-        //            return self.extend_from_window_help::<64>(window, range);
-        //        }
-
-        #[cfg(target_arch = "x86_64")]
-        if crate::cpu_features::is_enabled_avx2_and_bmi2() {
-            return self.extend_from_window_help::<32>(window, range);
-        }
-
-        #[cfg(target_arch = "x86_64")]
-        if crate::cpu_features::is_enabled_sse() {
-            return self.extend_from_window_help::<16>(window, range);
-        }
-
-        #[cfg(target_arch = "aarch64")]
-        if crate::cpu_features::is_enabled_neon() {
-            return self.extend_from_window_help::<16>(window, range);
-        }
-
-        #[cfg(all(target_arch = "loongarch64", feature = "lsx"))]
-        if crate::cpu_features::is_enabled_lsx() {
-            return self.extend_from_window_help::<16>(window, range);
-        }
-
-        #[cfg(target_arch = "wasm32")]
-        if crate::cpu_features::is_enabled_simd128() {
-            return self.extend_from_window_help::<16>(window, range);
-        }
-
-        self.extend_from_window_help::<8>(window, range)
-    }
-
-    #[inline(always)]
-    fn extend_from_window_help<const N: usize>(
-        &mut self,
-        window: &super::window::Window,
-        range: Range<usize>,
-    ) {
-        let len = range.end - range.start;
-
-        if self.remaining() >= len + N {
-            // SAFETY: we know that our window has at least a N extra bytes
-            // at the end, making it always safe to perform an (unaligned) Chunk read anywhere in
-            // the window slice.
-            //
-            // The calling function checks for CPU features requirements for C.
-            unsafe {
-                let src = window.as_ptr();
-                Self::copy_chunk_unchecked::<N>(
-                    src.wrapping_add(range.start).cast(),
-                    self.next_out(),
-                    len,
-                )
-            }
-            self.filled += len;
-        } else {
-            let buf = &window.as_slice()[range];
-            super::output_append::append(
-                self.buf.as_mut_slice(),
-                &mut self.filled,
-                slice_to_uninit(buf),
-            );
-        }
     }
 
     /// Variant of `extend_from_window` used with `inflateBack`. It does not attempt a chunked
@@ -209,202 +41,6 @@ impl<'a> Writer<'a> {
 
         self.filled += len;
     }
-
-    #[inline(always)]
-    pub fn copy_match(&mut self, offset_from_end: usize, length: usize) {
-        self.copy_match_with_features::<{ CpuFeatures::NONE }>(offset_from_end, length)
-    }
-
-    #[inline(always)]
-    pub fn copy_match_with_features<const FEATURES: usize>(
-        &mut self,
-        offset_from_end: usize,
-        length: usize,
-    ) {
-        match FEATURES {
-            #[cfg(target_arch = "x86_64")]
-            CpuFeatures::AVX2 => self.copy_match_help::<32>(offset_from_end, length),
-            _ => self.copy_match_runtime_dispatch(offset_from_end, length),
-        }
-    }
-
-    fn copy_match_runtime_dispatch(&mut self, offset_from_end: usize, length: usize) {
-        // NOTE: the dynamic check for avx512 makes avx2 slower. Measure this carefully before re-enabling
-        //
-        //        #[cfg(target_arch = "x86_64")]
-        //        if crate::cpu_features::is_enabled_avx512() {
-        //            return self.copy_match_help::<core::arch::x86_64::__m512i>(offset_from_end, length);
-        //        }
-
-        #[cfg(target_arch = "x86_64")]
-        if crate::cpu_features::is_enabled_avx2_and_bmi2() {
-            return self.copy_match_help::<32>(offset_from_end, length);
-        }
-
-        #[cfg(target_arch = "x86_64")]
-        if crate::cpu_features::is_enabled_sse() {
-            return self.copy_match_help::<16>(offset_from_end, length);
-        }
-
-        #[cfg(target_arch = "aarch64")]
-        if crate::cpu_features::is_enabled_neon() {
-            return self.copy_match_help::<16>(offset_from_end, length);
-        }
-
-        #[cfg(all(target_arch = "loongarch64", feature = "lsx"))]
-        if crate::cpu_features::is_enabled_lsx() {
-            return self.copy_match_help::<16>(offset_from_end, length);
-        }
-
-        #[cfg(target_arch = "wasm32")]
-        if crate::cpu_features::is_enabled_simd128() {
-            return self.copy_match_help::<16>(offset_from_end, length);
-        }
-
-        self.copy_match_help::<8>(offset_from_end, length)
-    }
-
-    #[inline(always)]
-    fn copy_match_help<const N: usize>(&mut self, offset_from_end: usize, length: usize) {
-        let capacity = self.buf.len();
-        let len = super::match_append::extent(self.filled, length, capacity, N);
-        let buf = &mut self.buf.as_mut_slice()[..len];
-
-        let current = self.filled;
-        // Note also that the referenced string may overlap the current
-        // position; for example, if the last 2 bytes decoded have values
-        // X and Y, a string reference with <length = 5, distance = 2>
-        // adds X,Y,X,Y,X to the output stream.
-
-        if length > offset_from_end {
-            match offset_from_end {
-                1 => {
-                    super::match_fill::append(buf, &mut self.filled, length);
-                }
-                _ => {
-                    // there is a SIMD implementation of this logic, which _should_ be faster, but
-                    // isn't in measurements on x86_64. It still might be for other architectures,
-                    // adds a lot of complexity and unsafe code.
-                    super::match_append::copy_forward(
-                        buf,
-                        &mut self.filled,
-                        offset_from_end,
-                        length,
-                    );
-                }
-            }
-        } else {
-            self.filled += length;
-            Self::copy_chunked_within::<N>(buf, capacity, current, offset_from_end, length);
-        }
-    }
-
-    /// Variant of `copy_match` used with `inflateBack`. It does not attempt a chunked
-    /// copy, because there is no padding at the end.
-    #[inline(always)]
-    pub fn copy_match_back(&mut self, offset_from_end: usize, length: usize) {
-        let capacity = self.buf.len();
-        let len = super::match_append::extent(self.filled, length, capacity, 0);
-        let buf = &mut self.buf.as_mut_slice()[..len];
-
-        // Note also that the referenced string may overlap the current
-        // position; for example, if the last 2 bytes decoded have values
-        // X and Y, a string reference with <length = 5, distance = 2>
-        // adds X,Y,X,Y,X to the output stream.
-
-        match offset_from_end {
-            1 => {
-                super::match_fill::append(buf, &mut self.filled, length);
-            }
-            _ => {
-                super::match_append::copy_forward(buf, &mut self.filled, offset_from_end, length);
-            }
-        }
-    }
-
-    #[inline(always)]
-    fn copy_chunked_within<const N: usize>(
-        buf: &mut [MaybeUninit<u8>],
-        capacity: usize,
-        current: usize,
-        offset_from_end: usize,
-        length: usize,
-    ) {
-        let start = current.checked_sub(offset_from_end).expect("in bounds");
-
-        if current + length + N < capacity {
-            let ptr = buf.as_mut_ptr();
-            // SAFETY: if statement and checked_sub ensures we stay in bounds.
-            unsafe { Self::copy_chunk_unchecked::<N>(ptr.add(start), ptr.add(current), length) }
-        } else {
-            // a full simd copy does not fit in the output buffer
-            super::match_nonoverlap::copy_nonoverlapping(buf, start, current, length);
-        }
-    }
-
-    /// # Safety
-    ///
-    /// `src..src + length` must be safe to perform reads in chunks of N elements until
-    /// `src + length` is reached. `dst` must be safe to (unaligned) write that number of chunks.
-    #[inline(always)]
-    unsafe fn copy_chunk_unchecked<const N: usize>(
-        mut src: *const MaybeUninit<u8>,
-        mut dst: *mut MaybeUninit<u8>,
-        length: usize,
-    ) {
-        if length == 0 {
-            return;
-        }
-
-        // SAFETY: The caller ensured that src + length is within (or just at the end of)
-        // a readable range of bytes. LLVM disallows allocations bigger than isize::MAX,
-        // so if src..src+length is a valid allocation (a precondition of this function)
-        // the length will never exceed isize::MAX.
-        let end = unsafe { src.add(length) };
-
-        // SAFETY: We checked above that length != 0, so there is at least one chunk remaining.
-        let chunk = unsafe { load_chunk::<N>(src) };
-        unsafe { store_chunk::<N>(dst, chunk) };
-
-        // SAFETY: src and dest haven't been modified yet, and we checked above that
-        // length != 0, so adding one chunk (N bytes) to both src and dst will result in
-        // a pointer in (or just at the end of) each of the underlying buffers.
-        src = unsafe { src.add(N) };
-        dst = unsafe { dst.add(N) };
-
-        while src < end {
-            // SAFETY: The caller ensured that src and dst contain enough bytes to support
-            // reads (from src) or writes (to dst) up to and including the chunk that contains
-            // end. Note that, if length is not a multiple of N, we will copy up to N-1 bytes
-            // past end.
-            let chunk = unsafe { load_chunk::<N>(src) };
-            unsafe { store_chunk::<N>(dst, chunk) };
-
-            // SAFETY: Because src is currently < end, we have at least one more chunk available
-            // to copy, so there is room to advance the pointers by N within both the src and
-            // dst bufs.
-            src = unsafe { src.add(N) };
-            dst = unsafe { dst.add(N) };
-        }
-    }
-}
-
-/// # Safety
-///
-/// Must be valid to read a `[u8; N]` value from `from` with an unaligned read.
-#[inline(always)]
-unsafe fn load_chunk<const N: usize>(from: *const MaybeUninit<u8>) -> [MaybeUninit<u8>; N] {
-    // SAFETY: Checked by the caller.
-    unsafe { core::ptr::read_unaligned(from.cast::<[MaybeUninit<u8>; N]>()) }
-}
-
-/// # Safety
-///
-/// Must be valid to write a `[u8; N]` value to `out` with an unaligned write.
-#[inline(always)]
-unsafe fn store_chunk<const N: usize>(out: *mut MaybeUninit<u8>, chunk: [MaybeUninit<u8>; N]) {
-    // SAFETY: checked by the caller.
-    unsafe { core::ptr::write_unaligned(out.cast(), chunk) }
 }
 
 impl fmt::Debug for Writer<'_> {
@@ -417,6 +53,7 @@ impl fmt::Debug for Writer<'_> {
     }
 }
 
+#[cfg(test)]
 fn slice_to_uninit(slice: &[u8]) -> &[MaybeUninit<u8>] {
     unsafe { &*(slice as *const [u8] as *const [MaybeUninit<u8>]) }
 }
@@ -424,6 +61,200 @@ fn slice_to_uninit(slice: &[u8]) -> &[MaybeUninit<u8>] {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn handoff_restores_prefix_cursor_capacity_and_unused_bytes() {
+        for capacity in [0, 1, 2, 8, 64] {
+            let mut output = vec![0xa5; capacity + 2];
+            let base = output[1..].as_mut_ptr();
+            let mut writer = Writer::new(&mut output[1..1 + capacity]);
+            let mut expected = Vec::new();
+            for input in [&[17, 23][..], &[], &[42, 99, 101]] {
+                let mut working = writer.take();
+                assert_eq!(
+                    (writer.capacity(), writer.len(), writer.remaining()),
+                    (0, 0, 0)
+                );
+                assert_eq!(working.capacity(), capacity);
+                assert_eq!(working.filled(), expected);
+                let available = capacity - expected.len();
+                let copied = available.min(input.len());
+                assert_eq!(
+                    working.copy_stored(input, input.len()),
+                    (copied, input.len() - copied)
+                );
+                expected.extend_from_slice(&input[..copied]);
+                writer.restore(working);
+                assert_eq!(writer.filled(), expected);
+                assert_eq!(writer.remaining(), capacity - expected.len());
+                assert_eq!(
+                    writer.next_out().cast::<u8>(),
+                    base.wrapping_add(expected.len())
+                );
+            }
+            assert_eq!(output[0], 0xa5);
+            assert_eq!(&output[1..1 + expected.len()], expected);
+            assert!(output[1 + expected.len()..]
+                .iter()
+                .all(|&byte| byte == 0xa5));
+        }
+    }
+
+    #[test]
+    fn chunk_copy_preserves_unproduced_output_at_every_chunk_boundary() {
+        fn check<const N: usize>() {
+            let source: Vec<u8> = (0..3 * N + 1).map(|i| (i % 127) as u8).collect();
+            for length in [0, 1, N - 1, N, N + 1, 2 * N - 1, 2 * N] {
+                let mut output = vec![0xa5; source.len() + 2];
+                unsafe {
+                    super::copy_chunk_unchecked::<N>(
+                        source.as_ptr().cast(),
+                        output.as_mut_ptr().add(1).cast(),
+                        length,
+                    );
+                }
+                assert_eq!(&output[1..1 + length], &source[..length]);
+                assert_eq!(output[0], 0xa5);
+                assert!(
+                    output[1 + length..].iter().all(|&byte| byte == 0xa5),
+                    "chunk width {N}, logical length {length}"
+                );
+            }
+        }
+        check::<8>();
+        check::<16>();
+        check::<32>();
+        check::<64>();
+    }
+
+    #[test]
+    fn chunk_copy_accepts_shared_input_with_uninitialized_padding() {
+        fn check<const N: usize>() {
+            let mut source = [MaybeUninit::uninit(); N];
+            source[..3].copy_from_slice(&[
+                MaybeUninit::new(17),
+                MaybeUninit::new(23),
+                MaybeUninit::new(42),
+            ]);
+            // Only the prefix is initialized; the remaining read padding stays uninitialized.
+            let prefix = unsafe { core::slice::from_raw_parts(source.as_ptr().cast::<u8>(), 3) };
+            let mut output = [0xa5; 6];
+            unsafe {
+                super::copy_chunk_unchecked::<N>(
+                    source.as_ptr(),
+                    output.as_mut_ptr().add(1).cast(),
+                    3,
+                );
+            }
+            assert_eq!(&output[1..4], prefix);
+            assert_eq!(output, [0xa5, 17, 23, 42, 0xa5, 0xa5]);
+        }
+        check::<8>();
+        check::<16>();
+        check::<32>();
+        check::<64>();
+    }
+
+    #[test]
+    fn stored_decoder_copy_settles_reader_writer_and_block_length() {
+        let input: Vec<u8> = (0..17).map(|index| (index * 37 + 3) as u8).collect();
+        for length in [0usize, 1, 7, 65_535] {
+            for available in [0, 1, 8, 17] {
+                for capacity in [0, 1, 7, 19] {
+                    for prefix in [0, capacity / 2, capacity] {
+                        let mut output = vec![0xa5; capacity + 2];
+                        let copied = length.min(available).min(capacity - prefix);
+                        {
+                            let mut reader =
+                                crate::inflate::bitreader::BitReader::new(&input[..available]);
+                            let mut writer = Writer::new(&mut output[1..1 + capacity]);
+                            writer.extend(&vec![0x5a; prefix]);
+                            let mut left = length;
+                            let complete = crate::inflate::stored_decode::copy_block(
+                                &mut reader,
+                                &mut writer,
+                                &mut left,
+                            );
+                            assert_eq!(complete, copied == length);
+                            assert_eq!(left, length - copied);
+                            assert_eq!(reader.as_slice(), &input[copied..available]);
+                            assert_eq!(reader.bits_in_buffer(), 0);
+                            assert_eq!(writer.filled().len(), prefix + copied);
+                            assert!(writer.filled()[..prefix].iter().all(|byte| *byte == 0x5a));
+                            assert_eq!(&writer.filled()[prefix..], &input[..copied]);
+                        }
+                        assert_eq!(output[0], 0xa5);
+                        assert!(output[1 + prefix + copied..]
+                            .iter()
+                            .all(|byte| *byte == 0xa5));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn stored_copy_matches_original_budgets_bytes_and_frames() {
+        let input: Vec<u8> = (0..80).map(|index| (index * 37) as u8).collect();
+        for left in [0, 1, 7, 31, 65_535] {
+            for available in [0, 1, 8, 39, 80] {
+                for capacity in [0, 1, 7, 16, 79, 80] {
+                    for prefix in [0, capacity / 2, capacity] {
+                        let mut actual = vec![0xa5; capacity];
+                        let mut expected = actual.clone();
+                        let mut writer = Writer::new(&mut actual);
+                        let mut original = Writer::new(&mut expected);
+                        writer.extend(&input[..prefix]);
+                        original.extend(&input[..prefix]);
+                        let (copy, remaining) = writer.copy_stored(&input[..available], left);
+                        let old_copy = left.min(original.remaining()).min(available);
+                        assert_eq!(copy, old_copy);
+                        original.extend(&input[..old_copy]);
+                        assert_eq!(remaining, left - old_copy);
+                        assert_eq!(writer.filled(), original.filled());
+                        assert_eq!(writer.remaining(), original.remaining());
+                        assert_eq!(actual, expected);
+                    }
+                }
+            }
+        }
+        assert!(input
+            .iter()
+            .enumerate()
+            .all(|(index, byte)| *byte == (index * 37) as u8));
+    }
+
+    #[test]
+    fn stored_copy_resumes_with_uninitialized_output_and_leaves_next_block() {
+        let input: Vec<u8> = (0..68).map(|index| (index * 53) as u8).collect();
+        for input_chunk in [1, 2, 7, 64, 68] {
+            for output_chunk in [1, 3, 8, 64] {
+                let mut left = 64;
+                let mut consumed = 0;
+                let mut collected = Vec::new();
+                while left != 0 {
+                    let mut storage = [MaybeUninit::uninit(); 66];
+                    storage[65] = MaybeUninit::new(0xa5);
+                    // SAFETY: this live allocation covers the exposed output capacity.
+                    let mut writer =
+                        unsafe { Writer::new_uninit(storage.as_mut_ptr().cast(), output_chunk) };
+                    let available = input_chunk.min(input.len() - consumed);
+                    let (copy, remaining) =
+                        writer.copy_stored(&input[consumed..consumed + available], left);
+                    assert_ne!(copy, 0);
+                    consumed += copy;
+                    left = remaining;
+                    collected.extend_from_slice(writer.filled());
+                    assert_eq!(collected, input[..consumed]);
+                    assert_eq!(left + consumed, 64);
+                    // SAFETY: this initialized guard is outside the writer's capacity.
+                    assert_eq!(unsafe { storage[65].assume_init() }, 0xa5);
+                }
+                assert_eq!(collected, input[..64]);
+                assert_eq!(&input[consumed..], &input[64..]);
+            }
+        }
+    }
 
     #[test]
     fn literal_push_preserves_prefix_and_unused_output() {
@@ -435,6 +266,96 @@ mod test {
             assert_eq!(writer.filled(), &[0, 0xff]);
         }
         assert_eq!(output, [0, 0xff, 0xa5, 0xa5]);
+    }
+
+    #[test]
+    fn raw_writer_resumes_initialized_prefix_and_preserves_tail() {
+        let mut output = [17, 0xa5, 0xa5, 0xa5, 0xa5];
+        {
+            // SAFETY: exclusive initialized storage covers the full range.
+            let mut writer =
+                unsafe { Writer::new_uninit_raw(output.as_mut_ptr(), 1, output.len()) };
+            assert_eq!(writer.copy_stored(&[23, 42, 99], 2), (2, 0));
+            assert_eq!(writer.filled(), &[17, 23, 42]);
+            assert_eq!(writer.remaining(), 2);
+            assert_eq!(writer.copy_stored(&[], 3), (0, 3));
+        }
+        assert_eq!(output, [17, 23, 42, 0xa5, 0xa5]);
+    }
+
+    #[test]
+    fn back_matches_preserve_prefix_and_unused_output() {
+        let history = b"XYZ";
+        for distance in 1..=history.len() {
+            for length in [0, 1, 2, 3, 7, 17] {
+                for spare in [0, 4] {
+                    let mut output = vec![0xa5; history.len() + length + spare];
+                    let mut expected = history.to_vec();
+                    for _ in 0..length {
+                        expected.push(expected[expected.len() - distance]);
+                    }
+                    {
+                        let mut writer = Writer::new(&mut output);
+                        assert_eq!(
+                            writer.copy_stored(history, history.len()),
+                            (history.len(), 0)
+                        );
+                        writer.copy_match_back(distance, length);
+                        assert_eq!(writer.filled(), expected);
+                        assert_eq!(writer.remaining(), spare);
+                    }
+                    assert_eq!(&output[..expected.len()], expected);
+                    assert!(output[expected.len()..].iter().all(|byte| *byte == 0xa5));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn window_fallback_copies_exact_ranges_and_preserves_frames() {
+        let mut history = [0xa5; 72];
+        history[..8].copy_from_slice(b"ABCDEFGH");
+        let original = history;
+        {
+            let mut window = unsafe {
+                super::super::window::Window::from_raw_parts(history.as_mut_ptr(), history.len())
+            };
+            unsafe { window.set_have(8) };
+            for start in 0..=8 {
+                for end in start..=8 {
+                    for prefix in [0, 2] {
+                        for spare in [0, 3] {
+                            let capacity = prefix + end - start + spare;
+                            let mut output = vec![0xa5; capacity + 1];
+                            {
+                                let mut writer = Writer::new(&mut output[..capacity]);
+                                writer.copy_stored(&[17, 23][..prefix], prefix);
+                                writer.extend_from_window_help::<8>(&window, start..end);
+                                assert_eq!(writer.len(), prefix + end - start);
+                                assert_eq!(writer.remaining(), spare);
+                                assert_eq!(&writer.filled()[prefix..], &original[start..end]);
+                            }
+                            assert_eq!(&output[..prefix], &[17, 23][..prefix]);
+                            assert!(output[prefix + end - start..].iter().all(|&b| b == 0xa5));
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(history, original);
+    }
+
+    #[test]
+    #[should_panic]
+    fn window_fallback_rejects_insufficient_output() {
+        let mut history = [1; 68];
+        let mut window = unsafe {
+            super::super::window::Window::from_raw_parts(history.as_mut_ptr(), history.len())
+        };
+        unsafe { window.set_have(4) };
+        let mut output = [0; 1];
+        let mut writer = Writer::new(&mut output);
+        writer.extend_from_window_help::<8>(&window, 0..2);
     }
 
     #[test]
@@ -476,6 +397,84 @@ mod test {
             assert_eq!(&chunk_output[9..], &[0xa5; 7]);
         }
         assert_eq!(&history[..4], b"XYZW");
+    }
+
+    #[test]
+    fn window_owner_preserves_shared_prefix_and_uninitialized_padding() {
+        fn check<const N: usize>() {
+            let size = 2 * N + 1;
+            let source: Vec<u8> = (0..size).map(|i| (i % 127) as u8).collect();
+            let mut storage = vec![MaybeUninit::uninit(); size + 64];
+            for (slot, &byte) in storage.iter_mut().zip(&source) {
+                slot.write(byte);
+            }
+            // Only the logical prefix is initialized; the raw owner never reads padding as u8.
+            let mut window = unsafe {
+                super::super::window::Window::from_raw_parts(
+                    storage.as_mut_ptr().cast(),
+                    storage.len(),
+                )
+            };
+            unsafe { window.set_have(size) };
+            let shared = window.as_slice();
+            for start in [0, 1, size] {
+                for length in [0, 1, N - 1, N, N + 1] {
+                    let end = core::cmp::min(size, start + length);
+                    for spare in [0, N - 1, N, N + 1] {
+                        let produced = 1 + end - start;
+                        let mut output = vec![0xa5; produced + spare];
+                        {
+                            let mut writer = Writer::new(&mut output);
+                            writer.push(17);
+                            writer.extend_from_window_help::<N>(&window, start..end);
+                            assert_eq!(writer.len(), produced);
+                            assert_eq!(writer.filled()[0], 17);
+                            assert_eq!(&writer.filled()[1..], &shared[start..end]);
+                        }
+                        assert!(output[produced..].iter().all(|&byte| byte == 0xa5));
+                        assert_eq!(shared, &source);
+                    }
+                }
+            }
+        }
+        check::<8>();
+        check::<16>();
+        check::<32>();
+        check::<64>();
+    }
+
+    #[test]
+    fn match_owner_preserves_frame_at_padded_dispatch_boundaries() {
+        fn check<const N: usize>() {
+            let input: Vec<u8> = (0..2 * N + 1).map(|i| (i % 127) as u8).collect();
+            for distance in [1, 2, N, input.len()] {
+                for length in [0, 1, N - 1, N, N + 1, 2 * N] {
+                    for padding in [0, N, N + 1] {
+                        let end = input.len() + length;
+                        let mut output = vec![0xa5; end + padding];
+                        {
+                            let mut writer = Writer::new(&mut output);
+                            writer.copy_stored(&input, input.len());
+                            writer.copy_match_help::<N>(distance, length);
+                            assert_eq!(&writer.filled()[..input.len()], &input);
+                            for i in 0..length {
+                                assert_eq!(
+                                    writer.filled()[input.len() + i],
+                                    input[input.len() - distance + i % distance],
+                                    "width {N}, distance {distance}, length {length}, padding {padding}"
+                                );
+                            }
+                            assert_eq!(writer.len(), end);
+                        }
+                        assert!(output[end..].iter().all(|&byte| byte == 0xa5));
+                    }
+                }
+            }
+        }
+        check::<8>();
+        check::<16>();
+        check::<32>();
+        check::<64>();
     }
 
     #[test]

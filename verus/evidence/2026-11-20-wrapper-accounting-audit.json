@@ -1,0 +1,23 @@
+{
+  "acceptance": "Q:\\src\\zlib-rs-optiklab\\verus\\target\\acceptance-accounting-20261120",
+  "control_directories": [
+    "Q:\\src\\zlib-rs-optiklab\\verus\\target\\controls-accounting-20261120",
+    "Q:\\src\\zlib-rs-optiklab\\verus\\target\\controls-wrapper-accounting-20261120"
+  ],
+  "verified": 1864,
+  "errors": 0,
+  "production_bindings": 375,
+  "requirement_bindings": 753,
+  "inputs": 411,
+  "controls": 81,
+  "equivalent_controls": 21,
+  "semantic_rejections": 60,
+  "case_input_hashes": 33291,
+  "paired_cases": 9,
+  "unchanged_paired_proof_hashes": 1026,
+  "retained_sha256": {
+    "acceptance": "D6512E23A9F3B24D886E4733F42D1F726FDDCAA00ADA42BDB4E9E7580BC36E9A",
+    "controls": "08DF8AA78AC378CCD2EBC8D3076223918C02AE2BBD5D7130B03D83198876BF33",
+    "sources": "35E6DECFB138B5FD956DA7C7C36E96571553EE05C9EC059C0E73CB3F2F46C461"
+  }
+}

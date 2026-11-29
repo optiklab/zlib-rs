@@ -1,0 +1,112 @@
+[
+  {
+    "control": "equivalent-dynamic-stream-payload-offset",
+    "exit": 0,
+    "verified": 1720,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "DCC679367C2C38E11DFDBBB64B6E8157927169569B924BDCF2C6137F4C6E8218",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_stream.rs": "DCC679367C2C38E11DFDBBB64B6E8157927169569B924BDCF2C6137F4C6E8218"
+    }
+  },
+  {
+    "control": "equivalent-dynamic-stream-cost-order",
+    "exit": 0,
+    "verified": 1720,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "81126BFF563CA9ABEB6FB7D1151F42E51429E03E247A5971ED0E21CABC2251E0",
+    "mutated_files_sha256": {
+      "specs\\encoder_dynamic_stream.rs": "81126BFF563CA9ABEB6FB7D1151F42E51429E03E247A5971ED0E21CABC2251E0"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-header-only",
+    "exit": 101,
+    "verified": 1719,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E6BC42204BBE04FA22CA0267DD0AE8BDB6A23E8435312F9B6A16156597E14397",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_stream.rs": "E6BC42204BBE04FA22CA0267DD0AE8BDB6A23E8435312F9B6A16156597E14397"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-payload-offset",
+    "exit": 101,
+    "verified": 1719,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "2961CA5407CACE83491A000C3F2AB2A1B5520A466D40A20218B0495E18D54C3D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_stream.rs": "2961CA5407CACE83491A000C3F2AB2A1B5520A466D40A20218B0495E18D54C3D"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-lost-cache",
+    "exit": 101,
+    "verified": 1719,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "E0D2BAADC3827C60EB9F5AF1273AD2CFD24C9D821C31AF37623C26AC2CDAA839",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_stream.rs": "E0D2BAADC3827C60EB9F5AF1273AD2CFD24C9D821C31AF37623C26AC2CDAA839"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-eob-cost",
+    "exit": 101,
+    "verified": 1719,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "5EA67244C9B2C9F1A7F7F7B265E4A9CC1E9898E93A22117F5B62EA770980BE54",
+    "mutated_files_sha256": {
+      "specs\\encoder_dynamic_stream.rs": "5EA67244C9B2C9F1A7F7F7B265E4A9CC1E9898E93A22117F5B62EA770980BE54"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-header-cost",
+    "exit": 101,
+    "verified": 1719,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "D881A36010AD3B34E6F0A0BCDD8752D0A993CF4867C9DA5466F329D0AB5CA50A",
+    "mutated_files_sha256": {
+      "specs\\encoder_dynamic_stream.rs": "D881A36010AD3B34E6F0A0BCDD8752D0A993CF4867C9DA5466F329D0AB5CA50A"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-empty-payload",
+    "exit": 101,
+    "verified": 1719,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "ED9B21FFA4C66C8C368DF65ABDC43E0313E5A40C5FACC7211CA6CE28C31ADFE2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_stream.rs": "ED9B21FFA4C66C8C368DF65ABDC43E0313E5A40C5FACC7211CA6CE28C31ADFE2"
+    }
+  },
+  {
+    "control": "equivalent-dynamic-stream-paired-end",
+    "exit": 0,
+    "verified": 1720,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "E68076DBA7E70BEF636D1C9459FC53A055D8A431702E0E0C7B860196FA39A9BD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_block.rs": "E68076DBA7E70BEF636D1C9459FC53A055D8A431702E0E0C7B860196FA39A9BD"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-paired-end",
+    "exit": 101,
+    "verified": 1719,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "70D6985EBDC0127FE751ACE30ECBA3A597F6A3E319859F6BC1959C7B84B74CD2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_block.rs": "70D6985EBDC0127FE751ACE30ECBA3A597F6A3E319859F6BC1959C7B84B74CD2"
+    }
+  }
+]

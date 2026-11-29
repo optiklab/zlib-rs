@@ -13,6 +13,7 @@ mod braid_table;
 mod byte;
 mod combine;
 mod constants;
+mod fold_state;
 #[cfg(target_arch = "loongarch64")]
 mod loongarch;
 #[cfg(target_arch = "x86_64")]
@@ -48,20 +49,9 @@ pub fn get_crc_table() -> &'static [u32; 256] {
 }
 
 #[cfg(feature = "__internal-test")]
-#[derive(Debug, Clone, Copy)]
-pub struct Crc32Fold {
-    #[cfg(target_arch = "x86_64")]
-    fold: pclmulqdq::Accumulator,
-    value: u32,
-}
-
+pub use fold_state::Crc32Fold;
 #[cfg(not(feature = "__internal-test"))]
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Crc32Fold {
-    #[cfg(target_arch = "x86_64")]
-    fold: pclmulqdq::Accumulator,
-    value: u32,
-}
+pub(crate) use fold_state::Crc32Fold;
 
 impl Default for Crc32Fold {
     fn default() -> Self {

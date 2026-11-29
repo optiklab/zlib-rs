@@ -1,0 +1,147 @@
+[
+  {
+    "control": "equivalent-payload-history-literal",
+    "exit": 0,
+    "verified": 1798,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A18E5381A18643A6335EBFBE8596991FDC297262556E1DAEB9B93E8205EDAFF6",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "A18E5381A18643A6335EBFBE8596991FDC297262556E1DAEB9B93E8205EDAFF6"
+    }
+  },
+  {
+    "control": "equivalent-payload-history-concat",
+    "exit": 0,
+    "verified": 1798,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "AB23760C517F32EDBE2698A4B245F8EB294801B1B71765B174EF7511EEC7D057",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "AB23760C517F32EDBE2698A4B245F8EB294801B1B71765B174EF7511EEC7D057"
+    }
+  },
+  {
+    "control": "wrong-payload-history-literal",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F6A72476C443A3F2784A19044C73EA29EBCD4DF5AB11C5865BD24D27246FFA57",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "F6A72476C443A3F2784A19044C73EA29EBCD4DF5AB11C5865BD24D27246FFA57"
+    }
+  },
+  {
+    "control": "wrong-payload-history-discard",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "BA038D22A15B6FFCC932ED0B80E1D4030992DDA1BB2A375F771F2BE9525A0F4C",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "BA038D22A15B6FFCC932ED0B80E1D4030992DDA1BB2A375F771F2BE9525A0F4C"
+    }
+  },
+  {
+    "control": "wrong-payload-history-distance",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "35C9BAC2265446AEE6B84CAB264403AAB16F4B304D4E43B23CC0CE436479430B",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "35C9BAC2265446AEE6B84CAB264403AAB16F4B304D4E43B23CC0CE436479430B"
+    }
+  },
+  {
+    "control": "wrong-payload-history-length",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "683D0B689424CCD0293B075822596DBC01BD34A61BB13D2294A197A6EDA12B74",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "683D0B689424CCD0293B075822596DBC01BD34A61BB13D2294A197A6EDA12B74"
+    }
+  },
+  {
+    "control": "wrong-payload-history-eob",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "C47F002D28097E232010A5091C02CA017A30913129B247380FC148E25C0934C4",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "C47F002D28097E232010A5091C02CA017A30913129B247380FC148E25C0934C4"
+    }
+  },
+  {
+    "control": "wrong-payload-history-empty",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "A7D28548F40959933D6E1EF9DFA46B57DA4A980F66A19F2B424827F02868D4B2",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "A7D28548F40959933D6E1EF9DFA46B57DA4A980F66A19F2B424827F02868D4B2"
+    }
+  },
+  {
+    "control": "equivalent-payload-history-paired-literal",
+    "exit": 0,
+    "verified": 1798,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A18E5381A18643A6335EBFBE8596991FDC297262556E1DAEB9B93E8205EDAFF6",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "A18E5381A18643A6335EBFBE8596991FDC297262556E1DAEB9B93E8205EDAFF6",
+      "specs\\encoder_history.rs": "7C206498143E5630BE94C7DE506F69CA43335C35E3CE1B39A2DCC710F7680EEF"
+    }
+  },
+  {
+    "control": "wrong-payload-history-paired-literal",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F6A72476C443A3F2784A19044C73EA29EBCD4DF5AB11C5865BD24D27246FFA57",
+    "mutated_files_sha256": {
+      "specs\\payload_history.rs": "F6A72476C443A3F2784A19044C73EA29EBCD4DF5AB11C5865BD24D27246FFA57",
+      "specs\\encoder_history.rs": "0411044406F30BDB291D09982A74D1BB7E617DFC8D87FFC4EA54BC18C28BCB74"
+    }
+  },
+  {
+    "control": "equivalent-dynamic-stream-payload-offset",
+    "exit": 0,
+    "verified": 1798,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "13631C9F30ACFC29A3E4C8CA6C4BF42C8848854258342CD1BA6B95ACC4BFCD0D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_stream.rs": "13631C9F30ACFC29A3E4C8CA6C4BF42C8848854258342CD1BA6B95ACC4BFCD0D"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-header-only",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "FB4B82418C2331346AF449940B06FF77687EDB3F4E3ADA1571586508E4E7E862",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_stream.rs": "FB4B82418C2331346AF449940B06FF77687EDB3F4E3ADA1571586508E4E7E862"
+    }
+  },
+  {
+    "control": "wrong-dynamic-stream-payload-offset",
+    "exit": 101,
+    "verified": 1797,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "2AAC6BB21AA3A25E0EE66ABB0BD4A7C77D7135ADEFF05B692504CFA0F29412B1",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_stream.rs": "2AAC6BB21AA3A25E0EE66ABB0BD4A7C77D7135ADEFF05B692504CFA0F29412B1"
+    }
+  }
+]

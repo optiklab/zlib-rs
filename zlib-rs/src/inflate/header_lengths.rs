@@ -46,6 +46,7 @@ pub(super) enum RepeatExtra {
                 >= code_bits as nat + dynamic_header_specs::repeat_extra_width(symbol as nat)
             && (symbol != 16 || have != 0)),
         *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *final(count) as int == *old(count) as int + 8 * result.0 as int
             - dynamic_header_specs::repeat_consumed_bits(
                 *old(count) as nat + 8 * input.len() as nat, code_bits as nat, symbol as nat, have as nat),
@@ -109,8 +110,16 @@ pub(super) fn read_repeat_extra(
         if !complete {
             assert(source.skip(0) =~= source);
             assert(loaded >> 0u8 == loaded) by (bit_vector);
+            assert(dynamic_header_specs::repeat_consumed_bits(
+                original_count as nat + 8 * input.len() as nat,
+                code_bits as nat, symbol as nat, have as nat) == 0);
+            assert(bit_specs::filled_word(original_word, original_count, loaded,
+                bit_specs::input_bits(input@).take(8 * consumed as int)));
             assert(exists|value: u64| #[trigger] bit_specs::filled_word(original_word, original_count, value,
-                bit_specs::input_bits(input@).take(8 * consumed as int)) && *word == value >> 0u8);
+                bit_specs::input_bits(input@).take(8 * consumed as int))
+                && *word == value >> (dynamic_header_specs::repeat_consumed_bits(
+                    original_count as nat + 8 * input.len() as nat,
+                    code_bits as nat, symbol as nat, have as nat) as u8));
         }
     }
     if !complete {
@@ -169,6 +178,7 @@ pub(super) fn read_repeat_extra(
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(),
         *final(count) as int <= *old(count) as int + 8 * result.0 as int <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *old(count) as int + 8 * result.0 as int - *final(count) as int <= 14,
         *old(have) <= *final(have) <= total,
         dynamic_header_specs::decoded_prefix(final(lengths)@, *final(have) as nat),
@@ -269,6 +279,7 @@ pub(super) fn read_selected_length_symbol(
         dynamic_header_specs::decoded_prefix(final(lengths)@, *final(have) as nat),
         *final(have) <= total,
         *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *final(count) as int == *old(count) as int + 8 * result.0 as int
             - dynamic_header_specs::repeat_consumed_bits(
                 *old(count) as nat + 8 * input.len() as nat, code_bits as nat, symbol as nat,
@@ -329,6 +340,7 @@ pub(super) fn read_repeat_lengths(
         result.1.is_some() == (*old(count) as int + 8 * input.len() as int >= 14),
         result.1.is_none() ==> result.0 == input.len() && *final(count) < 14,
         *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         forall|next_pending: Seq<bool>|
             bit_specs::cached_suffix(*old(word), *old(count), Seq::empty()) ==>
             #[trigger] bit_specs::cached_suffix(*final(word), *final(count), next_pending),
@@ -442,6 +454,7 @@ pub(super) fn read_counts(
             - if result.1 { 3int } else { 0int },
         *final(count) <= 64,
         *final(have) == *old(have) as int + if result.1 { 1int } else { 0int },
+        *final(count) <= *old(count) || *final(count) <= 22,
         dynamic_header_specs::prefix_fits(final(lengths)@, *final(have) as nat),
         final(lengths)@.len() == old(lengths)@.len(),
         forall|index: int| 0 <= index < old(lengths)@.len() ==>
@@ -540,6 +553,7 @@ pub(super) fn read_length(
             >= 3 * (target as int - *old(have) as int)),
         *old(have) <= *final(have) <= target,
         !result.1 ==> result.0 == input.len() && *final(count) < 3,
+        *final(count) <= *old(count) || *final(count) <= 7,
         *final(count) as int == *old(count) as int + 8 * result.0 as int
             - 3 * (*final(have) as int - *old(have) as int),
         *final(count) <= 64,
@@ -620,6 +634,7 @@ pub(super) fn read_lengths(
             } else { input.len() as nat },
             loaded_count as int == original_count as int + 8 * consumed as int,
             loaded_count <= 64,
+            loaded_count <= original_count || (loaded_count as int) < needed as int + 8,
             *count as int == loaded_count as int - 3 * (*have as int - start as int),
             *count <= 64,
             _enough == (original_count as int + 8 * input.len() as int >= needed),

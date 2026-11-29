@@ -1,0 +1,112 @@
+[
+  {
+    "control": "equivalent-window-slide-guard-threshold",
+    "exit": 0,
+    "verified": 1767,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "1EB6D98F2A446DFFB4DFDC4972D10A4904B674EA415A9DEA086EC8A245EEC019",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "1EB6D98F2A446DFFB4DFDC4972D10A4904B674EA415A9DEA086EC8A245EEC019"
+    }
+  },
+  {
+    "control": "equivalent-window-slide-guard-order",
+    "exit": 0,
+    "verified": 1767,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "6EF6057E71E7AA747E39C98C5A4A99FBB50D11578989675C02F47771EA72EC87",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "6EF6057E71E7AA747E39C98C5A4A99FBB50D11578989675C02F47771EA72EC87"
+    }
+  },
+  {
+    "control": "wrong-window-slide-guard-boundary",
+    "exit": 101,
+    "verified": 1766,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1D66F646B73DC8FE0164526560240605983C34B18AAFFB82C6AA019721FD0DF9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "1D66F646B73DC8FE0164526560240605983C34B18AAFFB82C6AA019721FD0DF9"
+    }
+  },
+  {
+    "control": "wrong-window-slide-guard-never",
+    "exit": 101,
+    "verified": 1766,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "C71DF709FB03365AA0CB6123E23107ED853AE26CE000809F3F49D64ECFA6614A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "C71DF709FB03365AA0CB6123E23107ED853AE26CE000809F3F49D64ECFA6614A"
+    }
+  },
+  {
+    "control": "wrong-window-slide-guard-always",
+    "exit": 101,
+    "verified": 1766,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7AD1DB944A5A88BA99A417C986BC7776939A9C1D70D91F02BA76ACAA96B73039",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "7AD1DB944A5A88BA99A417C986BC7776939A9C1D70D91F02BA76ACAA96B73039"
+    }
+  },
+  {
+    "control": "wrong-window-slide-guard-half",
+    "exit": 101,
+    "verified": 1766,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "6BFD84FCA57589157C314A11F7B74ADCB0CF3E54B7D1CAFE72EA01536D3ECBB4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "6BFD84FCA57589157C314A11F7B74ADCB0CF3E54B7D1CAFE72EA01536D3ECBB4"
+    }
+  },
+  {
+    "control": "equivalent-window-slide-guard-paired-threshold",
+    "exit": 0,
+    "verified": 1767,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "F9A5BDF56EECA936B1A94FD1102021959F5DE0870979C71CCB34B243B87F2C9C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "F9A5BDF56EECA936B1A94FD1102021959F5DE0870979C71CCB34B243B87F2C9C"
+    }
+  },
+  {
+    "control": "wrong-window-slide-guard-paired-threshold",
+    "exit": 101,
+    "verified": 1766,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5E4D35324740A0D18622B5B71EDF6A8BDC164B720F7C6F0DE635421A4EF57BFF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "5E4D35324740A0D18622B5B71EDF6A8BDC164B720F7C6F0DE635421A4EF57BFF"
+    }
+  },
+  {
+    "control": "equivalent-rle-shift-paired-cursor",
+    "exit": 0,
+    "verified": 1767,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C9F4A75A12A5BE19BA33DBFD18C1C88A70324424F08395DCB2386A95603BDFE0",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "C9F4A75A12A5BE19BA33DBFD18C1C88A70324424F08395DCB2386A95603BDFE0"
+    }
+  },
+  {
+    "control": "wrong-rle-shift-paired-cursor",
+    "exit": 101,
+    "verified": 1766,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "730981CD24F9576154862B4BDB46B88D0D85D66A3B00F866FABB13C92E1AB85F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_slide.rs": "730981CD24F9576154862B4BDB46B88D0D85D66A3B00F866FABB13C92E1AB85F"
+    }
+  }
+]

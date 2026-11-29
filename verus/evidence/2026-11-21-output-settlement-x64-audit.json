@@ -1,0 +1,23 @@
+{
+  "acceptance": "Q:\\src\\zlib-rs-optiklab\\verus\\target\\acceptance-output-settlement-x64-repaired-20261121",
+  "cargo_build_target": "x86_64-pc-windows-msvc",
+  "control_directories": [
+    "Q:\\src\\zlib-rs-optiklab\\verus\\target\\controls-output-settlement-x64-repaired-20261121"
+  ],
+  "verified": 1882,
+  "errors": 0,
+  "production_bindings": 381,
+  "requirement_bindings": 759,
+  "inputs": 413,
+  "controls": 6,
+  "equivalent_controls": 1,
+  "semantic_rejections": 5,
+  "case_input_hashes": 2478,
+  "paired_cases": 0,
+  "unchanged_paired_proof_hashes": 0,
+  "retained_sha256": {
+    "acceptance": "82AA82C0B4E40E6751AE69CD7C173A82614D895307BDD1128EC5EDD112E77B19",
+    "controls": "E171A813547ED81D5C5D2FE7614D25AB13ACB5BF4091BDDCE2A9CCF4A5EC0C9E",
+    "sources": "40BA8B648E35A056D6EBF144272E5F3A9EE92B207F2624611FE65E88B7E60518"
+  }
+}

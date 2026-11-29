@@ -43,6 +43,7 @@ pub const fn crc32_combine_gen(len2: u64) -> u32 {
     #[cfg(verus_keep_ghost)]
     proof! {
         reveal_with_fuel(generator::power_of_two, 4);
+        assert(generator::power_of_two(3) == 8) by (compute);
     }
     x2nmodp(len2, 3)
 }

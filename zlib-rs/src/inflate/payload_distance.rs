@@ -19,6 +19,7 @@ use vstd::prelude::*;
         *old(back) <= 30,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), result.0 <= 2, *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *old(back) <= *final(back) <= *old(back) as int + 15,
         model::result(table@, width, *old(word), *old(count), bit_specs::input_bits(input@),
             result.0 as nat, *final(word), *final(count), *old(back), *old(offset), *old(extra),

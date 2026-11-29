@@ -47,6 +47,20 @@ pub(crate) open spec fn alphabet(kind: &CodeType) -> huffman_specs::Alphabet {
     }
 }
 
+proof fn length_table_entry(index: int)
+    requires 0 <= index < 29,
+    ensures LBASE@[index] == huffman_specs::length_base((index + 257) as nat),
+        LEXT@[index] == 16 + huffman_specs::length_extra((index + 257) as nat),
+    decreases index,
+{
+    if 8 <= index < 28 {
+        length_table_entry(index - 4);
+        huffman_proofs::length_base_step((index + 257) as nat);
+        assert(LBASE@[index] == 2 * LBASE@[index - 4] - 3);
+        assert(LEXT@[index] == LEXT@[index - 4] + 1);
+    }
+}
+
 proof fn distance_table_entry(index: int)
     requires 0 <= index < 30,
     ensures DBASE@[index] == huffman_specs::distance_base(index as nat),
@@ -78,7 +92,7 @@ pub(super) fn table_parameters(kind: &CodeType) -> (&'static [u16], &'static [u8
                     #[trigger] LBASE@[index] == huffman_specs::length_base((index + 257) as nat)
                         && #[trigger] LEXT@[index]
                             == 16 + huffman_specs::length_extra((index + 257) as nat) by {
-                    reveal_with_fuel(huffman_specs::capacity, 8);
+                    length_table_entry(index);
                 }
                 assert forall|index: int| 29 <= index < 31 implies
                     #[trigger] LBASE@[index] == 0

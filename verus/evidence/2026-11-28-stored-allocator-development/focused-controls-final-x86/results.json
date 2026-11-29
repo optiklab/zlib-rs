@@ -1,0 +1,105 @@
+{
+  "scope": "focused-development-controls-not-full-audit",
+  "acceptance_sha256": "4EEB883B48C81CFF471E17A60DC395C4A63FF8672DE84BF8A504A1D39C62F22A",
+  "runner_sha256": "6D6F6F96DAC914B6181613A06E04606D2ACD7B7F380947B50B72F1EF6392A3FA",
+  "target": "i686-pc-windows-msvc",
+  "source_count": 499,
+  "results": [
+    {
+      "name": "equivalent-failure-zero",
+      "verified": 4,
+      "errors": 0,
+      "exit": 0,
+      "diagnostic": "",
+      "arguments": [
+        "Q:\\src\\zlib-rs-optiklab\\verus\\evidence\\2026-11-28-stored-allocator-development\\focused-controls-final-x86\\equivalent-failure-zero\\source\\verus\\lib.rs",
+        "--output-json",
+        "--edition=2021",
+        "--num-threads",
+        "2",
+        "--rlimit",
+        "40",
+        "--target",
+        "i686-pc-windows-msvc",
+        "--verify-module",
+        "stored_stream_cases::stored_decoder_state_cases::stored_output_schedule_cases::stored_allocator_cases",
+        "--cfg",
+        "feature=\"std\""
+      ],
+      "stdout_sha256": "88E4E8E2668E4E02BD1A43FE56B300F18AAF67E39F7FD6CB1359F509A62EDB07",
+      "stderr_sha256": "52C72087058C67C844E0965B078189C0A7D6742064FC78073C59BEE23C7B1B46"
+    },
+    {
+      "name": "false-success-on-allocation-failure",
+      "verified": 3,
+      "errors": 1,
+      "exit": 1,
+      "diagnostic": "postcondition not satisfied",
+      "arguments": [
+        "Q:\\src\\zlib-rs-optiklab\\verus\\evidence\\2026-11-28-stored-allocator-development\\focused-controls-final-x86\\false-success-on-allocation-failure\\source\\verus\\lib.rs",
+        "--output-json",
+        "--edition=2021",
+        "--num-threads",
+        "2",
+        "--rlimit",
+        "40",
+        "--target",
+        "i686-pc-windows-msvc",
+        "--verify-module",
+        "stored_stream_cases::stored_decoder_state_cases::stored_output_schedule_cases::stored_allocator_cases",
+        "--cfg",
+        "feature=\"std\""
+      ],
+      "stdout_sha256": "1B56F609AF9C84FC998381FDC2912D5702A2E34CA000E39678C9F06CB275D015",
+      "stderr_sha256": "6CC71C8CD84B479F0EA3BD4583A2334505A6D245A0A8C7DF8A74936F6BE94B6F"
+    },
+    {
+      "name": "wrong-allocator-release-base",
+      "verified": 3,
+      "errors": 1,
+      "exit": 1,
+      "diagnostic": "precondition not satisfied",
+      "arguments": [
+        "Q:\\src\\zlib-rs-optiklab\\verus\\evidence\\2026-11-28-stored-allocator-development\\focused-controls-final-x86\\wrong-allocator-release-base\\source\\verus\\lib.rs",
+        "--output-json",
+        "--edition=2021",
+        "--num-threads",
+        "2",
+        "--rlimit",
+        "40",
+        "--target",
+        "i686-pc-windows-msvc",
+        "--verify-module",
+        "stored_stream_cases::stored_decoder_state_cases::stored_output_schedule_cases::stored_allocator_cases",
+        "--cfg",
+        "feature=\"std\""
+      ],
+      "stdout_sha256": "2FBB91CFFB385CC165CF0B1E75668611FA599762FCFD71F2BF44F5705139C17A",
+      "stderr_sha256": "37F0C2C533FCDBF1EE88C5926837A29CE511973ACEDFF07A140F601AC5BBEE7D"
+    },
+    {
+      "name": "lost-success-input-count",
+      "verified": 3,
+      "errors": 1,
+      "exit": 1,
+      "diagnostic": "postcondition not satisfied",
+      "arguments": [
+        "Q:\\src\\zlib-rs-optiklab\\verus\\evidence\\2026-11-28-stored-allocator-development\\focused-controls-final-x86\\lost-success-input-count\\source\\verus\\lib.rs",
+        "--output-json",
+        "--edition=2021",
+        "--num-threads",
+        "2",
+        "--rlimit",
+        "40",
+        "--target",
+        "i686-pc-windows-msvc",
+        "--verify-module",
+        "stored_stream_cases::stored_decoder_state_cases::stored_output_schedule_cases::stored_allocator_cases",
+        "--cfg",
+        "feature=\"std\""
+      ],
+      "stdout_sha256": "5883375CEEE40A3BF9BE9F92CE905CEF4BCE0D735B777654108FA69C843EBC65",
+      "stderr_sha256": "EF094A9B092A22BC42ED9CA0D2BD060F92FAE92CDFB97B55759D7AE2F213B8E4"
+    }
+  ]
+}

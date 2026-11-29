@@ -1,10 +1,24 @@
 param(
     [string]$EvidenceDirectory,
-    [string[]]$Controls = @()
+    [string[]]$Controls = @(),
+    [ValidateSet('x86_64-pc-windows-msvc', 'i686-pc-windows-msvc')]
+    [string]$Target = 'x86_64-pc-windows-msvc'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+$env:CARGO_BUILD_TARGET = $Target
+function Test-NonsemanticFailure([string]$Output) {
+    if ($Output -match 'error\[E\d+\]|resource limit|could not execute') { return $true }
+    $knownCloneWarning = 'warning: Verus does not currently support autoderive Clone impl when the clone is not a copy; continuing, but without adding a specification for the derived Clone impl'
+    foreach ($line in ($Output -split '\r?\n')) {
+        if ($line.Contains('Verus does not currently support') -and $line -ne $knownCloneWarning) {
+            return $true
+        }
+    }
+    return $false
+}
+
 $root = Split-Path $PSScriptRoot -Parent
 if (-not $EvidenceDirectory) {
     $EvidenceDirectory = Join-Path $PSScriptRoot ("target\controls-" + [guid]::NewGuid().ToString('N'))
@@ -17,6 +31,22 @@ New-Item -ItemType Directory -Path $EvidenceDirectory | Out-Null
 $build = Join-Path $EvidenceDirectory 'dependency-build'
 
 $files = @(
+    'proofs\output_count.rs',
+    'zlib-rs\src\inflate\output_count.rs',
+    'proofs\input_count.rs',
+    'zlib-rs\src\inflate\input_count.rs',
+    'zlib-rs\src\inflate\wrapper_word.rs', 'specs\wrapper_word.rs', 'proofs\wrapper_word.rs',
+    'libz-rs-sys\tests\gzip_header.rs',
+    'zlib-rs\src\inflate\gzip_header.rs', 'specs\gzip_header.rs', 'proofs\gzip_header.rs',
+    'libz-rs-sys\tests\zlib_header.rs',
+    'zlib-rs\src\inflate\zlib_header.rs', 'specs\zlib_header.rs', 'proofs\zlib_header.rs',
+    'zlib-rs\src\inflate\block_start.rs', 'specs\block_start.rs', 'proofs\block_start.rs',
+    'zlib-rs\src\inflate\stored_copy.rs',
+    'zlib-rs\src\inflate\stored_start.rs', 'specs\stored_start.rs', 'proofs\stored_start.rs',
+    'zlib-rs\src\deflate\stored_frame.rs',
+    'specs\stored_block.rs', 'specs\stored_length.rs', 'proofs\stored_block.rs',
+    'zlib-rs\src\deflate\stored_block.rs', 'zlib-rs\src\inflate\stored_length.rs',
+    'zlib-rs\src\deflate\algorithm\stored.rs',
     'proofs\reader_state.rs',
     'specs\header_tables.rs',
     'specs\header_transition.rs',
@@ -124,13 +154,123 @@ $files = @(
     'proofs\bit_overflow.rs', 'zlib-rs\src\deflate\bit_overflow.rs',
     'zlib-rs\src\deflate\bit_overflow_tests.rs',
     'zlib-rs\src\deflate\bit_send.rs',
+    'zlib-rs\src\deflate\bit_send_tests.rs',
     'zlib-rs\src\deflate\pending_state.rs',
+    'zlib-rs\src\deflate\pending_storage.rs',
     'specs\pending.rs', 'proofs\pending.rs',
+    'specs\encoder_code.rs', 'proofs\encoder_code.rs',
+    'specs\encoder_tree.rs', 'proofs\encoder_tree.rs',
+    'specs\encoder_heap.rs', 'proofs\encoder_heap.rs',
+    'specs\encoder_heap_order.rs', 'proofs\encoder_heap_order.rs',
+    'specs\encoder_heap_mass.rs', 'proofs\encoder_heap_mass.rs',
+    'proofs\encoder_heap_remove.rs', 'zlib-rs\src\deflate\heap_operations_tests.rs',
+    'zlib-rs\src\deflate\heap_remove.rs', 'zlib-rs\src\deflate\heap_parent.rs',
+    'specs\encoder_heap_projection.rs', 'proofs\encoder_heap_projection.rs',
+    'zlib-rs\src\deflate\heap_merge.rs', 'zlib-rs\src\deflate\heap_merge_tests.rs',
+    'zlib-rs\src\deflate\heap_construct.rs', 'proofs\encoder_heap_construct.rs',
+    'zlib-rs\src\deflate\heap_finish.rs',
+    'specs\encoder_heap_archive.rs', 'proofs\encoder_heap_archive.rs',
+    'specs\encoder_heap_inventory.rs', 'proofs\encoder_heap_inventory.rs',
+    'specs\encoder_heap_frequency_order.rs', 'proofs\encoder_heap_frequency_order.rs',
+    'specs\encoder_heap_initial.rs', 'proofs\encoder_heap_initial.rs',
+    'specs\encoder_heap_padding.rs', 'proofs\encoder_heap_padding.rs',
+    'specs\encoder_heap_preparation.rs', 'zlib-rs\src\deflate\heap_prepare.rs',
+    'proofs\encoder_heap_build_ready.rs', 'zlib-rs\src\deflate\heap_build.rs',
+    'proofs\encoder_length_completion_ready.rs', 'proofs\encoder_length_assignment_ready.rs',
+    'zlib-rs\src\deflate\length_complete.rs',
+    'zlib-rs\src\deflate\tree_finish.rs',
+    'proofs\encoder_tree_entry_ready.rs', 'zlib-rs\src\deflate\tree_build.rs',
+    'proofs\encoder_scan_frequency.rs', 'zlib-rs\src\deflate\tree_scan.rs',
+    'zlib-rs\src\deflate\tree_scan_tests.rs',
+    'zlib-rs\src\deflate\tree_frequencies.rs',
+    'specs\encoder_tree_runs.rs', 'proofs\encoder_tree_runs.rs',
+    'zlib-rs\src\deflate\tree_run.rs', 'zlib-rs\src\deflate\tree_run_tests.rs',
+    'specs\encoder_tree_cursor.rs', 'proofs\encoder_tree_cursor.rs',
+    'zlib-rs\src\deflate\tree_cursor.rs', 'zlib-rs\src\deflate\tree_cursor_tests.rs',
+    'proofs\encoder_tally.rs', 'zlib-rs\src\deflate\tree_tally.rs',
+    'zlib-rs\src\deflate\tree_tally_tests.rs',
+    'specs\encoder_symbols.rs', 'proofs\encoder_symbols.rs', 'zlib-rs\src\deflate\symbol_buffer.rs',
+    'zlib-rs\src\deflate\symbol_buffer_tests.rs', 'zlib-rs\src\deflate\sym_buf.rs',
+    'zlib-rs\src\deflate\symbol_tally.rs',
+    'zlib-rs\src\deflate\static_distance.rs', 'zlib-rs\src\deflate\trees_tbl.rs',
+    'zlib-rs\src\deflate\match_tables.rs', 'zlib-rs\src\deflate\match_codes.rs',
+    'zlib-rs\src\deflate\match_code_tests.rs', 'specs\encoder_match.rs', 'proofs\encoder_match.rs',
+    'specs\encoder_match_words.rs', 'proofs\encoder_match_words.rs',
+    'zlib-rs\src\deflate\match_words.rs', 'zlib-rs\src\deflate\fixed_block.rs',
+    'zlib-rs\src\deflate\dynamic_block.rs',
+    'zlib-rs\src\deflate\header_words.rs',
+    'zlib-rs\src\deflate\header_token.rs',
+    'zlib-rs\src\deflate\header_run.rs',
+    'zlib-rs\src\deflate\header_tree.rs',
+    'zlib-rs\src\deflate\header_counts.rs',
+    'zlib-rs\src\deflate\header_prefix.rs',
+    'zlib-rs\src\deflate\header_stream.rs', 'specs\encoder_header_stream.rs',
+    'zlib-rs\src\deflate\dynamic_stream.rs', 'specs\encoder_dynamic_stream.rs',
+    'zlib-rs\src\deflate\dynamic_frame.rs',
+    'zlib-rs\src\deflate\fixed_frame.rs',
+    'zlib-rs\src\deflate\match_prefix.rs', 'zlib-rs\src\deflate\compare256.rs',
+    'zlib-rs\src\deflate\longest_match.rs',
+    'zlib-rs\src\deflate\algorithm\rle.rs',
+    'specs\encoder_match_prefix.rs', 'proofs\encoder_match_prefix.rs',
+    'specs\encoder_payload.rs', 'proofs\encoder_payload.rs',
+    'specs\encoder_header_prefix.rs',
+    'proofs\encoder_header_prefix.rs',
+    'zlib-rs\src\deflate\static_literal.rs', 'specs\encoder_fixed.rs',
+    'proofs\encoder_fixed.rs',
+    'zlib-rs\src\deflate\tree_extra.rs',
+    'zlib-rs\src\deflate\static_tables.rs',
+    'zlib-rs\src\deflate\static_tree_desc.rs', 'zlib-rs\src\deflate\tree_parameters.rs',
+    'zlib-rs\src\deflate\tree_desc.rs', 'zlib-rs\src\deflate\tree_heap.rs',
+    'zlib-rs\src\deflate\tree_sequence.rs', 'proofs\encoder_tree_sequence.rs',
+    'zlib-rs\src\trace.rs',
+    'zlib-rs\src\deflate\tree_header.rs',
+    'zlib-rs\src\deflate\heap_build_tests.rs',
+    'proofs\encoder_length_balance_floor.rs', 'proofs\encoder_length_strict_prefix.rs',
+    'proofs\encoder_length_product_bounds.rs', 'proofs\encoder_length_rank_product.rs',
+    'zlib-rs\src\deflate\heap_seed.rs', 'zlib-rs\src\deflate\heap_dummy.rs',
+    'zlib-rs\src\deflate\heap_padding.rs', 'zlib-rs\src\deflate\heap_order.rs',
+    'zlib-rs\src\deflate\heap_prepare_tests.rs',
+    'specs\encoder_heap_lengths.rs', 'proofs\encoder_heap_lengths.rs',
+    'specs\encoder_length_balance.rs', 'proofs\encoder_length_balance.rs',
+    'specs\encoder_length_cost.rs', 'proofs\encoder_length_cost.rs',
+    'specs\encoder_length_encoded_cost.rs', 'proofs\encoder_length_encoded_cost.rs',
+    'proofs\encoder_length_cost_ready.rs', 'proofs\encoder_length_ready.rs',
+    'specs\encoder_length_pipeline.rs',
+    'specs\encoder_length_reassign.rs', 'proofs\encoder_length_reassign.rs',
+    'zlib-rs\src\deflate\length_finish.rs', 'zlib-rs\src\deflate\length_finish_tests.rs',
+    'zlib-rs\src\deflate\length_leaf.rs', 'zlib-rs\src\deflate\length_leaf_tests.rs',
+    'zlib-rs\src\deflate\length_pipeline.rs', 'zlib-rs\src\deflate\length_pipeline_tests.rs',
+    'zlib-rs\src\deflate\length_reassign.rs', 'zlib-rs\src\deflate\length_reassign_tests.rs',
+    'specs\encoder_length_entry.rs', 'proofs\encoder_length_entry.rs',
+    'specs\encoder_length_histogram.rs', 'proofs\encoder_length_histogram.rs',
+    'specs\encoder_tree_weight.rs', 'proofs\encoder_tree_weight.rs',
+    'zlib-rs\src\deflate\tree_length.rs', 'zlib-rs\src\deflate\tree_length_tests.rs',
+    'zlib-rs\src\deflate\length_balance.rs', 'zlib-rs\src\deflate\length_balance_tests.rs',
+    'zlib-rs\src\deflate\length_histogram.rs', 'zlib-rs\src\deflate\length_histogram_tests.rs',
+    'zlib-rs\src\deflate\length_generate.rs',
+    'zlib-rs\src\deflate\heap_sift.rs', 'zlib-rs\src\deflate\heap_sift_tests.rs',
+    'zlib-rs\src\deflate\heap_init.rs', 'zlib-rs\src\deflate\heap_init_tests.rs',
+    'zlib-rs\src\deflate\value.rs', 'zlib-rs\src\deflate\code_assign.rs',
+    'zlib-rs\src\deflate\code_assign_tests.rs',
+    'zlib-rs\src\deflate\code_bits.rs', 'zlib-rs\src\deflate\code_starts.rs',
+    'zlib-rs\src\deflate\code_bits_tests.rs', 'zlib-rs\src\deflate\code_starts_tests.rs',
     'zlib-rs\src\deflate\pending.rs', 'zlib-rs\src\deflate\pending_tests.rs',
     'libz-rs-sys\tests\deflate_reset_pending.rs',
     'specs\block_header.rs', 'proofs\block_header.rs',
+    'specs\encoder_block_cost.rs', 'proofs\encoder_block_cost.rs',
+    'zlib-rs\src\deflate\block_cost.rs', 'zlib-rs\src\deflate\block_cost_tests.rs',
     'zlib-rs\src\deflate\block_header.rs', 'zlib-rs\src\deflate\block_header_tests.rs',
     'zlib-rs\src\deflate.rs', 'libz-rs-sys\tests\deflate_prime.rs',
+    'zlib-rs\src\deflate\window_slide.rs',
+    'zlib-rs\src\deflate\window_read.rs',
+    'zlib-rs\src\deflate\window_cursor.rs',
+    'zlib-rs\src\deflate\rle_token.rs',
+    'zlib-rs\src\deflate\huff_token.rs',
+    'zlib-rs\src\deflate\algorithm\huff.rs',
+    'specs\encoder_history.rs',
+    'proofs\encoder_history.rs',
+    'specs\payload_history.rs', 'proofs\encoder_payload_history.rs',
+    'proofs\encoder_fixed_history.rs',
     'zlib-rs\src\crc32\word.rs',
     'zlib-rs\src\crc32\constants.rs', 'zlib-rs\src\crc32\combine.rs',
     'zlib-rs\src\crc32\tables.rs', 'zlib-rs\src\crc32\byte.rs',
@@ -159,6 +299,8340 @@ $files = @(
 )
 $cases = @(
     @{
+        Name = 'equivalent-output-settlement-written'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = '    (next, written)'
+        New = '    (next, written + 0)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-output-settlement-double-count'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = '    (next, written)'
+        New = '    (next, filled)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-output-settlement-total'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = '    (next, written)'
+        New = '    (current, written)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-output-settlement-checkpoint'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = '    (next, capacity - filled)'
+        New = '    (next, capacity)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-output-count-identity'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = "    result`r`n}"
+        New = "    result + 0`r`n}"
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-output-count-zero'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = "    result`r`n}"
+        New = "    if written == 0 { current } else { result }`r`n}"
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-output-count-unchanged'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = "    result`r`n}"
+        New = "    current`r`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-output-count-extra-byte'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = "    result`r`n}"
+        New = "    result.wrapping_add(1)`r`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-output-count-checked-increment'
+        File = 'zlib-rs\src\inflate\output_count.rs'
+        Old = "    result`r`n}"
+        New = "    current + written`r`n}"
+        Failure = 'possible arithmetic underflow/overflow'
+    },
+    @{
+        Name = 'wrong-output-count-append'
+        File = 'proofs\output_count.rs'
+        Old = 'next as nat == (total + written as nat) % (usize::MAX as nat + 1),'
+        New = 'next as nat == (total + written as nat + 1) % (usize::MAX as nat + 1),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-output-count-length-projection'
+        File = 'proofs\output_count.rs'
+        Old = 'ensures current as nat % 4294967296 == total % 4294967296,'
+        New = 'ensures current as nat % 4294967296 == (total + 1) % 4294967296,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-wrapper-reader-refill'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'buffer::fill_from_slice(word, count, input, 32);'
+        New = 'buffer::fill_from_slice(word, count, input, 16 + 16);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wrapper-reader-identifier'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    (advanced, true)'
+        New = '    (advanced + 0, true)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wrapper-reader-length'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'if validate && !length_matches(*word, total) {'
+        New = 'if !length_matches(*word, total) && validate {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-wrapper-reader-identifier-exhaustion'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'return (advanced, false);'
+        New = 'return (advanced, true);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-identifier-frame'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'return (advanced, false);'
+        New = '*identifier = 0; return (advanced, false);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-identifier-consumption'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    (advanced, true)'
+        New = '    (0, true)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-identifier-decode'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    read_identifier(word, count, identifier);'
+        New = '    buffer::reset_bits(word, count);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-identifier-paired-order'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    read_identifier(word, count, identifier);'
+        New = '    *identifier = *word as u32; buffer::reset_bits(word, count);'
+        Additional = @(@{
+            File = 'specs\wrapper_word.rs'
+            Old = 'Some(decode(crate::bit_specs::low_first_value(source.take(32)) as u32))'
+            New = 'Some(crate::bit_specs::low_first_value(source.take(32)) as u32)'
+        })
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\wrapper_word.rs'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-length-exhaustion'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'return (advanced, LengthOutcome::NeedInput);'
+        New = 'return (advanced, LengthOutcome::Complete);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-length-mismatch'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'if validate && !length_matches(*word, total) {'
+        New = 'if false && !length_matches(*word, total) {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-length-disabled-validation'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'if validate && !length_matches(*word, total) {'
+        New = 'if !length_matches(*word, total) {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-length-error-frame'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'return (advanced, LengthOutcome::InvalidLength);'
+        New = 'buffer::reset_bits(word, count); return (advanced, LengthOutcome::InvalidLength);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-length-success-reset'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = "    buffer::reset_bits(word, count);`n    (advanced, LengthOutcome::Complete)"
+        New = '    (advanced, LengthOutcome::Complete)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-length-consumption'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    (advanced, LengthOutcome::Complete)'
+        New = '    (0, LengthOutcome::Complete)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-reader-length-paired-validation'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'if validate && !length_matches(*word, total) {'
+        New = 'if !length_matches(*word, total) {'
+        Additional = @(@{
+            File = 'specs\wrapper_word.rs'
+            Old = 'else if validate && !length_matches('
+            New = 'else if !length_matches('
+        })
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\wrapper_word.rs'
+    },
+    @{
+        Name = 'equivalent-input-count-chunking'
+        File = 'proofs\input_count.rs'
+        Old = '== (total + first + second) % (c_ulong::MAX as nat + 1),'
+        New = '== (second + first + total) % (c_ulong::MAX as nat + 1),'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-input-count-append'
+        File = 'proofs\input_count.rs'
+        Old = 'next as nat == (total + consumed as nat) % (c_ulong::MAX as nat + 1),'
+        New = 'next as nat == (total + consumed as nat + 1) % (c_ulong::MAX as nat + 1),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-input-count-chunking'
+        File = 'proofs\input_count.rs'
+        Old = '== (total + first + second) % (c_ulong::MAX as nat + 1),'
+        New = '== (total + first) % (c_ulong::MAX as nat + 1),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-input-count-identity'
+        File = 'zlib-rs\src\inflate\input_count.rs'
+        Old = '    result'
+        New = '    result + 0'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-input-count-zero'
+        File = 'zlib-rs\src\inflate\input_count.rs'
+        Old = '    result'
+        New = '    if consumed == 0 { current } else { result }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-input-count-zero'
+        File = 'zlib-rs\src\inflate\input_count.rs'
+        Old = '    result'
+        New = '    0'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-input-count-unchanged'
+        File = 'zlib-rs\src\inflate\input_count.rs'
+        Old = '    result'
+        New = '    current'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-input-count-extra-byte'
+        File = 'zlib-rs\src\inflate\input_count.rs'
+        Old = '    result'
+        New = '    result.wrapping_add(1)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-input-count-replaced'
+        File = 'zlib-rs\src\inflate\input_count.rs'
+        Old = '    result'
+        New = '    consumed as c_ulong'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-input-count-checked-increment'
+        File = 'zlib-rs\src\inflate\input_count.rs'
+        Old = '    result'
+        New = '    current + consumed as c_ulong'
+        Failure = 'possible arithmetic underflow/overflow'
+    },
+    @{
+        Name = 'equivalent-wrapper-length-equality'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    !(word as u32 != total as u32)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wrapper-length-symmetric'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    total as u32 == word as u32'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wrapper-length-paired-symmetric'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    total as u32 == word as u32'
+        Additional = @(
+            @{
+                File = 'specs\wrapper_word.rs'
+                Old = 'word as nat % 4294967296 == total as nat % 4294967296'
+                New = 'total as nat % 4294967296 == word as nat % 4294967296'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-wrapper-length-inverted'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    word as u32 != total as u32'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-length-truncated'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    word as u16 == total as u16'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-length-full-word'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    word == total as u32 as u64'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-length-network-order'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    zswap32(word as u32) == total as u32'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-length-always-accept'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    true'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-length-upper-half'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    (word >> 32) as u32 == total as u32'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-length-paired-inverted'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    word as u32 == total as u32'
+        New = '    word as u32 != total as u32'
+        Additional = @(
+            @{
+                File = 'specs\wrapper_word.rs'
+                Old = 'word as nat % 4294967296 == total as nat % 4294967296'
+                New = 'word as nat % 4294967296 != total as nat % 4294967296'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\wrapper_word.rs'
+    },
+    @{
+        Name = 'equivalent-wrapper-trailer-zero-test'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    if flags != 0 {'
+        New = '    if !(flags == 0) {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wrapper-trailer-signed-test'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    if flags != 0 {'
+        New = '    if flags < 0 || flags > 0 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wrapper-trailer-paired-branches'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = "    if flags != 0 {`n        word as u32`n    } else {`n        zswap32(word as u32)`n    }"
+        New = "    if flags == 0 {`n        zswap32(word as u32)`n    } else {`n        word as u32`n    }"
+        Additional = @(
+            @{
+                File = 'specs\wrapper_word.rs'
+                Old = 'if flags == 0 { decode(word as u32) } else { word as u32 }'
+                New = 'if flags != 0 { word as u32 } else { decode(word as u32) }'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-wrapper-trailer-reversed-family'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    if flags != 0 {'
+        New = '    if flags == 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-trailer-signed-family'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    if flags != 0 {'
+        New = '    if flags > 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-trailer-gzip-order'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '        word as u32'
+        New = '        zswap32(word as u32)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-trailer-zlib-order'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '        zswap32(word as u32)'
+        New = '        word as u32'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-trailer-upper-half'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '        word as u32'
+        New = '        (word >> 32) as u32'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-trailer-zero'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '        word as u32'
+        New = '        0'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-trailer-truncated'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '        zswap32(word as u32)'
+        New = '        zswap32(word as u16 as u32)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-trailer-paired-signed-family'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '    if flags != 0 {'
+        New = '    if flags > 0 {'
+        Additional = @(
+            @{
+                File = 'specs\wrapper_word.rs'
+                Old = 'if flags == 0 { decode(word as u32) } else { word as u32 }'
+                New = 'if flags <= 0 { decode(word as u32) } else { word as u32 }'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\wrapper_word.rs'
+    },
+    @{
+        Name = 'equivalent-dictionary-word-zero'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '*identifier = zswap32(*word as u32);'
+        New = 'if *word as u32 == 0 { *identifier = 0; } else { *identifier = zswap32(*word as u32); }'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-dictionary-word-maximum'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '*identifier = zswap32(*word as u32);'
+        New = 'if *word as u32 == u32::MAX { *identifier = u32::MAX; } else { *identifier = zswap32(*word as u32); }'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-dictionary-word-temporary'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '*identifier = zswap32(*word as u32);'
+        New = 'let decoded = zswap32(*word as u32); *identifier = decoded;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-dictionary-word-order'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '*identifier = zswap32(*word as u32);'
+        New = '*identifier = *word as u32;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dictionary-word-upper-half'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '*identifier = zswap32(*word as u32);'
+        New = '*identifier = zswap32((*word >> 32) as u32);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dictionary-word-zero'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '*identifier = zswap32(*word as u32);'
+        New = '*identifier = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dictionary-word-reset-word'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = "    }`n}`n`n#[inline]`n#[cfg_attr(verus_keep_ghost, verus_spec(result =>`n    requires *old(count) <= 64,"
+        New = "    }`n    *word = 1;`n}`n`n#[inline]`n#[cfg_attr(verus_keep_ghost, verus_spec(result =>`n    requires *old(count) <= 64,"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dictionary-word-reset-count'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = "    }`n}`n`n#[inline]`n#[cfg_attr(verus_keep_ghost, verus_spec(result =>`n    requires *old(count) <= 64,"
+        New = "    }`n    *count = 1;`n}`n`n#[inline]`n#[cfg_attr(verus_keep_ghost, verus_spec(result =>`n    requires *old(count) <= 64,"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dictionary-word-payload-frame'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '#[trigger] (bit_specs::buffered_bits(*old(word), *old(count)) + pending).skip(32)'
+        New = '#[trigger] (bit_specs::buffered_bits(*old(word), *old(count)) + pending).skip(31)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dictionary-word-early-reset'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = "    *identifier = zswap32(*word as u32);`n    buffer::reset_bits(word, count);"
+        New = "    buffer::reset_bits(word, count);`n    *identifier = zswap32(*word as u32);"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dictionary-word-truncated'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '*identifier = zswap32(*word as u32);'
+        New = '*identifier = zswap32(*word as u16 as u32);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dictionary-word-complement'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = '*identifier = zswap32(*word as u32);'
+        New = '*identifier = !zswap32(*word as u32);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-zlib-state-dictionary'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '    Ok(dictionary)'
+        New = '    Ok(!(!dictionary))'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-zlib-state-family'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '*flags = 0;'
+        New = '*flags = 1 - 1;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-zlib-state-checksum'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '*checksum = configuration.1;'
+        New = '*checksum = configuration.1 + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-zlib-state-distance-limit'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '*limit = 1usize << length;'
+        New = '*limit = 1usize << (length - 1);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-state-family'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '*flags = 0;'
+        New = '*flags = 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-state-checksum'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '*checksum = configuration.1;'
+        New = '*checksum = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-state-dictionary'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '    Ok(dictionary)'
+        New = '    Ok(!dictionary)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-state-reset'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'buffer::reset_bits(word, count);'
+        New = 'buffer::consume_bits(word, count, 0);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-state-error-family'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'let (length, dictionary) = parse(word, count, window, configuration.0)?;'
+        New = '*flags = 0; let (length, dictionary) = parse(word, count, window, configuration.0)?;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-state-error-checksum'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'let (length, dictionary) = parse(word, count, window, configuration.0)?;'
+        New = '*checksum = configuration.1; let (length, dictionary) = parse(word, count, window, configuration.0)?;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-state-error-limit'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'let (length, dictionary) = parse(word, count, window, configuration.0)?;'
+        New = '*limit = 0; let (length, dictionary) = parse(word, count, window, configuration.0)?;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-state-payload-frame'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '#[trigger] (bit_specs::buffered_bits(*old(word), *old(count)) + pending).skip(16)'
+        New = '#[trigger] (bit_specs::buffered_bits(*old(word), *old(count)) + pending).skip(15)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-wrapper-word-zero'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth;'
+        New = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth; if q == 0 { return 0; }'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wrapper-word-maximum'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth;'
+        New = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth; if q == u32::MAX { return u32::MAX; }'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-wrapper-word-paired-first'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let first = q as u8 as u32;'
+        New = 'let first = (q >> 0) as u8 as u32;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\inflate\wrapper_word.rs'
+                Old = 'requires first == q as u8 as u32,'
+                New = 'requires first == (q >> 0) as u8 as u32,'
+            },
+            @{
+                File = 'specs\wrapper_word.rs'
+                Old = 'let first = value as nat % 256;'
+                New = 'let first = (value as nat / 1) % 256;'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-wrapper-word-zero'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth;'
+        New = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth; if q == 0 { return 1; }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-word-maximum'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth;'
+        New = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth; if q == u32::MAX { return 0; }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-wrapper-word-first-octet'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let first = q as u8 as u32;'
+        New = 'let first = (q >> 1) as u8 as u32;'
+        Failure = 'first == q as u8 as u32'
+    },
+    @{
+        Name = 'wrong-wrapper-word-second-octet'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let second = (q >> 8) as u8 as u32;'
+        New = 'let second = (q >> 16) as u8 as u32;'
+        Failure = 'second == (q >> 8) as u8 as u32'
+    },
+    @{
+        Name = 'wrong-wrapper-word-third-octet'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let third = (q >> 16) as u8 as u32;'
+        New = 'let third = (q >> 8) as u8 as u32;'
+        Failure = 'third == (q >> 16) as u8 as u32'
+    },
+    @{
+        Name = 'wrong-wrapper-word-fourth-octet'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let fourth = q >> 24;'
+        New = 'let fourth = q >> 16;'
+        Failure = 'fourth == q >> 24'
+    },
+    @{
+        Name = 'wrong-wrapper-word-packing'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let result = (first << 24) | (second << 16) | (third << 8) | fourth;'
+        New = 'let result = (first << 16) | (second << 16) | (third << 8) | fourth;'
+        Failure = 'result == (first << 24) | (second << 16) | (third << 8) | fourth'
+    },
+    @{
+        Name = 'wrong-wrapper-word-paired-outer-octets'
+        File = 'zlib-rs\src\inflate\wrapper_word.rs'
+        Old = 'let first = q as u8 as u32;'
+        New = 'let first = (q >> 24) as u8 as u32;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\inflate\wrapper_word.rs'
+                Old = 'let fourth = q >> 24;'
+                New = 'let fourth = q & 0xff;'
+            },
+            @{
+                File = 'zlib-rs\src\inflate\wrapper_word.rs'
+                Old = 'assert(first == q % 256'
+                New = 'assert(first == q / 16777216'
+            },
+            @{
+                File = 'zlib-rs\src\inflate\wrapper_word.rs'
+                Old = '&& fourth == q / 16777216'
+                New = '&& fourth == q % 256'
+            },
+            @{
+                File = 'zlib-rs\src\inflate\wrapper_word.rs'
+                Old = 'requires first == q as u8 as u32,'
+                New = 'requires first == (q >> 24) as u8 as u32,'
+            },
+            @{
+                File = 'zlib-rs\src\inflate\wrapper_word.rs'
+                Old = 'fourth == q >> 24,'
+                New = 'fourth == q & 0xff,'
+            },
+            @{
+                File = 'specs\wrapper_word.rs'
+                Old = 'let first = value as nat % 256;'
+                New = 'let first = value as nat / 16777216;'
+            },
+            @{
+                File = 'specs\wrapper_word.rs'
+                Old = 'let fourth = value as nat / 16777216;'
+                New = 'let fourth = value as nat % 256;'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\wrapper_word.rs'
+    },
+    @{
+        Name = 'equivalent-gzip-header-marker'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'word == 0x8b1f'
+        New = 'word >= 0x8b1f && word <= 0x8b1f'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-gzip-header-reserved'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'if flags & 0xe000 != 0 {'
+        New = 'if flags & 57344 != 0 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-gzip-header-paired-marker'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'word == 0x8b1f'
+        New = 'word == 35615'
+        Additional = @(
+            @{
+                File = 'specs\gzip_header.rs'
+                Old = 'word as nat == 31 + 256 * 139'
+                New = 'word as nat == 31 + 139 * 256'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-gzip-header-marker'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'word == 0x8b1f'
+        New = 'word == 0x8b1e'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-marker-frame'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'word == 0x8b1f'
+        New = 'word as u16 == 0x8b1f'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-method'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'if flags & 0xff != 8 {'
+        New = 'if flags & 0xff != 9 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-reserved-bit'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'if flags & 0xe000 != 0 {'
+        New = 'if flags & 0xc000 != 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-comment-bit'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'if flags & 0xe000 != 0 {'
+        New = 'if flags & 0xf000 != 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-success-frame'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = '(flags, Ok(()))'
+        New = '(0, Ok(()))'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-error-frame'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'return (flags, Err("unknown compression method\0"));'
+        New = 'return (0, Err("unknown compression method\0"));'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-method-priority'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'if flags & 0xff != 8 {'
+        New = 'if flags & 0xff != 8 && flags & 0xe000 == 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-reserved-priority'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'if flags & 0xff != 8 {'
+        New = 'if flags & 0xe000 != 0 { return (flags, Err("unknown header flags set\0")); } if flags & 0xff != 8 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-gzip-header-raw-frame'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'let flags = word as i32;'
+        New = 'let flags = (word as u16) as i32;'
+        Failure = 'flags == word as i32'
+    },
+    @{
+        Name = 'wrong-gzip-header-paired-marker'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'word == 0x8b1f'
+        New = 'word == 0x8b1e'
+        Additional = @(
+            @{
+                File = 'specs\gzip_header.rs'
+                Old = 'word as nat == 31 + 256 * 139'
+                New = 'word as nat == 30 + 256 * 139'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\gzip_header.rs'
+    },
+    @{
+        Name = 'wrong-gzip-header-paired-reserved'
+        File = 'zlib-rs\src\inflate\gzip_header.rs'
+        Old = 'if flags & 0xe000 != 0 {'
+        New = 'if flags & 0xc000 != 0 {'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\inflate\gzip_header.rs'
+                Old = '(flags & 0xe000 != 0) == ((word / 8192) % 8 != 0)'
+                New = '(flags & 0xc000 != 0) == ((word / 16384) % 4 != 0)'
+            },
+            @{
+                File = 'specs\gzip_header.rs'
+                Old = '(word as nat / 8192) % 8 != 0'
+                New = '(word as nat / 16384) % 4 != 0'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\gzip_header.rs'
+    },
+    @{
+        Name = 'equivalent-zlib-header-check'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'if !allowed || check % 31 != 0 {'
+        New = 'if !allowed || check % 31u64 != 0 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-zlib-header-window'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'if length > 15 || length > *window {'
+        New = 'if length >= 16 || length > *window {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-zlib-header-paired-dictionary'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'let dictionary = *word & 0x200 != 0;'
+        New = 'let dictionary = *word & 512u64 != 0;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\inflate\zlib_header.rs'
+                Old = 'dictionary == (*word & 0x200 != 0);'
+                New = 'dictionary == (*word & 512u64 != 0);'
+            },
+            @{
+                File = 'specs\zlib_header.rs'
+                Old = '(word as nat / 8192) % 2 == 1'
+                New = '(word as nat / (8192 + 0)) % 2 == 1'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-zlib-header-permission'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'if !allowed || check % 31 != 0 {'
+        New = 'if check % 31 != 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-header-check'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'if !allowed || check % 31 != 0 {'
+        New = 'if !allowed || check % 30 != 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-header-method'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'if method != 8 {'
+        New = 'if method != 9 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-header-default-window'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = '*window = length;'
+        New = '*window = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-header-maximum-window'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'if length > 15 || length > *window {'
+        New = 'if length > 16 || length > *window {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-header-configured-window'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'if length > 15 || length > *window {'
+        New = 'if length > 15 || length >= *window {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-header-window-offset'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'let length = width as u8 + 8;'
+        New = 'let length = width as u8 + 7;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-header-error-frame'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'return Err("incorrect header check\0");'
+        New = '*count = 0; return Err("incorrect header check\0");'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-zlib-header-consumption'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'buffer::consume_bits(word, count, 4);'
+        New = 'buffer::consume_bits(word, count, 3);'
+        Failure = '*word == hold >> 4'
+    },
+    @{
+        Name = 'wrong-zlib-header-dictionary'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'let dictionary = *word & 0x200 != 0;'
+        New = 'let dictionary = *word & 0x100 != 0;'
+        Failure = 'dictionary == (*word & 0x200 != 0)'
+    },
+    @{
+        Name = 'wrong-zlib-header-paired-dictionary'
+        File = 'zlib-rs\src\inflate\zlib_header.rs'
+        Old = 'let dictionary = *word & 0x200 != 0;'
+        New = 'let dictionary = *word & 0x100 != 0;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\inflate\zlib_header.rs'
+                Old = 'dictionary == (*word & 0x200 != 0);'
+                New = 'dictionary == (*word & 0x100 != 0);'
+            },
+            @{
+                File = 'zlib-rs\src\inflate\zlib_header.rs'
+                Old = 'assert(dictionary == ((hold / 8192) % 2 == 1))'
+                New = 'assert(dictionary == ((hold / 4096) % 2 == 1))'
+            },
+            @{
+                File = 'specs\zlib_header.rs'
+                Old = '(word as nat / 8192) % 2 == 1'
+                New = '(word as nat / 4096) % 2 == 1'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\zlib_header.rs'
+    },
+    @{
+        Name = 'equivalent-decoder-prime-width'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'if bits > 16 || *count + bits as u8 > 32 {'
+        New = 'if bits >= 17 || *count + bits as u8 > 32 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-decoder-prime-negative'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'if bits < 0 {'
+        New = 'if bits <= -1 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-decoder-prime-width'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'if bits > 16 || *count + bits as u8 > 32 {'
+        New = 'if bits > 15 || *count + bits as u8 > 32 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-prime-capacity'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'if bits > 16 || *count + bits as u8 > 32 {'
+        New = 'if bits > 16 || *count + bits as u8 > 31 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-prime-negative-priority'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'if bits == 0 {'
+        New = 'if bits <= 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-prime-reset'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'reset_bits(word, count);'
+        New = '*word = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-prime-error-frame'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'return false;'
+        New = '*count = 0; return false;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-prime-low-bits'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'prime_bits(word, count, bits as u8, value as u64);'
+        New = 'prime_bits(word, count, bits as u8, (value as u64) ^ 1u64);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-prime-count'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = 'prime_bits(word, count, bits as u8, value as u64);'
+        New = 'prime_bits(word, count, bits as u8 - 1, value as u64);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-decoder-cache-bulk-remainder'
+        File = 'zlib-rs\src\inflate\header_lengths.rs'
+        Old = '*final(count) <= *old(count) || *final(count) <= 7,'
+        New = '*final(count) <= *old(count) || *final(count) < 8,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-decoder-cache-bulk-remainder'
+        File = 'zlib-rs\src\inflate\header_lengths.rs'
+        Old = '*final(count) <= *old(count) || *final(count) <= 7,'
+        New = '*final(count) <= *old(count) || *final(count) <= 6,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-decoder-cache-refill-bound'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = '*final(count) == *old(count) || (*final(count) as int) < target as int + 8,'
+        New = '*final(count) == *old(count) || *final(count) as int <= target as int + 7,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-decoder-cache-refill-bound'
+        File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+        Old = '*final(count) == *old(count) || (*final(count) as int) < target as int + 8,'
+        New = '*final(count) == *old(count) || (*final(count) as int) < target as int + 7,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-cache-root-bound'
+        File = 'zlib-rs\src\inflate\payload_root.rs'
+        Old = '        *final(count) <= *old(count) || *final(count) <= 22,'
+        New = '        *final(count) <= *old(count) || *final(count) <= 0,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-cache-root-induction'
+        File = 'zlib-rs\src\inflate\payload_root.rs'
+        Old = '            *count <= original_count || *count <= 22,'
+        New = '            *count <= original_count || *count <= 0,'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-decoder-cache-root-induction'
+        File = 'zlib-rs\src\inflate\payload_root.rs'
+        Old = '            *count <= original_count || *count <= 22,'
+        New = '            *count <= original_count || *count < 23,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-decoder-cache-child-bound'
+        File = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = '        *final(count) <= *old(count) || *final(count) <= 22,'
+        New = '        *final(count) <= *old(count) || *final(count) <= 0,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-decoder-cache-child-induction'
+        File = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = '            *count <= original_count || *count <= 22,'
+        New = '            *count <= original_count || *count <= 0,'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-decoder-cache-child-bound'
+        File = 'zlib-rs\src\inflate\payload_child.rs'
+        Old = '        *final(count) <= *old(count) || *final(count) <= 22,'
+        New = '        *final(count) <= *old(count) || *final(count) < 23,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-decoder-cache-symbol-bound'
+        File = 'zlib-rs\src\inflate\payload_symbol.rs'
+        Old = '        *final(count) <= *old(count) || *final(count) <= 22,'
+        New = '        *final(count) <= *old(count) || *final(count) <= 0,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-block-start-width'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'buffer::fill_from_slice(word, count, input, 3);'
+        New = 'buffer::fill_from_slice(word, count, input, 3usize);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-start-width'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'buffer::fill_from_slice(word, count, input, 3);'
+        New = 'buffer::fill_from_slice(word, count, input, 2);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-block-start-empty-accounting'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'return (advanced, None);'
+        New = 'return (0, None);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-start-input-accounting'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = '    (advanced, Some((last, kind)))'
+        New = '    (0, Some((last, kind)))'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-start-last'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'let last = header & 1 != 0;'
+        New = 'let last = header & 2 != 0;'
+        Failure = 'requires not satisfied'
+    },
+    @{
+        Name = 'wrong-block-start-kind'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'let kind = (header >> 1) as u8;'
+        New = 'let kind = (header >> 2) as u8;'
+        Failure = 'requires not satisfied'
+    },
+    @{
+        Name = 'wrong-block-start-reserved'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'let kind = (header >> 1) as u8;'
+        New = 'let kind = ((header >> 1) & 1) as u8;'
+        Failure = 'requires not satisfied'
+    },
+    @{
+        Name = 'wrong-block-start-ready'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'if !complete {'
+        New = 'if *count < 2 {'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-block-start-premature-consume'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = '    let kind = (header >> 1) as u8;'
+        New = "    let kind = (header >> 1) as u8;`n    buffer::consume_bits(word, count, 3);"
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-block-start-model-last'
+        File = 'specs\block_start.rs'
+        Old = 'Some((source[0],'
+        New = 'Some((source[1],'
+        DiagnosticFile = 'zlib-rs\src\inflate\block_start.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-block-start-paired-last'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'let last = header & 1 != 0;'
+        New = 'let last = (header & 1) != 0;'
+        Additional = @(
+            @{
+                File = 'specs\block_start.rs'
+                Old = 'Some((source[0],'
+                New = 'Some((source[0] == true,'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-start-paired-last'
+        File = 'zlib-rs\src\inflate\block_start.rs'
+        Old = 'let last = header & 1 != 0;'
+        New = 'let last = header & 2 != 0;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\inflate\block_start.rs'
+                Old = 'last == (header & 1 != 0), kind == (header >> 1) as u8;'
+                New = 'last == (header & 2 != 0), kind == (header >> 1) as u8;'
+            },
+            @{
+                File = 'zlib-rs\src\inflate\block_start.rs'
+                Old = '&& last == ((header >> 0u64) & 1u64 == 1)'
+                New = '&& last == ((header >> 1u64) & 1u64 == 1)'
+            },
+            @{
+                File = 'zlib-rs\src\inflate\block_start.rs'
+                Old = 'assert(source[0] == last);'
+                New = 'assert(source[1] == last);'
+            },
+            @{
+                File = 'specs\block_start.rs'
+                Old = 'Some((source[0],'
+                New = 'Some((source[1],'
+            }
+        )
+        DiagnosticFile = 'proofs\block_start.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-copy-cursor'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = '    (copy, remaining)'
+        New = '    (0, remaining)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-copy-transfer-remaining'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = '    (copy, remaining)'
+        New = '    (copy, left)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-stored-copy-budget'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = 'let count = Ord::min(left, free);'
+        New = 'let count = Ord::min(free, left);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-copy-output-budget'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = 'let count = Ord::min(left, free);'
+        New = 'let count = left;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-copy-input-budget'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = 'Ord::min(count, available)'
+        New = 'count'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-copy-block-budget'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = 'let count = Ord::min(left, free);'
+        New = 'let count = free;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-stored-copy-byte'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = 'super::literal_output::push(buffer, filled, bytes[index]);'
+        New = 'super::literal_output::push(buffer, filled, bytes[index + 0]);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-copy-byte'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = 'super::literal_output::push(buffer, filled, bytes[index]);'
+        New = 'super::literal_output::push(buffer, filled, bytes[index] ^ 1);'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-copy-truncated'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = 'while index < bytes.len() {'
+        New = 'while index < bytes.len().saturating_sub(1) {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-copy-remaining'
+        File = 'zlib-rs\src\inflate\stored_copy.rs'
+        Old = '    left - bytes.len()'
+        New = '    left'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-stored-start-align'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'buffer::align_to_byte(word, count);'
+        New = 'buffer::align_to_byte(word, &mut *count);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-start-align'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'buffer::align_to_byte(word, count);'
+        New = 'if false { buffer::align_to_byte(word, count); }'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-stored-start-width'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'buffer::fill_from_slice(word, count, input, 32);'
+        New = 'buffer::fill_from_slice(word, count, input, 32usize);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-start-width'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'buffer::fill_from_slice(word, count, input, 32);'
+        New = 'buffer::fill_from_slice(word, count, input, 24);'
+        Failure = 'assert(*count == 32)'
+    },
+    @{
+        Name = 'wrong-stored-start-accounting'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'return (advanced, StoredOutcome::NeedInput);'
+        New = 'return (0, StoredOutcome::NeedInput);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-start-word'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'match stored_length::decode(hold) {'
+        New = 'match stored_length::decode(hold ^ 1u32) {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-start-length'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'Some(length) => StoredOutcome::Length(length),'
+        New = 'Some(_length) => StoredOutcome::Length(0),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-start-invalid'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'None => StoredOutcome::InvalidLength,'
+        New = 'None => StoredOutcome::Length(0),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-stored-start-readiness'
+        File = 'zlib-rs\src\inflate\stored_start.rs'
+        Old = 'if !complete {'
+        New = 'if *count < 32 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-stored-frame-header'
+        File = 'zlib-rs\src\deflate\stored_frame.rs'
+        Old = 'block_header::encode(BlockType::StoredBlock, last);'
+        New = 'block_header::encode(BlockType::StoredBlock, last) as u64;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-frame-header'
+        File = 'zlib-rs\src\deflate\stored_frame.rs'
+        Old = 'block_header::encode(BlockType::StoredBlock, last);'
+        New = 'block_header::encode(BlockType::StaticTrees, last);'
+        Failure = 'choose'
+    },
+    @{
+        Name = 'wrong-stored-frame-final'
+        File = 'zlib-rs\src\deflate\stored_frame.rs'
+        Old = 'block_header::encode(BlockType::StoredBlock, last);'
+        New = 'block_header::encode(BlockType::StoredBlock, !last);'
+        Failure = 'choose'
+    },
+    @{
+        Name = 'equivalent-stored-frame-body'
+        File = 'zlib-rs\src\deflate\stored_frame.rs'
+        Old = 'let bytes = &window[range.start..range.end];'
+        New = 'let bytes = &window[range.start + 0..range.end];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-frame-range'
+        File = 'zlib-rs\src\deflate\stored_frame.rs'
+        Old = 'let bytes = &window[range.start..range.end];'
+        New = 'let bytes = &window[0..range.end];'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-frame-empty'
+        File = 'zlib-rs\src\deflate\stored_frame.rs'
+        Old = 'let bytes = &window[range.start..range.end];'
+        New = 'let bytes = &window[range.start..range.start];'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-frame-align'
+        File = 'zlib-rs\src\deflate\stored_frame.rs'
+        Old = 'bit_flush::align_pending(storage, out, pending, word, count, used);'
+        New = 'if false { bit_flush::align_pending(storage, out, pending, word, count, used); }'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-frame-capacity'
+        File = 'zlib-rs\src\deflate\stored_frame.rs'
+        Old = '+ 4 + range.end - range.start <= old(storage).len(),'
+        New = '+ 3 + range.end - range.start <= old(storage).len(),'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-stored-body-length'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'lengths(length);'
+        New = 'lengths(length as u16);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-body-low'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'let first = [length as u8, (length >> 8) as u8];'
+        New = 'let first = [0u8, (length >> 8) as u8];'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-body-high'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'let first = [length as u8, (length >> 8) as u8];'
+        New = 'let first = [length as u8, (length >> 7) as u8];'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-body-complement'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'let complement = !length;'
+        New = 'let complement = length;'
+        Failure = 'requires not satisfied'
+    },
+    @{
+        Name = 'equivalent-stored-body-append'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, bytes);'
+        New = 'super::pending_storage::extend(storage, out, pending, &bytes[..]);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-body-length-field'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, &first);'
+        New = 'super::pending_storage::extend(storage, out, pending, &second);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-stored-body-complement-field'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, &second);'
+        New = 'super::pending_storage::extend(storage, out, pending, &first);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-stored-body-payload'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, bytes);'
+        New = 'super::pending_storage::extend(storage, out, pending, &bytes[..0]);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-stored-body-output'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, &first);'
+        New = 'super::pending_storage::extend(storage, 0, pending, &first);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-stored-body-decode'
+        File = 'zlib-rs\src\inflate\stored_length.rs'
+        Old = 'if word as u16 != !((word >> 16) as u16) {'
+        New = 'if !((word as u16) == !((word >> 16) as u16)) {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-body-decode-accept'
+        File = 'zlib-rs\src\inflate\stored_length.rs'
+        Old = 'if word as u16 != !((word >> 16) as u16) {'
+        New = 'if false {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-stored-body-decode-length'
+        File = 'zlib-rs\src\inflate\stored_length.rs'
+        Old = 'Some(word as usize & 0xFFFF)'
+        New = 'Some((word >> 16) as usize)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-stored-body-paired-complement'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'let complement = !length;'
+        New = 'let complement = !(length + 0);'
+        Additional = @(@{
+            File = 'specs\stored_block.rs'
+            Old = 'second[0] as nat + 256 * second[1] as nat + length == 65535'
+            New = 'second[0] as nat + 256 * second[1] as nat + length == 65535 + 0'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-stored-body-paired-complement'
+        File = 'zlib-rs\src\deflate\stored_block.rs'
+        Old = 'let complement = !length;'
+        New = 'let complement = length;'
+        Additional = @(
+            @{
+                File = 'specs\stored_block.rs'
+                Old = 'second[0] as nat + 256 * second[1] as nat + length == 65535'
+                New = 'second[0] as nat + 256 * second[1] as nat == length'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\stored_block.rs'
+                Old = @'
+            && (complement as u8) as int + 256 * ((complement >> 8) as u8) as int
+                + length as int == 65535)
+            by (bit_vector) requires complement == !length;
+'@
+                New = @'
+            && (complement as u8) as int + 256 * ((complement >> 8) as u8) as int
+                == length as int)
+            by (bit_vector) requires complement == length;
+'@
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\stored_block.rs'
+    },
+    @{
+        Name = 'equivalent-huff-history-batch-stop'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'if flush || *lookahead == 0 {'
+        New = 'if *lookahead == 0 || flush {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-huff-history-batch-tail'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'if flush || *lookahead == 0 {'
+        New = 'if flush || *lookahead <= 1 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-huff-history-batch-full'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'if flush || *lookahead == 0 {'
+        New = 'if *lookahead == 0 {'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-huff-history-batch-flush'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'return flush;'
+        New = 'return !flush;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-huff-history-read'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'super::rle_token::literal(window, *start)'
+        New = 'super::rle_token::literal(window, *start + 0)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-huff-history-read'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'super::rle_token::literal(window, *start)'
+        New = 'super::rle_token::literal(window, 0)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-huff-history-tally'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'super::symbol_tally::literal(bytes, filled, tree, byte)'
+        New = 'super::symbol_tally::literal(bytes, filled, tree, byte as u8)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-huff-history-tally'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'super::symbol_tally::literal(bytes, filled, tree, byte)'
+        New = 'super::symbol_tally::literal(bytes, filled, tree, byte ^ 1u8)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-huff-history-consume'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'super::window_cursor::consume(lookahead, start, 1);'
+        New = 'super::window_cursor::consume(lookahead, start, 1usize);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-huff-history-consume'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'super::window_cursor::consume(lookahead, start, 1);'
+        New = 'super::window_cursor::consume(lookahead, start, 0);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-huff-history-flush'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = '    flush'
+        New = '    !flush'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-huff-history-paired-progress'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'super::window_cursor::consume(lookahead, start, 1);'
+        New = 'super::window_cursor::consume(lookahead, start, 1 + 0);'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\huff_token.rs'
+                Old = '*final(start) == *old(start) + 1,'
+                New = '*final(start) == *old(start) + (1 + 0),'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\huff_token.rs'
+                Old = '*final(lookahead) == *old(lookahead) - 1,'
+                New = '*final(lookahead) == *old(lookahead) - (1 + 0),'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-huff-history-paired-progress'
+        File = 'zlib-rs\src\deflate\huff_token.rs'
+        Old = 'super::window_cursor::consume(lookahead, start, 1);'
+        New = 'super::window_cursor::consume(lookahead, start, 0);'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\huff_token.rs'
+                Old = '*final(start) == *old(start) + 1,'
+                New = '*final(start) == *old(start),'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\huff_token.rs'
+                Old = '*final(lookahead) == *old(lookahead) - 1,'
+                New = '*final(lookahead) == *old(lookahead),'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-history-literal'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'field.0 == crate::encoder_fixed_specs::literal(record.1 as int).a as u64'
+        New = 'field.0 == crate::encoder_fixed_specs::literal(record.1 as int + 0).a as u64'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-history-literal'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'field.0 == crate::encoder_fixed_specs::literal(record.1 as int).a as u64'
+        New = 'field.0 == (crate::encoder_fixed_specs::literal(record.1 as int).a as u64 ^ 1u64)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_fixed_history.rs'
+    },
+    @{
+        Name = 'equivalent-fixed-history-length'
+        File = 'specs\encoder_match_words.rs'
+        Old = '        offset, value, word, width,'
+        New = '        (offset as nat + 0) as u8, value, word, width,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-history-length'
+        File = 'specs\encoder_match_words.rs'
+        Old = '        offset, value, word, width,'
+        New = '        offset ^ 1u8, value, word, width,'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_fixed_history.rs'
+    },
+    @{
+        Name = 'equivalent-fixed-history-origin'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position)'
+        New = 'token_history::prefix(input, origin + 0, records::records(bytes@, bytes@.len()), position)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-history-position'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position)'
+        New = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position + 1)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-history-callee'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position) ==>'
+        New = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position) ==> false ||'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-history-callee'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position) ==>'
+        New = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position) ==> true ||'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\fixed_frame.rs'
+    },
+    @{
+        Name = 'equivalent-framed-history-origin'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position)'
+        New = 'token_history::prefix(input, origin + 0, records::records(bytes@, bytes@.len()), position)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-framed-history-position'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position)'
+        New = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position + 1)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-framed-history-callee'
+        File = 'zlib-rs\src\deflate\dynamic_stream.rs'
+        Old = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position) ==>'
+        New = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position) ==> false ||'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-framed-history-callee'
+        File = 'zlib-rs\src\deflate\dynamic_stream.rs'
+        Old = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position) ==>'
+        New = 'token_history::prefix(input, origin, records::records(bytes@, bytes@.len()), position) ==> true ||'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\dynamic_frame.rs'
+    },
+    @{
+        Name = 'equivalent-payload-history-literal'
+        File = 'specs\payload_history.rs'
+        Old = 'before.push(symbol as u8)'
+        New = 'before.push((symbol + 0) as u8)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-payload-history-concat'
+        File = 'specs\payload_history.rs'
+        Old = 'source == left + right'
+        New = 'left + right == source'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-history-literal'
+        File = 'specs\payload_history.rs'
+        Old = 'before.push(symbol as u8)'
+        New = 'before.push((symbol as u8) ^ 1u8)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload_history.rs'
+    },
+    @{
+        Name = 'wrong-payload-history-discard'
+        File = 'specs\payload_history.rs'
+        Old = 'before.push(symbol as u8)'
+        New = 'Seq::<u8>::empty().push(symbol as u8)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload_history.rs'
+    },
+    @{
+        Name = 'wrong-payload-history-distance'
+        File = 'specs\payload_history.rs'
+        Old = 'repeated(before, offset, count)'
+        New = 'repeated(before, offset + 1, count)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload_history.rs'
+    },
+    @{
+        Name = 'wrong-payload-history-length'
+        File = 'specs\payload_history.rs'
+        Old = 'repeated(before, offset, count)'
+        New = 'repeated(before, offset, (count - 1) as nat)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload_history.rs'
+    },
+    @{
+        Name = 'wrong-payload-history-eob'
+        File = 'specs\payload_history.rs'
+        Old = 'decode::source_prefix(literals, 256, source.skip'
+        New = 'decode::source_prefix(literals, 257, source.skip'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload_history.rs'
+    },
+    @{
+        Name = 'wrong-payload-history-empty'
+        File = 'specs\payload_history.rs'
+        Old = 'if source.len() == 0 { after == before }'
+        New = 'if source.len() == 0 { after == Seq::<u8>::empty() }'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_payload_history.rs'
+    },
+    @{
+        Name = 'equivalent-payload-history-paired-literal'
+        File = 'specs\payload_history.rs'
+        Old = 'before.push(symbol as u8)'
+        New = 'before.push((symbol + 0) as u8)'
+        Additional = @(
+            @{
+                File = 'specs\encoder_history.rs'
+                Old = 'history.push(record.1)'
+                New = 'history.push((record.1 as int + 0) as u8)'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-payload-history-paired-literal'
+        File = 'specs\payload_history.rs'
+        Old = 'before.push(symbol as u8)'
+        New = 'before.push((symbol as u8) ^ 1u8)'
+        Additional = @(
+            @{
+                File = 'specs\encoder_history.rs'
+                Old = 'history.push(record.1)'
+                New = 'history.push(record.1 ^ 1u8)'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_history.rs'
+    },
+    @{
+        Name = 'equivalent-rle-batch-stop-order'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'if flush || *lookahead < super::tree_parameters::MIN_LOOKAHEAD {'
+        New = 'if *lookahead < super::tree_parameters::MIN_LOOKAHEAD || flush {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-batch-stop-bound'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'if flush || *lookahead < super::tree_parameters::MIN_LOOKAHEAD {'
+        New = 'if flush || super::tree_parameters::MIN_LOOKAHEAD > *lookahead {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-batch-ignore-flush'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'if flush || *lookahead < super::tree_parameters::MIN_LOOKAHEAD {'
+        New = 'if *lookahead < super::tree_parameters::MIN_LOOKAHEAD {'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-batch-ignore-lookahead'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'if flush || *lookahead < super::tree_parameters::MIN_LOOKAHEAD {'
+        New = 'if flush {'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-batch-boundary'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'if flush || *lookahead < super::tree_parameters::MIN_LOOKAHEAD {'
+        New = 'if flush || *lookahead <= super::tree_parameters::MIN_LOOKAHEAD {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-batch-single-step'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'if flush || *lookahead < super::tree_parameters::MIN_LOOKAHEAD {'
+        New = 'if true {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-batch-skip-tail'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = '        let flush = step('
+        New = "        if *lookahead == 1 { return false; }`r`n        let flush = step("
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-step-guard'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'if *prior >= super::tree_parameters::STD_MIN_MATCH {'
+        New = 'if super::tree_parameters::STD_MIN_MATCH <= *prior {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-step-flush'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = "    bflush`r`n}"
+        New = "    !(!bflush)`r`n}"
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-step-match-consume'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'super::window_cursor::consume(lookahead, start, *prior);'
+        New = 'super::window_cursor::consume(lookahead, start, 1);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-step-prior'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = '        *prior = 0;'
+        New = '        *prior = 3;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-step-literal'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'let byte = literal(window, *start);'
+        New = 'let byte = literal(window, *start) ^ 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-step-flush'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = "    bflush`r`n}"
+        New = "    !bflush`r`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-step-progress'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'super::window_cursor::consume(lookahead, start, 1);'
+        New = 'super::window_cursor::consume(lookahead, start, 0);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-step-paired-progress'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'super::window_cursor::consume(lookahead, start, 1);'
+        New = 'super::window_cursor::consume(lookahead, start, 1 + 0);'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\rle_token.rs'
+                Old = '1 <= *final(start) - *old(start) <= 258'
+                New = '1 + 0 <= *final(start) - *old(start) <= 258'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-step-paired-progress'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'super::window_cursor::consume(lookahead, start, 1);'
+        New = 'super::window_cursor::consume(lookahead, start, 0);'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\rle_token.rs'
+                Old = '1 <= *final(start) - *old(start) <= 258'
+                New = '0 <= *final(start) - *old(start) <= 258'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\rle_token.rs'
+                Old = "*final(lookahead) < *old(lookahead),`r`n        *final(start) + *final(lookahead) == *old(start) + *old(lookahead),`r`n        *final(filled) == *old(filled) + 3,"
+                New = "*final(lookahead) <= *old(lookahead),`r`n        *final(start) + *final(lookahead) == *old(start) + *old(lookahead),`r`n        *final(filled) == *old(filled) + 3,"
+            }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-discover-guard'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'lookahead >= super::tree_parameters::STD_MIN_MATCH && start > 0'
+        New = 'start > 0 && lookahead >= super::tree_parameters::STD_MIN_MATCH'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-discover-bound'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'assert!(start - 1 + length < window_size, "wild scan");'
+        New = 'assert!(start + length <= window_size, "wild scan");'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-discover-skip'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'lookahead >= super::tree_parameters::STD_MIN_MATCH && start > 0'
+        New = 'false'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-discover-boundary'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'lookahead >= super::tree_parameters::STD_MIN_MATCH && start > 0'
+        New = 'lookahead > super::tree_parameters::STD_MIN_MATCH && start > 0'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-discover-origin'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'lookahead >= super::tree_parameters::STD_MIN_MATCH && start > 0'
+        New = 'lookahead >= super::tree_parameters::STD_MIN_MATCH && start > 1'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-discover-retained'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = "    } else {`r`n        prior`r`n    }"
+        New = "    } else {`r`n        0`r`n    }"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-discover-bound'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'assert!(start - 1 + length < window_size, "wild scan");'
+        New = 'assert!(start + length < window_size, "wild scan");'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-token-literal'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = '    window[start]'
+        New = '    window[start + 0]'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-token-literal'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = '    window[start]'
+        New = '    0u8'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-token-offset'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'let record = (1, length - super::tree_parameters::STD_MIN_MATCH);'
+        New = 'let record = (1, length + 1 - (super::tree_parameters::STD_MIN_MATCH + 1));'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-token-distance'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'let record = (1, length - super::tree_parameters::STD_MIN_MATCH);'
+        New = 'let record = (2, length - super::tree_parameters::STD_MIN_MATCH);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-token-offset'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'let record = (1, length - super::tree_parameters::STD_MIN_MATCH);'
+        New = 'let record = (1, (length - super::tree_parameters::STD_MIN_MATCH) / 2);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-token-paired-literal'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = '    window[start]'
+        New = '    window[start + 0]'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\rle_token.rs'
+            Old = 'result == window@[start as int]'
+            New = 'result == window@[(start + 0) as int]'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-token-paired-literal'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = '    window[start]'
+        New = '    0u8'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\rle_token.rs'
+            Old = 'result == window@[start as int]'
+            New = 'result == 0'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-token-paired-offset'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'let record = (1, length - super::tree_parameters::STD_MIN_MATCH);'
+        New = 'let record = (1, length + 1 - (super::tree_parameters::STD_MIN_MATCH + 1));'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\rle_token.rs'
+            Old = 'result.1 + 3 == length'
+            New = 'length == 3 + result.1'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-token-paired-offset'
+        File = 'zlib-rs\src\deflate\rle_token.rs'
+        Old = 'let record = (1, length - super::tree_parameters::STD_MIN_MATCH);'
+        New = 'let record = (1, (length - super::tree_parameters::STD_MIN_MATCH) / 2);'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\rle_token.rs'
+            Old = 'result.1 + 3 == length'
+            New = 'result.1 == (length - 3) / 2'
+        })
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-token-history-length'
+        File = 'specs\encoder_history.rs'
+        Old = 'record.1 as nat + 3'
+        New = '3 + record.1 as nat'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-token-history-length'
+        File = 'specs\encoder_history.rs'
+        Old = 'record.1 as nat + 3'
+        New = 'record.1 as nat + 4'
+        DiagnosticFile = 'proofs\encoder_history.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-token-history-literal'
+        File = 'specs\encoder_history.rs'
+        Old = 'history.push(record.1)'
+        New = 'history.push(0u8)'
+        DiagnosticFile = 'proofs\encoder_history.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-token-history-origin'
+        File = 'specs\encoder_history.rs'
+        Old = 'if records.len() == 0 { history }'
+        New = 'if records.len() == 0 { Seq::empty() }'
+        DiagnosticFile = 'proofs\encoder_history.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-token-history-paired-literal'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'symbol_buffer::literal(bytes, filled, byte);'
+        New = 'symbol_buffer::literal(bytes, filled, byte ^ 0);'
+        Additional = @(@{
+            File = 'specs\encoder_history.rs'
+            Old = 'history.push(record.1)'
+            New = 'history.push(record.1 ^ 0)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-token-history-paired-literal'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'symbol_buffer::literal(bytes, filled, byte);'
+        New = 'symbol_buffer::literal(bytes, filled, 0);'
+        Additional = @(@{
+            File = 'specs\encoder_history.rs'
+            Old = 'history.push(record.1)'
+            New = 'history.push(0u8)'
+        })
+        DiagnosticFile = 'proofs\encoder_history.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-token-history-paired-match'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'symbol_buffer::matched(bytes, filled, dist as u16, len as u8);'
+        New = 'symbol_buffer::matched(bytes, filled, dist as u16, (len + 0) as u8);'
+        Additional = @(@{
+            File = 'specs\encoder_history.rs'
+            Old = 'record.1 as nat + 3'
+            New = '3 + record.1 as nat'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-token-history-paired-match'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'symbol_buffer::matched(bytes, filled, dist as u16, len as u8);'
+        New = 'symbol_buffer::matched(bytes, filled, dist as u16, (len ^ 1) as u8);'
+        Additional = @(@{
+            File = 'specs\encoder_history.rs'
+            Old = 'record.1 as nat + 3'
+            New = '(record.1 ^ 1) as nat + 3'
+        })
+        DiagnosticFile = 'proofs\encoder_history.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-consume-cursor'
+        File = 'zlib-rs\src\deflate\window_cursor.rs'
+        Old = '*start += count;'
+        New = '*start = count + *start;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-window-consume-lookahead'
+        File = 'zlib-rs\src\deflate\window_cursor.rs'
+        Old = '*lookahead -= count;'
+        New = '*lookahead = *lookahead - count;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-consume-cursor'
+        File = 'zlib-rs\src\deflate\window_cursor.rs'
+        Old = '*start += count;'
+        New = '*start += 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-consume-lookahead'
+        File = 'zlib-rs\src\deflate\window_cursor.rs'
+        Old = '*lookahead -= count;'
+        New = '*lookahead -= 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-consume-paired-cursor'
+        File = 'zlib-rs\src\deflate\window_cursor.rs'
+        Old = '*start += count;'
+        New = '*start = count + *start;'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\window_cursor.rs'
+            Old = '*final(start) == *old(start) + count'
+            New = '*final(start) == count + *old(start)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-consume-paired-half'
+        File = 'zlib-rs\src\deflate\window_cursor.rs'
+        Old = '*start += count;'
+        New = '*start += count / 2;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\window_cursor.rs'
+                Old = '*lookahead -= count;'
+                New = '*lookahead -= count / 2;'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\window_cursor.rs'
+                Old = '*final(start) == *old(start) + count'
+                New = '*final(start) == *old(start) + count / 2'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\window_cursor.rs'
+                Old = '*final(lookahead) == *old(lookahead) - count'
+                New = '*final(lookahead) == *old(lookahead) - count / 2'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\window_cursor.rs'
+                Old = 'count > 0 ==> *final(lookahead) < *old(lookahead) && *final(start) > *old(start)'
+                New = 'count / 2 > 0 ==> *final(lookahead) < *old(lookahead) && *final(start) > *old(start)'
+            }
+        )
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-window-consume-input-bound'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '-1 <= index < lookahead'
+        New = 'index >= -1 && index < lookahead'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-consume-input-predecessor'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '-1 <= index < lookahead'
+        New = '0 <= index < lookahead'
+        DiagnosticFile = 'encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-window-consume-input-tail'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '-1 <= index < lookahead'
+        New = '-1 <= index < (if lookahead < 258 { lookahead } else { 258 })'
+        DiagnosticFile = 'encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-window-read-min'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = 'Ord::min(*available as usize, size)'
+        New = 'Ord::min(size, *available as usize)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-read-capacity'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = 'Ord::min(*available as usize, size)'
+        New = '*available as usize'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-read-zero'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = 'Ord::min(*available as usize, size)'
+        New = '0usize'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-read-consumption'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = '*available -= len as u32;'
+        New = '*available -= 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-read-extension'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = '*lookahead += count;'
+        New = '*lookahead = count + *lookahead;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-read-extension'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = '*lookahead += count;'
+        New = '*lookahead += 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-read-paired-min'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = 'Ord::min(*available as usize, size)'
+        New = 'Ord::min(size, *available as usize)'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\window_read.rs'
+            Old = 'if *old(available) as usize <= size { *old(available) as usize } else { size }'
+            New = 'if size >= *old(available) as usize { *old(available) as usize } else { size }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-read-paired-zero'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = 'Ord::min(*available as usize, size)'
+        New = '0usize'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\window_read.rs'
+            Old = 'result == (if *old(available) as usize <= size { *old(available) as usize } else { size })'
+            New = 'result == 0'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-read-paired-extension'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = '*lookahead += count;'
+        New = '*lookahead = count + *lookahead;'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\window_read.rs'
+            Old = '*final(lookahead) == *old(lookahead) + count'
+            New = '*final(lookahead) == count + *old(lookahead)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-read-paired-extension'
+        File = 'zlib-rs\src\deflate\window_read.rs'
+        Old = '*lookahead += count;'
+        New = '*lookahead += count / 2;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\window_read.rs'
+                Old = '*final(lookahead) == *old(lookahead) + count'
+                New = '*final(lookahead) == *old(lookahead) + count / 2'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\window_read.rs'
+                Old = 'count > 0 ==> *final(lookahead) > *old(lookahead)'
+                New = 'count / 2 > 0 ==> *final(lookahead) > *old(lookahead)'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-space-order'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'window_size - lookahead - start'
+        New = 'window_size - start - lookahead'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-space-lookahead'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'window_size - lookahead - start'
+        New = 'window_size - start'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-space-cursor'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'window_size - lookahead - start'
+        New = 'window_size - lookahead'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-space-reclaim'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*more += wsize;'
+        New = '*more = wsize + *more;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-space-reclaim-zero'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*more += wsize;'
+        New = '*more += 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-space-reclaim-double'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*more += wsize;'
+        New = '*more += 2 * wsize;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-space-paired-reclaim'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*more += wsize;'
+        New = '*more = wsize + *more;'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\window_slide.rs'
+            Old = '*final(more) == *old(more) + wsize'
+            New = '*final(more) == wsize + *old(more)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-space-paired-reclaim'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*more += wsize;'
+        New = '*more += wsize + 1;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\window_slide.rs'
+                Old = '*final(more) == *old(more) + wsize'
+                New = '*final(more) == *old(more) + wsize + 1'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\window_slide.rs'
+                Old = 'wsize <= *final(more) <= 2 * wsize'
+                New = 'wsize + 1 <= *final(more) <= 2 * wsize + 1'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-space-model'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'start + lookahead + free == size'
+        New = 'free + lookahead + start == size'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-space-model'
+        File = 'specs\encoder_match_prefix.rs'
+        DiagnosticFile = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start + lookahead + free == size'
+        New = 'start + lookahead + free + 1 == size'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-slide-guard-threshold'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start >= wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        New = 'start >= 2 * wsize - super::tree_parameters::MIN_LOOKAHEAD'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-window-slide-guard-order'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start >= wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        New = 'wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD) <= start'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-slide-guard-boundary'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start >= wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        New = 'start > wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-slide-guard-never'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start >= wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        New = 'false'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-slide-guard-always'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start >= wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        New = 'true'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-window-slide-guard-half'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start >= wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        New = 'start >= wsize - super::tree_parameters::MIN_LOOKAHEAD'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-window-slide-guard-paired-threshold'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start >= wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        New = 'start >= 2 * wsize - super::tree_parameters::MIN_LOOKAHEAD'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\window_slide.rs'
+            Old = 'result == (start >= 2 * wsize - 262)'
+            New = 'result == (2 * wsize - 262 <= start)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-window-slide-guard-paired-threshold'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'start >= wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        New = 'start > wsize + (wsize - super::tree_parameters::MIN_LOOKAHEAD)'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\window_slide.rs'
+            Old = 'result == (start >= 2 * wsize - 262)'
+            New = 'result == (start > 2 * wsize - 262)'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-shift-insert'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*insert = Ord::min(*insert, *start);'
+        New = '*insert = Ord::min(*start, *insert);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-shift-match'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'if *match_start >= wsize as u16 {'
+        New = 'if !(*match_start < wsize as u16) {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-shift-block'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '(*block_start).wrapping_sub(wsize as isize)'
+        New = '(*block_start).wrapping_add(-(wsize as isize))'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-shift-match-boundary'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'if *match_start >= wsize as u16 {'
+        New = 'if *match_start > wsize as u16 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-shift-previous'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*prev_length = 0;'
+        New = '*prev_length = 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-shift-match-offset'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*match_start -= wsize as u16;'
+        New = '*match_start -= 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-shift-cursor'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*start -= wsize;'
+        New = '*start -= wsize - 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-shift-block'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '(*block_start).wrapping_sub(wsize as isize)'
+        New = '(*block_start).wrapping_add(wsize as isize)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-shift-insert'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*insert = Ord::min(*insert, *start);'
+        New = '*insert = Ord::max(*insert, *start);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-shift-copy'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'slide(window, wsize);'
+        New = 'let _ = wsize;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-shift-paired-cursor'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*start -= wsize;'
+        New = '*start = *start - wsize;'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\window_slide.rs'
+            Old = '*final(start) == *old(start) - wsize'
+            New = '*old(start) == *final(start) + wsize'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-shift-paired-cursor'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = '*start -= wsize;'
+        New = '*start -= wsize - 1;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\window_slide.rs'
+                Old = '*final(start) == *old(start) - wsize'
+                New = '*final(start) == *old(start) - (wsize - 1)'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\window_slide.rs'
+                Old = '0 < *final(start) <= wsize,'
+                New = '0 < *final(start) <= wsize + 1,'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-rle-slide-copy'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'old.copy_from_slice(new);'
+        New = 'old.copy_from_slice(&new[..]);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-slide-extent'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'window[..2 * wsize].split_at_mut(wsize)'
+        New = 'window[..wsize * 2].split_at_mut(wsize)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-slide-direction'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'old.copy_from_slice(new);'
+        New = 'new.copy_from_slice(old);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-slide-extent'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'window[..2 * wsize].split_at_mut(wsize)'
+        New = 'window[..2 * wsize - 1].split_at_mut(wsize)'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-slide-tail'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'old.copy_from_slice(new);'
+        New = 'old[..wsize - 1].copy_from_slice(&new[..wsize - 1]);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-slide-previous'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = "window.subrange((start - 1) as int, (start + readable) as int)`r`n            == input.subrange((position - 1) as int, (position + readable) as int)"
+        New = "window.subrange(start as int, (start + readable) as int)`r`n            == input.subrange(position as int, (position + readable) as int)"
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-slide-empty'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = "let readable = if lookahead < 258 { lookahead } else { 258 };`r`n    0 < start && start + lookahead <= window.len()"
+        New = "let readable: nat = if lookahead < 258 { 0 } else { 258 };`r`n    0 < start && start + lookahead <= window.len()"
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-rle-slide-paired-origin'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'old.copy_from_slice(new);'
+        New = 'old.copy_from_slice(&new[..]);'
+        Additional = @(@{
+            File = 'specs\encoder_match_prefix.rs'
+            Old = 'window.subrange((start - 1) as int, (start + readable) as int)'
+            New = 'window.subrange((start - 1) as int, (readable + start) as int)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-slide-paired-origin'
+        File = 'zlib-rs\src\deflate\window_slide.rs'
+        Old = 'old.copy_from_slice(new);'
+        New = 'old[..wsize - 1].copy_from_slice(&new[1..]);'
+        Additional = @(@{
+            File = 'specs\encoder_match_prefix.rs'
+            Old = 'window.subrange((start - 1) as int, (start + readable) as int)'
+            New = 'window.subrange(start as int, (start + readable + 1) as int)'
+        })
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-rle-window-range'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let scan = &window[start - 1..][..3 + 256];'
+        New = 'let scan = &window[start - 1..][..259];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-window-start'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let scan = &window[start - 1..][..3 + 256];'
+        New = 'let scan = &window[start..][..3 + 256];'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-window-size'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let scan = &window[start - 1..][..3 + 256];'
+        New = 'let scan = &window[start - 1..][..258];'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-window-lookahead'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let result = rle_probe(scan, lookahead, prior);'
+        New = 'let result = rle_probe(scan, 258, prior);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-window-prior'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let result = rle_probe(scan, lookahead, prior);'
+        New = 'let result = rle_probe(scan, lookahead, 0);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-window-previous'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'forall|index: int| -1 <= index < readable'
+        New = 'forall|index: int| 0 <= index < readable'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-rle-window-paired-origin'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let scan = &window[start - 1..][..3 + 256];'
+        New = 'let scan = &window[start - 1 + 0..][..3 + 256];'
+        Additional = @(@{
+            File = 'specs\encoder_match_prefix.rs'
+            Old = "-1 <= index < readable ==>`r`n            #[trigger] input[position + index] == window[start + index]"
+            New = "-1 <= index < readable ==>`r`n            #[trigger] input[position + index] == window[index + start]"
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-window-paired-origin'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let scan = &window[start - 1..][..3 + 256];'
+        New = 'let scan = &window[start..][..3 + 256];'
+        Additional = @(@{
+            File = 'specs\encoder_match_prefix.rs'
+            Old = "-1 <= index < readable ==>`r`n            #[trigger] input[position + index] == window[start + index]"
+            New = "-1 <= index < readable ==>`r`n            #[trigger] input[position + index] == window[start + index + 1]"
+        })
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-rle-available-bound'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = "let readable = if lookahead < 258 { lookahead } else { 258 };`r`n    0 < start && start + lookahead <= input.len()"
+        New = "let readable = if lookahead <= 258 { lookahead } else { 258 };`r`n    0 < start && start + lookahead <= input.len()"
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-available-orientation'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = "scan.take((readable + 1) as int)`r`n            == input.subrange((start - 1) as int, (start + readable) as int)"
+        New = "input.subrange((start - 1) as int, (start + readable) as int)`r`n            == scan.take((readable + 1) as int)"
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-available-empty'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = "let readable = if lookahead < 258 { lookahead } else { 258 };`r`n    0 < start && start + lookahead <= input.len()"
+        New = "let readable: nat = if lookahead < 258 { 0 } else { 258 };`r`n    0 < start && start + lookahead <= input.len()"
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-available-origin'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'input.subrange((start - 1) as int, (start + readable) as int)'
+        New = 'input.subrange(start as int, (start + readable + 1) as int)'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-available-previous'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = "scan.take((readable + 1) as int)`r`n            == input.subrange((start - 1) as int, (start + readable) as int)"
+        New = "scan.skip(1).take(readable as int)`r`n            == input.subrange(start as int, (start + readable) as int)"
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-rle-probe-prefix'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'if scan[0] == scan[1] && scan[1] == scan[2] {'
+        New = 'if scan[1] == scan[0] && scan[2] == scan[1] {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-probe-tail'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let bytes = &scan[3..];'
+        New = 'let bytes = &scan[3..259];'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-probe-clamp'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let result = rle_finish(tail, lookahead);'
+        New = 'let result = rle_finish(tail, lookahead + 0);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-probe-prefix'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'if scan[0] == scan[1] && scan[1] == scan[2] {'
+        New = 'if scan[0] == scan[1] || scan[1] == scan[2] {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-probe-tail'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let bytes = &scan[3..];'
+        New = 'let bytes = &scan[2..];'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-probe-byte'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let tail = rle(scan[0], bytes);'
+        New = 'let tail = rle(0, bytes);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-probe-clamp'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let result = rle_finish(tail, lookahead);'
+        New = 'let result = rle_finish(tail, 258);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-probe-prior'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = "        prior`n    }"
+        New = "        0`n    }"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-probe-window-offset'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'input.subrange((start - 1) as int, (start + 258) as int)'
+        New = 'input.subrange(start as int, (start + 259) as int)'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-probe-window-empty'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '0 < start && start + 258 <= input.len()'
+        New = '0 <= start && start + 258 <= input.len()'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-rle-finish-prefix'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let length = tail + 2;'
+        New = 'let length = 2 + tail;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-rle-finish-clamp'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let length = Ord::min(length, lookahead);'
+        New = 'let length = Ord::min(lookahead, length);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-rle-finish-prefix'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let length = tail + 2;'
+        New = 'let length = tail + 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-finish-clamp'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let length = Ord::min(length, lookahead);'
+        New = 'let length = length;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-finish-cap'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'Ord::min(length, super::tree_parameters::STD_MAX_MATCH)'
+        New = 'Ord::min(length, super::tree_parameters::STD_MAX_MATCH - 1)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-rle-finish-history-first'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'input[position as int - 1] == byte && input[position as int] == byte'
+        New = 'input[position as int - 1] == byte'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-finish-history-second'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '&& input[position as int + 1] == byte'
+        New = '&& true'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-finish-history-previous'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'input[position as int - 1] == byte && input[position as int] == byte'
+        New = 'input[position as int] == byte'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-rle-finish-history-offset'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'input.subrange((position + 2) as int, (position + 258) as int)'
+        New = 'input.subrange((position + 1) as int, (position + 257) as int)'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-match-rle-stride'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = '        offset += 8;'
+        New = '        offset = offset + 8;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-rle-difference'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'if difference != 0 {'
+        New = 'if 0 != difference {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-rle-word-index'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let b = bytes[1];'
+        New = 'let b = bytes[1usize];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-rle-limit'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'while offset < 256 {'
+        New = 'while offset < 248 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-rle-stride'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = '        offset += 8;'
+        New = '        offset += 7;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-match-rle-result'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'return offset + count;'
+        New = 'return offset + count + 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-rle-difference'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'if difference != 0 {'
+        New = 'if difference == 0 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-rle-word-index'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'let b = bytes[1];'
+        New = 'let b = bytes[0];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-match-rle-history-source'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'position + src.len() <= input.len() && input[position as int - 1] == byte'
+        New = 'position + src.len() <= input.len() && byte == input[position as int - 1]'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-rle-history-source'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'position + src.len() <= input.len() && input[position as int - 1] == byte'
+        New = 'position + src.len() <= input.len() && input[position as int] == byte'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-match-rle-history-empty'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '0 < position && position + src.len() <= input.len()'
+        New = '0 <= position && position + src.len() <= input.len()'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-block-cost-capacity-selected-branch'
+        File = 'specs\encoder_block_cost.rs'
+        Old = 'if selected == fixed { fixed_bits } else { dynamic_bits }'
+        New = 'if selected != fixed { dynamic_bits } else { fixed_bits }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-cost-capacity-fixed-body'
+        File = 'specs\encoder_block_cost.rs'
+        Old = 'if selected == fixed { fixed_bits } else { dynamic_bits }'
+        New = 'if selected == fixed { fixed_bits + 64 } else { dynamic_bits }'
+        DiagnosticFile = 'proofs\encoder_block_cost.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-word-xor-commute'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '    word == left ^ right'
+        New = '    word == right ^ left'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-word-xor-identity'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '    word == left ^ right'
+        New = '    word == (left ^ right) ^ 0u64'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-word-xor-or'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '    word == left ^ right'
+        New = '    word == left | right'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_prefix.rs'
+    },
+    @{
+        Name = 'wrong-match-word-xor-and'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '    word == left ^ right'
+        New = '    word == left & right'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_prefix.rs'
+    },
+    @{
+        Name = 'wrong-match-word-xor-offset'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '    word == left ^ right'
+        New = '    word == (left ^ right) >> 8'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_prefix.rs'
+    },
+    @{
+        Name = 'equivalent-match-word-prefix-division'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = '    zeros as usize / 8'
+        New = '    (zeros / 8) as usize'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-word-prefix-operand'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'word.trailing_zeros()'
+        New = '(word + 0).trailing_zeros()'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-word-prefix-division'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = '    zeros as usize / 8'
+        New = '    zeros as usize / 7'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-word-prefix-direction'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'word.trailing_zeros()'
+        New = 'word.leading_zeros()'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-word-prefix-operand'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'word.trailing_zeros()'
+        New = '(!word).trailing_zeros()'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-word-prefix-rounding'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = '    zeros as usize / 8'
+        New = '    (zeros as usize + 7) / 8'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-scalar-history-source'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'right == input.subrange((position - distance) as int, (position - distance + right.len()) as int)'
+        New = 'right == input.subrange((position + 0 - distance) as int, (position - distance + right.len()) as int)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-scalar-history-source'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'right == input.subrange((position - distance) as int, (position - distance + right.len()) as int)'
+        New = 'right == input.subrange((position - distance + 1) as int, (position - distance + right.len() + 1) as int)'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-scalar-history-zero-distance'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = '0 < distance <= position && position + left.len() <= input.len()'
+        New = '0 <= distance <= position && position + left.len() <= input.len()'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-scalar-history-target'
+        File = 'specs\encoder_match_prefix.rs'
+        Old = 'left == input.subrange(position as int, (position + left.len()) as int)'
+        New = 'left == input.subrange((position - distance) as int, (position - distance + left.len()) as int)'
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-fixed-frame-width'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, 3);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, value, 3u8);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-fixed-frame-last'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'let value = block_header::encode(BlockType::StaticTrees, last);'
+        New = 'let value = block_header::encode(BlockType::StaticTrees, !!last);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-frame-last'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'let value = block_header::encode(BlockType::StaticTrees, last);'
+        New = 'let value = block_header::encode(BlockType::StaticTrees, !last);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-frame-type'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'let value = block_header::encode(BlockType::StaticTrees, last);'
+        New = 'let value = block_header::encode(BlockType::DynamicTrees, last);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-frame-width'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, 3);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, value, 2);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-frame-offset'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, 3);'
+        New = 'bit_send::send_pending(storage, 0, pending, word, count, value, 3);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-frame-missing-prefix'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, 3);'
+        New = ''
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-frame-capacity'
+        File = 'zlib-rs\src\deflate\fixed_frame.rs'
+        Old = '<= old(storage).len(),'
+        New = '<= old(storage).len() + 8,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-frame-paired-type'
+        File = 'zlib-rs\src\deflate\block_header.rs'
+        Old = 'StaticTrees = 1,'
+        New = 'StaticTrees = 3,'
+        Additional = @(@{
+            File = 'specs\block_header.rs'
+            Old = 'BlockType::StaticTrees => seq![last, true, false],'
+            New = 'BlockType::StaticTrees => seq![last, true, true],'
+        })
+        DiagnosticFile = 'proofs\block_header.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-prefix-comparison'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'left[count] == right[count]'
+        New = 'right[count] == left[count]'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-match-prefix-step'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'count += 1;'
+        New = 'count += 1usize;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-prefix-comparison'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'left[count] == right[count]'
+        New = 'left[count] != right[count]'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-match-prefix-step'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'count += 1;'
+        New = 'count += 2;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-match-prefix-limit'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'while count < 256 &&'
+        New = 'while count < 255 &&'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-prefix-result'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = "    count`n}"
+        New = "    count + 1`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-prefix-paired-comparison'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'left[count] == right[count]'
+        New = 'right[count] == left[count]'
+        Additional = @(@{
+            File = 'specs\encoder_match_prefix.rs'
+            Old = '#[trigger] left[index] == right[index]'
+            New = '#[trigger] right[index] == left[index]'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-prefix-paired-comparison'
+        File = 'zlib-rs\src\deflate\match_prefix.rs'
+        Old = 'left[count] == right[count]'
+        New = 'left[count] != right[count]'
+        Additional = @(
+            @{
+                File = 'specs\encoder_match_prefix.rs'
+                Old = '#[trigger] left[index] == right[index]'
+                New = '#[trigger] left[index] != right[index]'
+            },
+            @{
+                File = 'specs\encoder_match_prefix.rs'
+                Old = 'left[count as int] != right[count as int]'
+                New = 'left[count as int] == right[count as int]'
+            }
+        )
+        DiagnosticFile = 'proofs\encoder_match_prefix.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-alignment-history-padding'
+        File = 'specs\bitreader.rs'
+        Old = 'history + Seq::new(((8 - history.len() % 8) % 8) as nat, |_: int| false)'
+        New = 'history + Seq::new(((8 - history.len() % 8) % 8) as nat, |_: int| !true)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-alignment-history-padding-value'
+        File = 'specs\bitreader.rs'
+        Old = 'history + Seq::new(((8 - history.len() % 8) % 8) as nat, |_: int| false)'
+        New = 'history + Seq::new(((8 - history.len() % 8) % 8) as nat, |_: int| true)'
+        DiagnosticFile = 'proofs\bit_flush.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-alignment-history-extra-octet'
+        File = 'specs\bitreader.rs'
+        Old = 'history + Seq::new(((8 - history.len() % 8) % 8) as nat, |_: int| false)'
+        New = 'history + Seq::new((8 - history.len() % 8) as nat, |_: int| false)'
+        DiagnosticFile = 'proofs\bit_flush.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-alignment-history-lost-prefix'
+        File = 'specs\bitreader.rs'
+        Old = 'history + Seq::new(((8 - history.len() % 8) % 8) as nat, |_: int| false)'
+        New = 'Seq::new(((8 - history.len() % 8) % 8) as nat, |_: int| false)'
+        DiagnosticFile = 'proofs\bit_flush.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-block-cost-capacity-incoming'
+        File = 'specs\encoder_block_cost.rs'
+        Old = 'incoming <= 64 && body <= (if selected == fixed { fixed_bits } else { dynamic_bits })'
+        New = 'incoming < 65 && body <= (if selected == fixed { fixed_bits } else { dynamic_bits })'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-cost-capacity-incoming'
+        File = 'specs\encoder_block_cost.rs'
+        Old = 'incoming <= 64 && body <= (if selected == fixed { fixed_bits } else { dynamic_bits })'
+        New = 'incoming <= 128 && body <= (if selected == fixed { fixed_bits } else { dynamic_bits })'
+        DiagnosticFile = 'proofs\encoder_block_cost.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-cost-capacity-body'
+        File = 'specs\encoder_block_cost.rs'
+        Old = 'incoming <= 64 && body <= (if selected == fixed { fixed_bits } else { dynamic_bits })'
+        New = 'incoming <= 64 && body <= (if selected == fixed { fixed_bits } else { dynamic_bits }) + 64'
+        DiagnosticFile = 'proofs\encoder_block_cost.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-cost-capacity-forced'
+        File = 'specs\encoder_block_cost.rs'
+        Old = 'incoming <= 64 && body <= (if selected == fixed { fixed_bits } else { dynamic_bits })'
+        New = 'incoming <= 64 && body <= dynamic_bits'
+        DiagnosticFile = 'proofs\encoder_block_cost.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-dynamic-frame-width'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, 3);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, value, 3u8);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-dynamic-frame-last'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'let value = block_header::encode(BlockType::DynamicTrees, last);'
+        New = 'let value = block_header::encode(BlockType::DynamicTrees, !!last);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-dynamic-frame-last'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'let value = block_header::encode(BlockType::DynamicTrees, last);'
+        New = 'let value = block_header::encode(BlockType::DynamicTrees, !last);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-frame-type'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'let value = block_header::encode(BlockType::DynamicTrees, last);'
+        New = 'let value = block_header::encode(BlockType::StaticTrees, last);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-frame-width'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, 3);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, value, 2);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-frame-offset'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, 3);'
+        New = 'bit_send::send_pending(storage, 0, pending, word, count, value, 3);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-frame-missing-prefix'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, 3);'
+        New = ''
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-frame-capacity'
+        File = 'zlib-rs\src\deflate\dynamic_frame.rs'
+        Old = '&& out as int + *old(pending) as int + 8 * ((*old(count) as int + 3'
+        New = '&& out as int + *old(pending) as int + 8 * ((*old(count) as int'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-canonical-payload-width'
+        File = 'specs\encoder_payload.rs'
+        Old = 'values[symbol] as u8)'
+        New = '(values[symbol] as int + 0) as u8)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-canonical-payload-concat'
+        File = 'specs\encoder_payload.rs'
+        Old = 'stream == left + right'
+        New = 'left + right == stream'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-canonical-payload-codeword'
+        File = 'specs\encoder_payload.rs'
+        Old = 'h::canonical_prefix(values, symbol) as u64'
+        New = '0u64'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload.rs'
+    },
+    @{
+        Name = 'wrong-canonical-payload-width'
+        File = 'specs\encoder_payload.rs'
+        Old = 'values[symbol] as u8)'
+        New = '(values[symbol] - 1) as u8)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload.rs'
+    },
+    @{
+        Name = 'wrong-canonical-payload-length-extra'
+        File = 'specs\encoder_payload.rs'
+        Old = '== offset as int + 3'
+        New = '== offset as int + 4'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload.rs'
+    },
+    @{
+        Name = 'wrong-canonical-payload-distance-extra'
+        File = 'specs\encoder_payload.rs'
+        Old = '== distance'
+        New = '== distance as int + 1'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload.rs'
+    },
+    @{
+        Name = 'wrong-canonical-payload-order'
+        File = 'specs\encoder_payload.rs'
+        Old = 'stream == left + right'
+        New = 'stream == right + left'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_payload.rs'
+    },
+    @{
+        Name = 'wrong-canonical-payload-assignment'
+        File = 'specs\encoder_payload.rs'
+        Old = 'used <= nodes.len() && tree::assigned(nodes, nodes, used, used)'
+        New = 'used <= nodes.len()'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_payload.rs'
+    },
+    @{
+        Name = 'equivalent-dynamic-stream-payload-offset'
+        File = 'zlib-rs\src\deflate\dynamic_stream.rs'
+        Old = "    dynamic_block::emit(`n        storage,`n        out,"
+        New = "    dynamic_block::emit(`n        storage,`n        out + 0,"
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-dynamic-stream-cost-order'
+        File = 'specs\encoder_dynamic_stream.rs'
+        Old = '+ literal[256].b as nat + records::dynamic_record_sum(literal, distance, tokens)'
+        New = '+ records::dynamic_record_sum(literal, distance, tokens) + literal[256].b as nat'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-dynamic-stream-header-only'
+        File = 'zlib-rs\src\deflate\dynamic_stream.rs'
+        Old = '    dynamic_block::emit('
+        New = "    return;`n    dynamic_block::emit("
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-stream-payload-offset'
+        File = 'zlib-rs\src\deflate\dynamic_stream.rs'
+        Old = "    dynamic_block::emit(`n        storage,`n        out,"
+        New = "    dynamic_block::emit(`n        storage,`n        0,"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-stream-lost-cache'
+        File = 'zlib-rs\src\deflate\dynamic_stream.rs'
+        Old = '    dynamic_block::emit('
+        New = "    *word = 0;`n    dynamic_block::emit("
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-stream-eob-cost'
+        File = 'specs\encoder_dynamic_stream.rs'
+        Old = '+ literal[256].b as nat + records::dynamic_record_sum(literal, distance, tokens)'
+        New = '+ records::dynamic_record_sum(literal, distance, tokens)'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\dynamic_stream.rs'
+    },
+    @{
+        Name = 'wrong-dynamic-stream-header-cost'
+        File = 'specs\encoder_dynamic_stream.rs'
+        Old = 'header::cost(codes, blcodes, left, right, schedules)'
+        New = '0nat'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\dynamic_stream.rs'
+    },
+    @{
+        Name = 'wrong-dynamic-stream-empty-payload'
+        File = 'zlib-rs\src\deflate\dynamic_stream.rs'
+        Old = "        bytes,`n        literal,"
+        New = "        &[],`n        literal,"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-dynamic-stream-paired-end'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'let value = end.code() as u64;'
+        New = 'let value = end.code() as u64 + 0;'
+        Failure = $null
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\dynamic_block.rs'
+            Old = 'bits::buffered_bits(ltree@[256].a as u64, ltree@[256].b as u8)'
+            New = 'bits::buffered_bits((ltree@[256].a as int + 0) as u64, ltree@[256].b as u8)'
+        })
+    },
+    @{
+        Name = 'wrong-dynamic-stream-paired-end'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'let value = end.code() as u64;'
+        New = "let value = 0u64;`n    #[cfg(verus_keep_ghost)] proof! { crate::bit_proofs::empty_cache(end.b as u8, Seq::empty()); }"
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\dynamic_stream.rs'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\dynamic_block.rs'
+            Old = 'bits::buffered_bits(ltree@[256].a as u64, ltree@[256].b as u8)'
+            New = 'bits::buffered_bits(0u64, ltree@[256].b as u8)'
+        })
+    },
+    @{
+        Name = 'equivalent-header-stream-literal-count'
+        File = 'zlib-rs\src\deflate\header_stream.rs'
+        Old = '        lcodes - 1,'
+        New = '        lcodes - 1usize,'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-stream-prefix-offset'
+        File = 'zlib-rs\src\deflate\header_stream.rs'
+        Old = "    header_prefix::emit(`n        storage,`n        out,"
+        New = "    header_prefix::emit(`n        storage,`n        out + 0,"
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-stream-prefix-only'
+        File = 'zlib-rs\src\deflate\header_stream.rs'
+        Old = '    trace!("\nbl tree: sent {}", *bits_sent);'
+        New = '    return;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-stream-prefix-offset'
+        File = 'zlib-rs\src\deflate\header_stream.rs'
+        Old = "    header_prefix::emit(`n        storage,`n        out,"
+        New = "    header_prefix::emit(`n        storage,`n        0,"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-stream-literal-source'
+        File = 'zlib-rs\src\deflate\header_stream.rs'
+        Old = "        literal,`n        codes,`n        lcodes - 1,"
+        New = "        distance,`n        codes,`n        dcodes - 1,"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-stream-distance-count'
+        File = 'zlib-rs\src\deflate\header_stream.rs'
+        Old = '        dcodes - 1,'
+        New = '        0,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-stream-capacity'
+        File = 'specs\encoder_header_stream.rs'
+        Old = '14 + 3 * blcodes + runs::coded_tokens_cost'
+        New = '13 + 3 * blcodes + runs::coded_tokens_cost'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\header_stream.rs'
+    },
+    @{
+        Name = 'wrong-header-stream-lost-prefix'
+        File = 'specs\encoder_header_stream.rs'
+        Old = 'prefix_bits(codes, lcodes, dcodes, blcodes)'
+        New = 'Seq::<bool>::empty()'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'zlib-rs\src\deflate\header_stream.rs'
+    },
+    @{
+        Name = 'wrong-header-canonical-stream-codeword'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'crate::huffman_specs::canonical_code(values, token.0 as int) as u16,'
+        New = '0u16,'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+    },
+    @{
+        Name = 'wrong-header-canonical-stream-width'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'values[token.0 as int])'
+        New = '(values[token.0 as int] - 1) as u16)'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+    },
+    @{
+        Name = 'wrong-header-canonical-stream-token-order'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = '+ canonical_token_bits(values, tokens.last())'
+        New = '+ canonical_token_bits(values, tokens[0])'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+    },
+    @{
+        Name = 'equivalent-header-codebook-count-type'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = 'let counts = tree_finish::generate('
+        New = 'let counts: [u16; 16] = tree_finish::generate('
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-codebook-zero-suffix'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = "    counts`n}"
+        New = "    #[cfg(verus_keep_ghost)] proof_decl! { let ghost unchanged = tree@; }`n    if *max_code + 1 < elements { tree[*max_code + 1].b = 0; }`n    #[cfg(verus_keep_ghost)] proof! { assert(tree@ =~= unchanged); }`n    counts`n}"
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-codebook-length-frame'
+        File = 'zlib-rs\src\deflate\length_complete.rs'
+        Old = "    counts`n}"
+        New = "    if max_code + 1 < first_parent { tree[max_code + 1].b = 1; }`n    counts`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-codebook-finish-frame'
+        File = 'zlib-rs\src\deflate\tree_finish.rs'
+        Old = "    counts`n}"
+        New = "    if max_code + 1 < first_parent { tree[max_code + 1].b = 1; }`n    counts`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-codebook-zero-suffix'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = "    counts`n}"
+        New = "    if *max_code + 1 < elements { tree[*max_code + 1].b = 1; }`n    counts`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-codebook-stored-word'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = "    counts`n}"
+        New = "    tree[*max_code].a ^= 1;`n    counts`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-codebook-prefix-premise'
+        File = 'specs\encoder_header_prefix.rs'
+        Old = '&& crate::huffman_specs::valid_prefix(counts, 15)'
+        New = '&& counts.len() == 16'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_header_prefix.rs'
+    },
+    @{
+        Name = 'wrong-header-codebook-assignment-premise'
+        File = 'specs\encoder_header_prefix.rs'
+        Old = 'crate::encoder_tree_specs::assigned(tree, tree, 19, 19)'
+        New = 'tree.len() >= 19'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_header_prefix.rs'
+    },
+    @{
+        Name = 'equivalent-header-prefix-step'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = 'position += 1;'
+        New = 'position += 1usize;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-prefix-wire'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = 'StaticTreeDesc::BL_ORDER[rank];'
+        New = 'StaticTreeDesc::BL_ORDER[rank + 0];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-prefix-wire'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = 'StaticTreeDesc::BL_ORDER[rank];'
+        New = 'StaticTreeDesc::BL_ORDER[18 - rank];'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-prefix-count-order'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = '0 => (literal, 5),'
+        New = '0 => (distance, 5),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-header-prefix-literal-width'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = '0 => (literal, 5),'
+        New = '0 => (literal, 4),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-header-prefix-length-width'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = '2 => (code_length, 4),'
+        New = '2 => (code_length, 5),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-header-prefix-skip-last'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = 'while position < blcodes + 3 {'
+        New = 'while position < blcodes + 2 {'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-prefix-capacity'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = '+ 8 * ((*old(count) as int + 14 + 3 * blcodes as int) / 64) <= old(storage).len(),'
+        New = '+ 8 * ((*old(count) as int + 14 + 3 * blcodes as int) / 65) <= old(storage).len(),'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-prefix-drop-history'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = 'emitted = emitted + added;'
+        New = 'emitted = added;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-prefix-output-offset'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, width);'
+        New = 'bit_send::send_pending(storage, out + 1, pending, word, count, value, width);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-prefix-omitted-lengths'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = "#[trigger] tree@[header::wire_symbol(rank) as int].b == 0,`r`n        *old(count) <= 64,"
+        New = "#[trigger] tree@[header::wire_symbol(rank) as int].b <= 7,`r`n        *old(count) <= 64,"
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-prefix-length-domain'
+        File = 'specs\encoder_header_prefix.rs'
+        Old = '#[trigger] tree[index].b <= 7'
+        New = '#[trigger] tree[index].b <= 8'
+        Failure = 'requires not satisfied'
+        DiagnosticFile = 'proofs\encoder_header_prefix.rs'
+    },
+    @{
+        Name = 'equivalent-header-prefix-paired-width'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = '_ => (length_word(tree, position - 3), 3),'
+        New = '_ => (length_word(tree, position - 3), 3u8),'
+        Failure = $null
+        Additional = @(@{
+            File = 'specs\encoder_header_prefix.rs'
+            Old = 'tree[header::wire_symbol((used - 1) as nat) as int].b as u64, 3)'
+            New = 'tree[header::wire_symbol((used - 1) as nat) as int].b as u64, 3u8)'
+        })
+    },
+    @{
+        Name = 'wrong-header-prefix-paired-width'
+        File = 'zlib-rs\src\deflate\header_prefix.rs'
+        Old = '_ => (length_word(tree, position - 3), 3),'
+        New = '_ => (length_word(tree, position - 3), 4),'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_header_prefix.rs'
+        Additional = @(@{
+            File = 'specs\encoder_header_prefix.rs'
+            Old = 'tree[header::wire_symbol((used - 1) as nat) as int].b as u64, 3)'
+            New = 'tree[header::wire_symbol((used - 1) as nat) as int].b as u64, 4)'
+        })
+    },
+    @{
+        Name = 'equivalent-header-count-fields-literal'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = 'lcodes as u64 - 257;'
+        New = 'lcodes as u64 - 257u64;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-count-fields-distance'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = 'dcodes as u64 - 1;'
+        New = 'dcodes as u64 - (0 + 1);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-count-fields-literal-offset'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = 'lcodes as u64 - 257;'
+        New = 'lcodes as u64 - 256;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-count-fields-distance-offset'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = 'dcodes as u64 - 1;'
+        New = 'dcodes as u64 - 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-count-fields-length-offset'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = 'blcodes as u64 - 4;'
+        New = 'blcodes as u64 - 3;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-count-fields-literal-domain'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = '257 <= lcodes <= 286'
+        New = '257 <= lcodes <= 289'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-count-fields-distance-domain'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = '1 <= dcodes <= 30'
+        New = '1 <= dcodes <= 33'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-count-fields-length-domain'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = '4 <= blcodes <= 19'
+        New = '4 <= blcodes <= 20'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-header-count-fields-paired-offset'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = 'dcodes as u64 - 1;'
+        New = 'dcodes as u64 - (0 + 1);'
+        Failure = $null
+        Additional = @(@{
+            File = 'specs\dynamic_header.rs'
+            Old = '1 + bit_specs::low_first_value(source.subrange(5, 10)),'
+            New = '(0 + 1) + bit_specs::low_first_value(source.subrange(5, 10)),'
+        })
+    },
+    @{
+        Name = 'wrong-header-count-fields-paired-offset'
+        File = 'zlib-rs\src\deflate\header_counts.rs'
+        Old = 'dcodes as u64 - 1;'
+        New = 'dcodes as u64 - 0;'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\dynamic_header.rs'
+        Additional = @(@{
+            File = 'specs\dynamic_header.rs'
+            Old = '1 + bit_specs::low_first_value(source.subrange(5, 10)),'
+            New = '0 + bit_specs::low_first_value(source.subrange(5, 10)),'
+        })
+    },
+    @{
+        Name = 'equivalent-header-tree-emission-loop'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = 'while cursor <= max_code {'
+        New = 'while cursor < max_code + 1 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-tree-emission-previous'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = 'let mut previous = -1;'
+        New = 'let mut previous = -1isize;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-tree-emission-skip-first'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = 'let mut cursor = 0;'
+        New = 'let mut cursor = 1;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-tree-emission-previous'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = 'let mut previous = -1;'
+        New = 'let mut previous = 0;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-tree-emission-skip-last'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = 'while cursor <= max_code {'
+        New = 'while cursor < max_code {'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-tree-emission-codes'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = '            codes,'
+        New = '            tree,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-tree-emission-offset'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = '            out,'
+        New = '            out + 1,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-tree-emission-domain'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = "forall|node: int| 0 <= node <= max_code ==> #[trigger] tree@[node].b <= 15,`n        *old(count) <= 64,"
+        New = "forall|node: int| 0 <= node <= max_code ==> #[trigger] tree@[node].b <= 16,`n        *old(count) <= 64,"
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-tree-emission-capacity-ledger'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = '+ runs::coded_tokens_cost(codes@, model::tokens(values, cursor as int, ends))) / 64)'
+        New = '+ runs::coded_tokens_cost(codes@, model::tokens(values, cursor as int, ends))) / 65)'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-tree-emission-drop-prefix'
+        File = 'zlib-rs\src\deflate\header_tree.rs'
+        Old = 'emitted = emitted + added;'
+        New = 'emitted = added;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-header-run-emission-step'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'index += 1;'
+        New = 'index += 1u16;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-run-emission-literal'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '(value as usize, 0)'
+        New = '(value as usize, 0u16)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-run-emission-boundary'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'if index < literals {'
+        New = 'if index <= literals {'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-header-run-emission-literal-extra'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '(value as usize, 0)'
+        New = '(value as usize, 1)'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-header-run-emission-repeat-extra'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '(repeat, extra)'
+        New = '(repeat, 0)'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-header-run-emission-skip-first'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'let mut index = 0u16;'
+        New = 'let mut index = 1u16;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-emission-skip-middle'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'index += 1;'
+        New = 'index += 2;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-emission-capacity'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '*old(count) as int + runs::coded_tokens_cost(tree@, runs::tokens(run)) >= 64 ==>'
+        New = '*old(count) as int + runs::coded_tokens_cost(tree@, runs::tokens(run)) >= 65 ==>'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-emission-domain'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'requires runs::valid(run), runs::coded_tokens_ready(tree@, runs::tokens(run)),'
+        New = 'requires runs::valid(run), tree.len() >= 19,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-emission-bit-order'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'else { coded_tokens_bits(tree, tokens.drop_last()) + coded_token_bits(tree, tokens.last()) }'
+        New = 'else { coded_token_bits(tree, tokens.last()) + coded_tokens_bits(tree, tokens.drop_last()) }'
+        Failure = 'invariant not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\header_run.rs'
+    },
+    @{
+        Name = 'equivalent-header-run-plan-repeat'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '(value, first as u16, 16, extra)'
+        New = '(value, first as u16, 16usize, extra)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-run-plan-first'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '(value, first as u16, 16, extra)'
+        New = '(value, if first { 1 } else { 0 }, 16, extra)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-run-plan-literal-count'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'Run::Literals { value, count } => (value, count, 0, 0),'
+        New = 'Run::Literals { value, count } => (value, count - 1, 0, 0),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-plan-first'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '(value, first as u16, 16, extra)'
+        New = '(value, 1, 16, extra)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-plan-omit-repeat'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '(value, first as u16, 16, extra)'
+        New = '(value, first as u16, 0, extra)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-plan-short'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'Run::ZeroShort { extra } => (0, 0, 17, extra),'
+        New = 'Run::ZeroShort { extra } => (0, 0, 18, extra),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-plan-long'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'Run::ZeroLong { extra } => (0, 0, 18, extra),'
+        New = 'Run::ZeroLong { extra } => (0, 0, 17, extra),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-plan-extra'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = '(value, first as u16, 16, extra)'
+        New = '(value, first as u16, 16, extra + 1)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-run-plan-domain'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = "requires runs::valid(run),`n    ensures result.0"
+        New = "requires true,`n    ensures result.0"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-header-run-plan-paired-symbol'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'Run::ZeroShort { extra } => (0, 0, 17, extra),'
+        New = 'Run::ZeroShort { extra } => (0, 0, 16 + 1, extra),'
+        Failure = $null
+        Additional = @(@{
+            File = 'specs\encoder_tree_runs.rs'
+            Old = 'Run::ZeroShort { extra } => seq![(17nat, extra as nat)],'
+            New = 'Run::ZeroShort { extra } => seq![(16nat + 1, extra as nat)],'
+        })
+    },
+    @{
+        Name = 'wrong-header-run-plan-paired-symbol'
+        File = 'zlib-rs\src\deflate\header_run.rs'
+        Old = 'Run::ZeroShort { extra } => (0, 0, 17, extra),'
+        New = 'Run::ZeroShort { extra } => (0, 0, 18, extra),'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'zlib-rs\src\deflate\tree_run.rs'
+        Additional = @(@{
+            File = 'specs\encoder_tree_runs.rs'
+            Old = 'Run::ZeroShort { extra } => seq![(17nat, extra as nat)],'
+            New = 'Run::ZeroShort { extra } => seq![(18nat, extra as nat)],'
+        })
+    },
+    @{
+        Name = 'equivalent-header-token-emission-code'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, code, width);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, code + 0, width);'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-token-emission-capacity'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = 'out as int + *old(pending) as int + 8 <= old(storage).len(),'
+        New = 'out as int + *old(pending) as int + (4 + 4) <= old(storage).len(),'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-token-emission-code'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, code, width);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, code + 1, width);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-emission-code-width'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, code, width);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, code, width - 1);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-emission-extra'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, extra, extra_width);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, extra + 1, extra_width);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-emission-extra-width'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, extra, extra_width);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, extra, 0);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-emission-skip-repeat'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = 'if extra_width != 0 {'
+        New = 'if extra_width == 0 {'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-header-token-emission-offset'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, code, width);'
+        New = 'bit_send::send_pending(storage, out + 1, pending, word, count, code, width);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-emission-capacity'
+        File = 'zlib-rs\src\deflate\header_token.rs'
+        Old = '*old(count) as int + runs::coded_token_size(tree@, (symbol as nat, extra as nat)) >= 64 ==>'
+        New = '*old(count) as int + runs::coded_token_size(tree@, (symbol as nat, extra as nat)) >= 65 ==>'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-header-token-fields-symbol'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '16 => 2,'
+        New = '16usize => 2,'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-header-token-fields-extra'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '        extra as u64,'
+        New = '        (extra + 0) as u64,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-header-token-fields-repeat-16'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '16 => 2,'
+        New = '16 => 3,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-fields-repeat-17'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '17 => 3,'
+        New = '17 => 2,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-fields-repeat-18'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '18 => 7,'
+        New = '18 => 6,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-fields-literal-extra'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '_ => 0,'
+        New = '_ => 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-fields-code'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '        node.code() as u64,'
+        New = '        node.code() as u64 + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-fields-code-width'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '        node.len() as u8,'
+        New = '        node.len() as u8 + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-fields-extra-value'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '        extra as u64,'
+        New = '        extra as u64 + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-header-token-fields-domain'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = 'requires runs::coded_token_ready(tree@, (symbol as nat, extra as nat)),'
+        New = 'requires tree.len() >= 19, symbol < 19, extra <= 127,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-header-token-fields-paired-width'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '18 => 7,'
+        New = '18 => 3 + 4,'
+        Failure = $null
+        Additional = @(@{
+            File = 'specs\dynamic_header.rs'
+            Old = 'if symbol == 16 { 2 } else if symbol == 17 { 3 } else { 7 }'
+            New = 'if symbol == 16 { 2 } else if symbol == 17 { 3 } else { 3 + 4 }'
+        })
+    },
+    @{
+        Name = 'wrong-header-token-fields-paired-width'
+        File = 'zlib-rs\src\deflate\header_words.rs'
+        Old = '18 => 7,'
+        New = '18 => 6,'
+        Failure = 'precondition not satisfied'
+        Additional = @(@{
+            File = 'specs\dynamic_header.rs'
+            Old = 'if symbol == 16 { 2 } else if symbol == 17 { 3 } else { 7 }'
+            New = 'if symbol == 16 { 2 } else if symbol == 17 { 3 } else { 6 }'
+        })
+    },
+    @{
+        Name = 'equivalent-constructed-header-cost-sum-order'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'else { coded_tokens_cost(tree, tokens.drop_last()) + coded_token_size(tree, tokens.last()) }'
+        New = 'else { coded_token_size(tree, tokens.last()) + coded_tokens_cost(tree, tokens.drop_last()) }'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-constructed-header-cost-prefix-order'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = "`n                    + 3 * (result + 1) + 14,"
+        New = "`n                    + 14 + 3 * (result + 1),"
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-constructed-header-cost-literal-extra'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = '+ if token.0 < 16 { 0nat } else { decoder::repeat_extra_width(token.0) }'
+        New = '+ if token.0 < 16 { 1nat } else { decoder::repeat_extra_width(token.0) }'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+    },
+    @{
+        Name = 'wrong-constructed-header-cost-omit-token'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'else { coded_tokens_cost(tree, tokens.drop_last()) + coded_token_size(tree, tokens.last()) }'
+        New = 'else { coded_tokens_cost(tree, tokens.drop_last()) + 0 * coded_token_size(tree, tokens.last()) }'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+    },
+    @{
+        Name = 'wrong-constructed-header-cost-frequency-domain'
+        File = 'proofs\encoder_tree_runs.rs'
+        Old = '#[trigger] frequencies[symbol].a == model::occurrences(tokens, symbol as nat),'
+        New = '#[trigger] frequencies[symbol].a >= model::occurrences(tokens, symbol as nat),'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-header-cost-extra-domain'
+        File = 'proofs\encoder_tree_runs.rs'
+        Old = 'model::code_length_extras(extra),'
+        New = 'extra.len() >= 19,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-constructed-header-cost-double-header'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '+ runs::coded_tokens_cost(final(bl).dyn_tree@, cursor_model::pair_tokens('
+        New = '+ 2 * runs::coded_tokens_cost(final(bl).dyn_tree@, cursor_model::pair_tokens('
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-header-cost-prefix-increment'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = "`n                    + 3 * (result + 1) + 14,"
+        New = "`n                    + 3 * (result + 1) + 15,"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-constructed-header-schedule-zero'
+        File = 'specs\encoder_tree_cursor.rs'
+        Old = 'tokens(left, 0, schedules.0) + tokens(right, 0, schedules.1)'
+        New = 'tokens(left, 0int, schedules.0) + tokens(right, 0, schedules.1)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-constructed-header-schedule-witness'
+        File = 'zlib-rs\src\deflate\tree_scan.rs'
+        Old = 'before, bl_tree@, (left_ends, right_ends)));'
+        New = 'before, bl_tree@, ((left_ends), right_ends)));'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-constructed-header-schedule-order'
+        File = 'specs\encoder_tree_cursor.rs'
+        Old = 'tokens(left, 0, schedules.0) + tokens(right, 0, schedules.1)'
+        New = 'tokens(right, 0, schedules.1) + tokens(left, 0, schedules.0)'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'zlib-rs\src\deflate\tree_scan.rs'
+    },
+    @{
+        Name = 'wrong-constructed-header-schedule-distance-domain'
+        File = 'specs\encoder_tree_cursor.rs'
+        Old = 'complete(left, 0, schedules.0) && complete(right, 0, schedules.1)'
+        New = 'complete(left, 0, schedules.0) && right.len() >= 0'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_tree_cursor.rs'
+    },
+    @{
+        Name = 'wrong-constructed-header-schedule-reference'
+        File = 'proofs\encoder_tree_cursor.rs'
+        Old = 'requires model::complete_pair(left, right, reference),'
+        New = 'requires reference.0.len() >= 0,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-header-schedule-input-frequencies'
+        File = 'zlib-rs\src\deflate\tree_scan.rs'
+        Old = 'old(bl_tree)@, final(bl_tree)@, schedules),'
+        New = 'old(bl_tree)@, old(bl_tree)@, schedules),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-header-schedule-input-codebook'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '            final(bl).dyn_tree@),'
+        New = '            old(bl).dyn_tree@),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-constructed-header-readiness-positive'
+        File = 'proofs\encoder_tree_runs.rs'
+        Old = 'model::occurrences(tokens, tokens[index].0) > 0,'
+        New = 'model::occurrences(tokens, tokens[index].0) >= 1,'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-constructed-header-readiness-symbol-bound'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'tree.len() >= 19 && token.0 < 19'
+        New = 'tree.len() >= 19 && token.0 <= 18'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-constructed-header-readiness-positive'
+        File = 'proofs\encoder_tree_runs.rs'
+        Old = 'model::occurrences(tokens, tokens[index].0) > 0,'
+        New = 'model::occurrences(tokens, tokens[index].0) > 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-header-readiness-symbol-bound'
+        File = 'proofs\encoder_tree_runs.rs'
+        Old = 'ensures tokens[index].0 < 19,'
+        New = 'ensures tokens[index].0 < 18,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-header-readiness-code-width'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = '&& tree[token.0 as int].b <= 7'
+        New = '&& tree[token.0 as int].b <= 6'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+    },
+    @{
+        Name = 'wrong-constructed-header-readiness-extra-boundary'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'else { token.1 < decoder::repeat_extra_limit(token.0) }'
+        New = 'else { token.1 + 1 < decoder::repeat_extra_limit(token.0) }'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+    },
+    @{
+        Name = 'wrong-constructed-header-readiness-input-tree'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '#[trigger] runs::coded_tokens_ready(final(bl).dyn_tree@, tokens)'
+        New = '#[trigger] runs::coded_tokens_ready(old(bl).dyn_tree@, tokens)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-header-readiness-frequency-tree'
+        File = 'proofs\encoder_tree_runs.rs'
+        Old = 'ensures model::coded_tokens_ready(codes, tokens),'
+        New = 'ensures model::coded_tokens_ready(frequencies, tokens),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-dynamic-payload-budget-archive-guard'
+        File = 'proofs\encoder_length_encoded_cost.rs'
+        Old = "let node = nodes[index];`n        if node <= max_code {`n            assert(generated[node as int].a == original[node as int].a);"
+        New = "let node = nodes[index];`n        if node < max_code + 1 {`n            assert(generated[node as int].a == original[node as int].a);"
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-dynamic-payload-budget-dummy-count'
+        File = 'proofs\encoder_length_encoded_cost.rs'
+        Old = '>= padding::count(selection::selected(original, elements).len()),'
+        New = '>= 0 + padding::count(selection::selected(original, elements).len()),'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-dynamic-payload-budget-archive-skip'
+        File = 'proofs\encoder_length_encoded_cost.rs'
+        Old = "ensures sum::sum(heap.subrange(start as int + 1, heap.len() as int),`n            encoded::weight(generated, max_code, extra, base))"
+        New = "ensures sum::sum(heap.subrange(start as int + 2, heap.len() as int),`n            encoded::weight(generated, max_code, extra, base))"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-budget-dummy-count'
+        File = 'proofs\encoder_length_encoded_cost.rs'
+        Old = '>= padding::count(selection::selected(original, elements).len()),'
+        New = '>= 1 + padding::count(selection::selected(original, elements).len()),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-budget-single-frequency-frame'
+        File = 'proofs\encoder_length_encoded_cost.rs'
+        Old = '#[trigger] frequencies[node].a > 0 ==>'
+        New = '#[trigger] frequencies[node].a > 1 ==>'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-budget-finish-codebook'
+        File = 'zlib-rs\src\deflate\tree_finish.rs'
+        Old = '+ encoded::fixed_prefix(old(tree)@, final(tree)@, extra@, base as nat, max_code as nat + 1),'
+        New = '+ encoded::fixed_prefix(old(tree)@, old(tree)@, extra@, base as nat, max_code as nat + 1),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-budget-build-increment'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = '+ encoded::fixed_prefix(old(tree)@, final(tree)@, extra@, base as nat, elements as nat),'
+        New = '+ 1 + encoded::fixed_prefix(old(tree)@, final(tree)@, extra@, base as nat, elements as nat),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-budget-descriptor-increment'
+        File = 'zlib-rs\src\deflate\tree_desc.rs'
+        Old = '+ encoded::fixed_prefix(old(desc).dyn_tree@, final(desc).dyn_tree@,'
+        New = '+ 1 + encoded::fixed_prefix(old(desc).dyn_tree@, final(desc).dyn_tree@,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-budget-sequence-exact'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '&& *final(optimal) >= final(literal).dyn_tree@[256].b'
+        New = '&& *final(optimal) == final(literal).dyn_tree@[256].b'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-dynamic-payload-cost-eob-index'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '== literal[256].b + model::dynamic_record_sum(literal, distance, tokens),'
+        New = '== literal[256int + 0].b + model::dynamic_record_sum(literal, distance, tokens),'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-dynamic-payload-cost-append'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '+ words::record_size(literal, distance, record.1, record.0),'
+        New = '+ 0 + words::record_size(literal, distance, record.1, record.0),'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-dynamic-payload-cost-eob'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '== literal[256].b + model::dynamic_record_sum(literal, distance, tokens),'
+        New = '== literal[257].b + model::dynamic_record_sum(literal, distance, tokens),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-cost-append'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '+ words::record_size(literal, distance, record.1, record.0),'
+        New = '+ 0 * words::record_size(literal, distance, record.1, record.0),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-cost-length-extras'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '#[trigger] length_extra[code] == crate::huffman_specs::length_extra((code + 257) as nat),'
+        New = '#[trigger] length_extra[code] <= 255,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-cost-distance-extras'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '#[trigger] distance_extra[code] == crate::huffman_specs::distance_extra(code as nat),'
+        New = '#[trigger] distance_extra[code] <= 255,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-cost-constructor-eob'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '== final(literal).dyn_tree@[256].b'
+        New = '== final(literal).dyn_tree@[257].b'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-payload-cost-constructor-codebook'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '&& encoded::fixed_prefix(old(literal).dyn_tree@, final(literal).dyn_tree@,'
+        New = '&& encoded::fixed_prefix(old(literal).dyn_tree@, old(literal).dyn_tree@,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-constructed-record-readiness-positive'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'ensures model::literal_occurrences(tokens, tokens[position].1) > 0,'
+        New = 'ensures model::literal_occurrences(tokens, tokens[position].1) >= 1,'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-constructed-record-readiness-eob-index'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = 'words::node_ready(final(literal).dyn_tree@[256]),'
+        New = 'words::node_ready(final(literal).dyn_tree@[256int + 0]),'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-constructed-record-readiness-positive'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'ensures model::literal_occurrences(tokens, tokens[position].1) > 0,'
+        New = 'ensures model::literal_occurrences(tokens, tokens[position].1) > 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-record-readiness-eob-index'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'words::node_ready(literal[256]),'
+        New = 'words::node_ready(literal[257]),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-record-readiness-distance-domain'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'model::valid_records(tokens), model::literal_histogram(before_literal, tokens),'
+        New = 'tokens.len() >= 0, model::literal_histogram(before_literal, tokens),'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-record-readiness-swapped-trees'
+        File = 'proofs\encoder_symbols.rs'
+        Old = "ensures model::dynamic_records_ready(literal, distance, tokens),`n        words::node_ready(literal[256]),"
+        New = "ensures model::dynamic_records_ready(distance, literal, tokens),`n        words::node_ready(literal[256]),"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-record-readiness-input-literal'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = 'symbols::dynamic_records_ready(final(literal).dyn_tree@, final(distance).dyn_tree@, tokens),'
+        New = 'symbols::dynamic_records_ready(old(literal).dyn_tree@, final(distance).dyn_tree@, tokens),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-constructed-record-readiness-input-distance'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = 'symbols::dynamic_records_ready(final(literal).dyn_tree@, final(distance).dyn_tree@, tokens),'
+        New = 'symbols::dynamic_records_ready(final(literal).dyn_tree@, old(distance).dyn_tree@, tokens),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-dynamic-block-loop-eob-index'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'let end = ltree[256];'
+        New = 'let end = ltree[256 + 0];'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-dynamic-block-loop-record-offset'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'match_words::dynamic_record(ltree, dtree, byte, distance)'
+        New = 'match_words::dynamic_record(ltree, dtree, byte + 0, distance)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-eob-value'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'let value = end.code() as u64;'
+        New = 'let value = 0u64;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-skip-record'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'let (field, width) = match_words::dynamic_record(ltree, dtree, byte, distance);'
+        New = 'let _ = cursor.next(); let (field, width) = match_words::dynamic_record(ltree, dtree, byte, distance);'
+        Failure = 'invariant not satisfied at end of loop body'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-eob-cell'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'let end = ltree[256];'
+        New = 'let end = ltree[257];'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-eob-width'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'let width = end.len() as u8;'
+        New = 'let width = 7u8;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-capacity'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = '/ 64) <= old(storage).len(),'
+        New = '/ 64) <= old(storage).len() + 1,'
+        Failure = 'invariant not satisfied before loop'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-output-count'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = '*final(pending) as int == *old(pending) as int'
+        New = '*final(pending) as int == *old(pending) as int + 8'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-residual-count'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = '*final(count) as int == (*old(count) as int'
+        New = '*final(count) as int + 1 == (*old(count) as int'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-record-cost'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'words::record_size(literal, distance, tokens.first().1, tokens.first().0)'
+        New = 'words::record_size(literal, distance, tokens.first().1, tokens.first().0) + 1'
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-literal-model'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'field.0 == literal[record.1 as int].a as u64'
+        New = 'field.0 == (literal[record.1 as int].a as u64 ^ 1)'
+        DiagnosticFile = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-block-loop-eob-readiness'
+        File = 'zlib-rs\src\deflate\dynamic_block.rs'
+        Old = 'words::node_ready(ltree@[256]),'
+        New = 'ltree@[256].b <= 15,'
+        Failure = 'invariant not satisfied before loop'
+    },
+    @{
+        Name = 'equivalent-dynamic-record-word-literal-index'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'let node = ltree[lc as usize];'
+        New = 'let node = ltree[lc as usize + 0];'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-dynamic-record-word-match-offset'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'let (word, width) = matched(ltree, dtree, lc, dist);'
+        New = 'let (word, width) = matched(ltree, dtree, lc + 0, dist);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-dynamic-record-word-literal-index'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'let node = ltree[lc as usize];'
+        New = 'let node = ltree[(lc ^ 1) as usize];'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-record-word-match-offset'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'let (word, width) = matched(ltree, dtree, lc, dist);'
+        New = 'let (word, width) = matched(ltree, dtree, 0, dist);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-record-word-lower-bound'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'ensures 1 <= result.1 <= 48,'
+        New = 'ensures 2 <= result.1 <= 48,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-record-word-upper-bound'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'ensures 1 <= result.1 <= 48,'
+        New = 'ensures 1 <= result.1 <= 47,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-record-word-literal-size'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'if value == 0 { literal[offset as int].b as nat }'
+        New = 'if value == 0 { literal[offset as int].b as nat + 1 }'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_words.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-record-word-length-extra'
+        File = 'specs\encoder_match_words.rs'
+        Old = '+ h::length_extra(length_code + 257)'
+        New = '+ h::length_extra(length_code + 257) + 1'
+        DiagnosticFile = 'proofs\encoder_match_words.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-record-word-literal-readiness'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'node_ready(literal[offset as int])'
+        New = 'literal[offset as int].b <= 15'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_words.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-dynamic-record-word-distance-readiness'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'node_ready(distance[code as int])'
+        New = 'distance[code as int].b <= 15'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_words.rs'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-block-loop-eob-index'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = 'let end = static_tables::STATIC_LTREE[256];'
+        New = 'let end = static_tables::STATIC_LTREE[256 + 0];'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-fixed-block-loop-record-tuple'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = 'match_words::fixed_record(byte, distance)'
+        New = 'match_words::fixed_record((byte, distance).0, (byte, distance).1)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-record-value'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = 'match_words::fixed_record(byte, distance)'
+        New = 'match_words::fixed_record(if distance == 0 && byte == 0 { 1 } else { byte }, distance)'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-skip-record'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = 'let (field, width) = match_words::fixed_record(byte, distance);'
+        New = 'let _ = cursor.next(); let (field, width) = match_words::fixed_record(byte, distance);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-eob-cell'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = 'let end = static_tables::STATIC_LTREE[256];'
+        New = 'let end = static_tables::STATIC_LTREE[257];'
+        Additional = @(@{
+            File = 'zlib-rs\src\deflate\fixed_block.rs'
+            Old = 'crate::encoder_match_word_proofs::fixed_literal_ready(256);'
+            New = 'crate::encoder_match_word_proofs::fixed_literal_ready(257);'
+        })
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-omit-eob'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = 'bit_send::send_pending(storage, out, pending, word, count, value, width);'
+        New = 'bit_send::send_pending(storage, out, pending, word, count, value, 0);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-output-count'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = '*final(pending) as int == *old(pending) as int'
+        New = '*final(pending) as int == *old(pending) as int + 8'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-capacity'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = '<= old(storage).len(),'
+        New = '<= old(storage).len() + 1,'
+        Failure = 'invariant not satisfied before loop'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-residual-count'
+        File = 'zlib-rs\src\deflate\fixed_block.rs'
+        Old = '*final(count) as int == (*old(count) as int'
+        New = '*final(count) as int + 1 == (*old(count) as int'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-field-order'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'field_bits(fields.drop_last())'
+        New = 'crate::bit_specs::buffered_bits(fields.last().0, fields.last().1)'
+        Additional = @(@{
+            File = 'specs\encoder_symbols.rs'
+            Old = '+ crate::bit_specs::buffered_bits(fields.last().0, fields.last().1)'
+            New = '+ field_bits(fields.drop_last())'
+        })
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-literal-model'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'field.0 == crate::encoder_fixed_specs::literal(record.1 as int).a as u64'
+        New = 'field.0 == (crate::encoder_fixed_specs::literal(record.1 as int).a as u64 ^ 1)'
+        DiagnosticFile = 'zlib-rs\src\deflate\fixed_block.rs'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-prefix-order'
+        File = 'proofs\pending.rs'
+        Old = 'initialized_append(before, after, out, prefix, bytes, start);'
+        New = 'initialized_append(before, after, out, bytes, prefix, start);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-block-loop-bit-history-order'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'ensures (emitted + added) + after == incoming + (fields + field),'
+        New = 'ensures (emitted + added) + after == incoming + (field + fields),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-physical-overflow-bytes'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, &bytes);'
+        New = 'super::pending_storage::extend(storage, out, pending, &bytes[..]);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-physical-overflow-bytes'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, &bytes);'
+        New = 'super::pending_storage::extend(storage, out, pending, &[0; 8]);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-physical-overflow-total'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = 'finish(word, count, value, total);'
+        New = 'finish(word, count, value, total + 0);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-physical-overflow-count'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = 'finish(word, count, value, total);'
+        New = 'finish(word, count, value, total); *count = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-physical-overflow-write'
+        File = 'zlib-rs\src\deflate\bit_overflow.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, &bytes);'
+        New = 'let _ = &bytes;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-physical-alignment-width'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let (bytes, emitted) = aligned_bytes(*word, *count);'
+        New = 'let (bytes, emitted) = aligned_bytes(*word, 0 + *count);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-physical-alignment-word'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let (bytes, emitted) = aligned_bytes(*word, *count);'
+        New = 'let (bytes, emitted) = aligned_bytes(0, *count);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-physical-alignment-rounding'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let (bytes, emitted) = aligned_bytes(*word, *count);'
+        New = 'let (bytes, emitted) = flush_bytes(*word, *count);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-physical-alignment-used'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'finish_align(word, count, used);'
+        New = 'finish_align(word, count, used); *used = 8;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-physical-flush-width'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let (src, keep_bytes) = flush_bytes(*word, *count);'
+        New = 'let (src, keep_bytes) = flush_bytes(*word, 0 + *count);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-physical-flush-word'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'let (src, keep_bytes) = flush_bytes(*word, *count);'
+        New = 'let (src, keep_bytes) = flush_bytes(0, *count);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-physical-flush-prefix'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, &src[..keep_bytes]);'
+        New = 'super::pending_storage::extend(storage, out, pending, &src[..keep_bytes + 0]);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-physical-flush-prefix'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'super::pending_storage::extend(storage, out, pending, &src[..keep_bytes]);'
+        New = 'super::pending_storage::extend(storage, out, pending, &src[..0]);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-physical-flush-suffix'
+        File = 'zlib-rs\src\deflate\bit_flush.rs'
+        Old = 'finish_flush(word, count);'
+        New = '*word = 0; *count = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-pending-view-commit'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = '*pending = next_pending;'
+        New = '*pending = next_pending + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-view-commit'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = '*pending = next_pending;'
+        New = '*pending = bytes.len();'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-pending-view-start'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'append(storage, start, bytes);'
+        New = 'append(storage, start + 0, bytes);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-view-start'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'append(storage, start, bytes);'
+        New = 'append(storage, out, bytes);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-pending-view-inhabited-model'
+        File = 'specs\pending.rs'
+        Old = '0 <= out && out + bytes.len() <= storage.len()'
+        New = '0 <= out && out + bytes.len() <= storage.len() && bytes.len() >= 0'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-view-inhabited-model'
+        File = 'specs\pending.rs'
+        Old = '0 <= out && out + bytes.len() <= storage.len()'
+        New = '0 <= out && out + bytes.len() <= storage.len() && bytes.len() == 0'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\pending.rs'
+    },
+    @{
+        Name = 'wrong-pending-view-empty-model'
+        File = 'specs\pending.rs'
+        Old = '0 <= out && out + bytes.len() <= storage.len()'
+        New = '0 < out && out + bytes.len() <= storage.len()'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\pending_state.rs'
+    },
+    @{
+        Name = 'equivalent-pending-storage-start'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'write(&mut storage[start..][..bytes.len()], bytes);'
+        New = 'write(&mut storage[(start + 0)..][..bytes.len()], bytes);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-storage-start'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'write(&mut storage[start..][..bytes.len()], bytes);'
+        New = 'write(&mut storage[..bytes.len()], bytes);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-pending-storage-byte'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'storage[index].write(bytes[index]);'
+        New = 'storage[index].write(bytes[index].wrapping_add(0));'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-storage-byte'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'storage[index].write(bytes[index]);'
+        New = 'storage[index].write(bytes[index] ^ 1);'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-pending-storage-step'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'index += 1;'
+        New = 'index = 1 + index;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-storage-step'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'index += 1;'
+        New = 'index += 2;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-pending-storage-tail'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'while index < bytes.len() {'
+        New = 'while index < bytes.len() && index != bytes.len() - 1 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-pending-storage-initialized-model'
+        File = 'specs\pending.rs'
+        Old = '== vstd::raw_ptr::MemContents::Init(bytes[index])'
+        New = '== vstd::raw_ptr::MemContents::Init(bytes[index]) && true'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-storage-initialized-model'
+        File = 'specs\pending.rs'
+        Old = '== vstd::raw_ptr::MemContents::Init(bytes[index])'
+        New = '== vstd::raw_ptr::MemContents::Init(bytes[index]) || true'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\pending.rs'
+    },
+    @{
+        Name = 'equivalent-pending-storage-paired-contract'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'storage[index].write(bytes[index]);'
+        New = 'storage[index].write(bytes[index].wrapping_add(0));'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\pending_storage.rs'
+                Old = 'vstd::raw_ptr::MemContents::Init(bytes@[index])'
+                New = 'vstd::raw_ptr::MemContents::Init((bytes@[index] as int + 0) as u8)'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\pending_storage.rs'
+                Old = 'vstd::raw_ptr::MemContents::Init(bytes@[done])'
+                New = 'vstd::raw_ptr::MemContents::Init((bytes@[done] as int + 0) as u8)'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-pending-storage-paired-contract'
+        File = 'zlib-rs\src\deflate\pending_storage.rs'
+        Old = 'storage[index].write(bytes[index]);'
+        New = 'storage[index].write(bytes[index] ^ 1);'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\pending_storage.rs'
+                Old = 'vstd::raw_ptr::MemContents::Init(bytes@[index])'
+                New = 'vstd::raw_ptr::MemContents::Init(bytes@[index] ^ 1u8)'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\pending_storage.rs'
+                Old = 'vstd::raw_ptr::MemContents::Init(bytes@[done])'
+                New = 'vstd::raw_ptr::MemContents::Init(bytes@[done] ^ 1u8)'
+            }
+        )
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\pending_storage.rs'
+    },
+    @{
+        Name = 'equivalent-encoder-ready-entry-model'
+        File = 'specs\encoder_tree.rs'
+        Old = 'node.a as u64, before[index].b as u8, Seq::<bool>::empty())'
+        New = 'node.a as u64, before[index].b as u8, Seq::<bool>::empty()) && true'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-ready-entry-model'
+        File = 'specs\encoder_tree.rs'
+        Old = 'node.a as u64, before[index].b as u8, Seq::<bool>::empty())'
+        New = 'node.a as u64, before[index].b as u8, Seq::<bool>::empty()) || true'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_match_words.rs'
+    },
+    @{
+        Name = 'equivalent-encoder-ready-word-model'
+        File = 'specs\encoder_match_words.rs'
+        Old = '1 <= node.b <= 15 && bits::cached_suffix(node.a as u64, node.b as u8, Seq::empty())'
+        New = 'bits::cached_suffix(node.a as u64, node.b as u8, Seq::empty()) && 1 <= node.b <= 15'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-ready-word-model'
+        File = 'specs\encoder_match_words.rs'
+        Old = '1 <= node.b <= 15 && bits::cached_suffix(node.a as u64, node.b as u8, Seq::empty())'
+        New = '1 <= node.b <= 15'
+        Failure = 'precondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\match_words.rs'
+    },
+    @{
+        Name = 'equivalent-encoder-fixed-word-step'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = 'lc += 1;'
+        New = 'lc = 1 + lc;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-fixed-word-step'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = 'lc += 1;'
+        New = 'lc += 2;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-fixed-word-store'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = 'table[lc] = Value::new(code as u16, len as u16);'
+        New = 'table[lc] = Value { a: code as u16, b: len as u16 };'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-fixed-word-code'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = 'table[lc] = Value::new(code as u16, len as u16);'
+        New = 'table[lc] = Value::new((code as u16) ^ 1, len as u16);'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-fixed-word-width'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = 'table[lc] = Value::new(code as u16, len as u16);'
+        New = 'table[lc] = Value::new(code as u16, (len as u16) + 1);'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-fixed-word-constant'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = 'pub(crate) const STATIC_LTREE_ENCODINGS: [Value; 256] = length_encodings();'
+        New = 'pub(crate) const STATIC_LTREE_ENCODINGS: [Value; 256] = { let mut result = length_encodings(); result[0] = Value::new(0, 0); result };'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-fixed-word-join'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'encoded |= distance_bits << width;'
+        New = 'encoded = (distance_bits << width) | encoded;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-fixed-word-shift'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'encoded |= distance_bits << width;'
+        New = 'encoded |= distance_bits << (width + 1);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-fixed-word-total'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'width += distance_width;'
+        New = 'width = distance_width + width;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-fixed-word-omission'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'encoded |= distance_bits << width;'
+        New = 'encoded |= 0u64 << width;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-fixed-word-index'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'static_tables::STATIC_LTREE_ENCODINGS[lc as usize]'
+        New = 'static_tables::STATIC_LTREE_ENCODINGS[(lc as usize) ^ 1]'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-sequence-return'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = "    max_blindex`n}"
+        New = "    max_blindex + 0`n}"
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-sequence-return'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = "    max_blindex`n}"
+        New = "    max_blindex - 1`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-sequence-distance-first'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = 'tree_desc::build(literal, optimal, fixed);'
+        New = 'tree_desc::build(distance, optimal, fixed);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-sequence-optimal-reset'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = 'tree_desc::build(bl, optimal, fixed);'
+        New = '*optimal = 0; tree_desc::build(bl, optimal, fixed);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-sequence-fixed-reset'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = 'tree_desc::build(distance, optimal, fixed);'
+        New = '*fixed = 0; tree_desc::build(distance, optimal, fixed);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-sequence-scan-maximum'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '        literal.max_code,'
+        New = '        literal.max_code - 1,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-sequence-distinct'
+        File = 'proofs\encoder_tree_sequence.rs'
+        Old = 'first != second, tree[first].a > 0, tree[second].a > 0,'
+        New = 'second != first, tree[first].a > 0, tree[second].a > 0,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-sequence-distinct'
+        File = 'proofs\encoder_tree_sequence.rs'
+        Old = 'first != second, tree[first].a > 0, tree[second].a > 0,'
+        New = 'first == second, tree[first].a > 0, tree[second].a > 0,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-descriptor-build-elements'
+        File = 'zlib-rs\src\deflate\tree_desc.rs'
+        Old = 'let elements = desc.stat_desc.elems;'
+        New = 'let elements = desc.stat_desc.elems + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-build-maximum'
+        File = 'zlib-rs\src\deflate\tree_desc.rs'
+        Old = '        desc.stat_desc.max_length,'
+        New = '        1,'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-build-static'
+        File = 'zlib-rs\src\deflate\tree_desc.rs'
+        Old = 'let stree = desc.stat_desc.static_tree;'
+        New = 'let stree = &[];'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-build-frequency'
+        File = 'zlib-rs\src\deflate\tree_desc.rs'
+        Old = 'dyn_tree: [Value::new(0, 0); N],'
+        New = 'dyn_tree: [Value::new(1, 0); N],'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-build-heap'
+        File = 'zlib-rs\src\deflate\tree_heap.rs'
+        Old = 'heap_len: 0,'
+        New = 'heap_len: 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-build-value'
+        File = 'zlib-rs\src\deflate\value.rs'
+        Old = 'Self { a, b }'
+        New = 'Self { a: 0, b }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-descriptor-build-canonical'
+        File = 'proofs\encoder_tree.rs'
+        Old = 'ensures model::assigned(after, after, used, used),'
+        New = 'ensures model::assigned(after, after, used, used + 0),'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-build-canonical'
+        File = 'proofs\encoder_tree.rs'
+        Old = 'ensures model::assigned(after, after, used, used),'
+        New = 'ensures model::assigned(before, before, used, used),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-descriptor-literal-base'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'extra_base: LITERALS + 1,'
+        New = 'extra_base: 1 + LITERALS,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-literal-base'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'extra_base: LITERALS + 1,'
+        New = 'extra_base: LITERALS,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-distance-extras'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'extra_bits: &Self::EXTRA_DBITS,'
+        New = 'extra_bits: &Self::EXTRA_LBITS,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-distance-table'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'static_tree: &static_tables::STATIC_DTREE,'
+        New = 'static_tree: &static_tables::STATIC_LTREE,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-repeat-elements'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'elems: BL_CODES,'
+        New = 'elems: D_CODES,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-repeat-limit'
+        File = 'zlib-rs\src\deflate\tree_parameters.rs'
+        Old = 'pub(super) const MAX_BL_BITS: usize = 7;'
+        New = 'pub(super) const MAX_BL_BITS: usize = 6;'
+        DiagnosticFile = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-header-order'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'pub(super) const BL_ORDER: [u8; BL_CODES] = tree_extra::ORDER;'
+        New = 'pub(super) const BL_ORDER: [u8; BL_CODES] = tree_extra::code_length();'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-descriptor-literal-initializer'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = '= static_literal::build();'
+        New = '= { static_literal::build() };'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-literal-initializer'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = '= static_literal::build();'
+        New = '= { let mut table = static_literal::build(); table[256].b = 8; table };'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-descriptor-distance-initializer'
+        File = 'zlib-rs\src\deflate\static_tables.rs'
+        Old = '= static_distance::build();'
+        New = '= { let mut table = static_distance::build(); table[0].a = 1; table };'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-tree-domain-literal'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'Some(prefix.push(symbol as u16))'
+        New = 'Some(prefix.push((symbol + 0) as u16))'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-tree-domain-literal'
+        File = 'specs\encoder_tree_runs.rs'
+        Old = 'Some(prefix.push(symbol as u16))'
+        New = 'Some(prefix.push(1))'
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-tree-domain-maximum'
+        File = 'proofs\encoder_length_assignment_ready.rs'
+        Old = 'maximum < bits < 16'
+        New = 'maximum + 0 < bits < 16'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-tree-domain-maximum'
+        File = 'proofs\encoder_length_assignment_ready.rs'
+        Old = 'maximum < bits < 16'
+        New = 'maximum < bits < 15'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-metadata-length'
+        File = 'zlib-rs\src\deflate\tree_extra.rs'
+        Old = '5, 5, 5, 5, 0,'
+        New = '5, 5, 5, 5, 0 + 0,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-metadata-length'
+        File = 'zlib-rs\src\deflate\tree_extra.rs'
+        Old = '5, 5, 5, 5, 0,'
+        New = '5, 5, 5, 4, 0,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-metadata-distance'
+        File = 'zlib-rs\src\deflate\tree_extra.rs'
+        Old = '13, 13,'
+        New = '13, 12,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-metadata-repeat'
+        File = 'zlib-rs\src\deflate\tree_extra.rs'
+        Old = '0, 0, 2, 3, 7];'
+        New = '0, 0, 2, 2, 7];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-metadata-order'
+        File = 'zlib-rs\src\deflate\tree_extra.rs'
+        Old = '16, 17, 18, 0, 8, 7,'
+        New = '17, 16, 18, 0, 8, 7,'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-metadata-header-cost'
+        File = 'zlib-rs\src\deflate\tree_header.rs'
+        Old = '3 * (max_blindex + 1) + 5 + 5 + 4'
+        New = '3 * (max_blindex + 1) + 14'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-metadata-header-cost'
+        File = 'zlib-rs\src\deflate\tree_header.rs'
+        Old = '3 * (max_blindex + 1) + 5 + 5 + 4'
+        New = '3 * (max_blindex + 1) + 5 + 5 + 3'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-metadata-header-start'
+        File = 'zlib-rs\src\deflate\tree_header.rs'
+        Old = 'let mut max_blindex = 18;'
+        New = 'let mut max_blindex = 17;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-metadata-header-cutoff'
+        File = 'zlib-rs\src\deflate\tree_header.rs'
+        Old = 'while max_blindex >= 3 {'
+        New = 'while max_blindex >= 4 {'
+        Failure = 'loop invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-static-literal-cursor'
+        File = 'zlib-rs\src\deflate\static_literal.rs'
+        Old = 'while index < 288 {'
+        New = 'while index != 288 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-static-literal-first'
+        File = 'zlib-rs\src\deflate\static_literal.rs'
+        Old = 'h( 12,8),'
+        New = 'h( 13,8),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-static-literal-nine-bit'
+        File = 'zlib-rs\src\deflate\static_literal.rs'
+        Old = 'h( 19,9),'
+        New = 'h( 18,9),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-static-literal-eob'
+        File = 'zlib-rs\src\deflate\static_literal.rs'
+        Old = 'h(  0,7),'
+        New = 'h(  1,7),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-static-literal-last'
+        File = 'zlib-rs\src\deflate\static_literal.rs'
+        Old = 'h(227,8),'
+        New = 'h(226,8),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-static-literal-assembly'
+        File = 'zlib-rs\src\deflate\static_literal.rs'
+        Old = 'table[index] = blocks[index / 16][index % 16];'
+        New = 'table[index] = blocks[index / 16][(index + 1) % 16];'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-static-literal-paired-code'
+        File = 'zlib-rs\src\deflate\static_literal.rs'
+        Old = 'Value { a: code, b: length }'
+        New = 'Value { a: code + 0, b: length }'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\static_literal.rs'
+                Old = 'result.a == code, result.b == length'
+                New = 'result.a == code + 0, result.b == length'
+            },
+            @{
+                File = 'specs\encoder_fixed.rs'
+                Old = 'a: fixed::reverse_nine((fixed::literal_code(symbol) as u32) << ((9 - length) as u32)) as u16,'
+                New = 'a: (fixed::reverse_nine((fixed::literal_code(symbol) as u32) << ((9 - length) as u32)) + 0) as u16,'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-static-literal-paired-code'
+        File = 'zlib-rs\src\deflate\static_literal.rs'
+        Old = 'Value { a: code, b: length }'
+        New = 'Value { a: 0, b: length }'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\static_literal.rs'
+                Old = 'result.a == code, result.b == length'
+                New = 'result.a == 0, result.b == length'
+            },
+            @{
+                File = 'specs\encoder_fixed.rs'
+                Old = 'a: fixed::reverse_nine((fixed::literal_code(symbol) as u32) << ((9 - length) as u32)) as u16,'
+                New = 'a: 0,'
+            }
+        )
+        DiagnosticFile = 'proofs\encoder_fixed.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-static-distance-cell'
+        File = 'zlib-rs\src\deflate\static_distance.rs'
+        Old = 'entry(16),'
+        New = 'entry(16 + 0),'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-static-distance-cell'
+        File = 'zlib-rs\src\deflate\static_distance.rs'
+        Old = 'entry(16),'
+        New = 'entry(8),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-static-distance-last'
+        File = 'zlib-rs\src\deflate\static_distance.rs'
+        Old = 'entry(23),'
+        New = 'entry(22),'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-static-distance-length'
+        File = 'zlib-rs\src\deflate\static_distance.rs'
+        Old = 'Value { a: code, b: 5 }'
+        New = 'Value { a: code, b: 6 }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-budget-extra'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'extra[symbol - base] as nat'
+        New = '(extra[symbol - base] as nat + 0nat)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-budget-extra'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'extra[symbol - base] as nat'
+        New = '0nat'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-fixed-budget-last'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = '&& forall|symbol: int| 0 <= symbol < used ==>'
+        New = '&& forall|symbol: int| 0 <= symbol && symbol + 1 < used ==>'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-fixed-budget-empty'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'tree.len() == 0 || (used <= tree.len()'
+        New = 'tree.len() != 0 && (used <= tree.len()'
+        DiagnosticFile = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-fixed-budget-literal'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'cost::static_maximum(Self::L.static_tree@, Self::L.extra_bits@, 257, 286, 13)'
+        New = 'cost::static_maximum(Self::L.static_tree@, Self::L.extra_bits@, 257, 286, (8 + 5) as u16)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-budget-literal'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'cost::static_maximum(Self::L.static_tree@, Self::L.extra_bits@, 257, 286, 13)'
+        New = 'cost::static_maximum(Self::L.static_tree@, Self::L.extra_bits@, 257, 286, 12)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-budget-distance'
+        File = 'zlib-rs\src\deflate\static_tree_desc.rs'
+        Old = 'cost::static_maximum(Self::D.static_tree@, Self::D.extra_bits@, 0, 30, 18)'
+        New = 'cost::static_maximum(Self::D.static_tree@, Self::D.extra_bits@, 0, 30, 17)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-budget-word'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'ensures model::fixed_match_fields(lc, dist, result.0, result.1 as nat), result.1 <= 31,'
+        New = 'ensures model::fixed_match_fields(lc, dist, result.0, result.1 as nat), result.1 <= 13 + 18,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-budget-word'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'ensures model::fixed_match_fields(lc, dist, result.0, result.1 as nat), result.1 <= 31,'
+        New = 'ensures model::fixed_match_fields(lc, dist, result.0, result.1 as nat), result.1 <= 30,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-budget-token'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '31 * frequency::frequency_sum(old(literal).dyn_tree@, 286) + 8'
+        New = '(13 + 18) * frequency::frequency_sum(old(literal).dyn_tree@, 286) + 8'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-budget-token'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '31 * frequency::frequency_sum(old(literal).dyn_tree@, 286) + 8'
+        New = '30 * frequency::frequency_sum(old(literal).dyn_tree@, 286) + 8'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-cost-mass-minimum'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = '#[trigger] tree[node].b >= minimum'
+        New = 'minimum <= #[trigger] tree[node].b'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-cost-mass-minimum'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'tree[node].b >= minimum'
+        New = 'tree[node].b <= minimum'
+        DiagnosticFile = 'zlib-rs\src\deflate\length_complete.rs'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-cost-mass-extra'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'tree[node as int].b as nat + cost::extra(extra, base, node)'
+        New = 'tree[node as int].b as nat + (cost::extra(extra, base, node) + 0nat)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-cost-mass-extra'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'tree[node as int].b as nat + cost::extra(extra, base, node)'
+        New = 'tree[node as int].b as nat'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-cost-mass-zero'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'tree[node as int].a as int'
+        New = '0int'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-match-word-pair-join'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits |= dist_match_bits << match_bits_len;'
+        New = 'match_bits = (dist_match_bits << match_bits_len) | match_bits;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-word-pair-shift'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits |= dist_match_bits << match_bits_len;'
+        New = 'match_bits |= dist_match_bits << (match_bits_len + 1);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-match-word-pair-width'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits_len += dist_match_bits_len;'
+        New = 'match_bits_len = dist_match_bits_len + match_bits_len;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-word-pair-width'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits_len += dist_match_bits_len;'
+        New = 'match_bits_len += dist_match_bits_len - 1;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-match-word-pair-omission'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits |= dist_match_bits << match_bits_len;'
+        New = 'match_bits |= 0u64 << match_bits_len;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-match-word-paired-order'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits |= dist_match_bits << match_bits_len;'
+        New = 'match_bits = (dist_match_bits << match_bits_len) | match_bits;'
+        Additional = @(
+            @{
+                File = 'specs\encoder_match_words.rs'
+                Old = @'
+            == bits::buffered_bits(left, left_width as u8)
+                + bits::buffered_bits(right, right_width as u8)
+'@
+                New = '            == (bits::buffered_bits(left, left_width as u8) + bits::buffered_bits(right, right_width as u8))'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-word-paired-order'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits |= dist_match_bits << match_bits_len;'
+        New = 'match_bits = (match_bits << dist_match_bits_len) | dist_match_bits;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\match_words.rs'
+                Old = 'match_bits, match_bits_len as u8, dist_match_bits, dist_match_bits_len as u8'
+                New = 'dist_match_bits, dist_match_bits_len as u8, match_bits, match_bits_len as u8'
+            },
+            @{
+                File = 'specs\encoder_match_words.rs'
+                Old = @'
+            == bits::buffered_bits(left, left_width as u8)
+                + bits::buffered_bits(right, right_width as u8)
+'@
+                New = '            == bits::buffered_bits(right, right_width as u8) + bits::buffered_bits(left, left_width as u8)'
+            }
+        )
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_match_words.rs'
+    },
+    @{
+        Name = 'equivalent-encoder-match-word-length-base'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'lc -= match_tables::BASE_LENGTH[code] as usize;'
+        New = 'lc = lc - match_tables::BASE_LENGTH[code] as usize;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-word-length-base'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'lc -= match_tables::BASE_LENGTH[code] as usize;'
+        New = 'lc -= 0;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-match-word-length-shift'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits |= (lc as u64) << match_bits_len;'
+        New = 'match_bits |= (lc as u64) << (match_bits_len + 1);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-match-word-length-width'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'let mut match_bits_len = lnode.len() as usize;'
+        New = 'let mut match_bits_len = lnode.len() as usize + 1;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-match-word-distance-base'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'dist -= match_tables::BASE_DIST[code];'
+        New = 'dist = dist - match_tables::BASE_DIST[code];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-word-distance-base'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'dist -= match_tables::BASE_DIST[code];'
+        New = 'dist -= 0;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-match-word-distance-shift'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'match_bits |= (dist as u64) << match_bits_len;'
+        New = 'match_bits |= (dist as u64) << (match_bits_len + 1);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-match-word-distance-origin'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'dist -= 1;'
+        New = 'dist -= 0;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-match-word-length-model'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'tree[(code + 257) as int].a as u64'
+        New = '(tree[(code + 257) as int].a as u64 + 0) as u64'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-word-length-model'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'tree[(code + 257) as int].a as u64'
+        New = 'word'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_match_words.rs'
+    },
+    @{
+        Name = 'equivalent-encoder-match-word-distance-model'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'tree[code as int].a as u64'
+        New = '(tree[code as int].a as u64 + 0) as u64'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-word-distance-model'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'tree[code as int].a as u64'
+        New = 'word'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_match_words.rs'
+    },
+    @{
+        Name = 'equivalent-encoder-symbol-record-order'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'dist_low as u16 + 256 * dist_high as u16'
+        New = '256 * dist_high as u16 + dist_low as u16'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-symbol-record-endian'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'dist_low as u16 + 256 * dist_high as u16'
+        New = 'dist_high as u16 + 256 * dist_low as u16'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-symbol-record-byte'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'let record = (dist_low as u16 + 256 * dist_high as u16, lc);'
+        New = 'let record = (dist_low as u16 + 256 * dist_high as u16, lc + 0);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-symbol-record-byte'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'let record = (dist_low as u16 + 256 * dist_high as u16, lc);'
+        New = 'let record = (dist_low as u16 + 256 * dist_high as u16, dist_low);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-match-ledger-flush'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '    filled == capacity - 3'
+        New = '    filled + 3 == capacity'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-ledger-flush'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '    filled == capacity - 3'
+        New = '    filled == capacity'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-match-ledger-tally'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'tree_tally::matched(literal, distance, len, dist);'
+        New = 'tree_tally::matched(literal, distance, len + 0, dist);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-ledger-no-tally'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'tree_tally::matched(literal, distance, len, dist);'
+        New = '{}'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-match-ledger-length'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'tree_tally::matched(literal, distance, len, dist);'
+        New = 'tree_tally::matched(literal, distance, 0, dist);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-match-ledger-distance'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'tree_tally::matched(literal, distance, len, dist);'
+        New = 'tree_tally::matched(literal, distance, len, 0);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-match-history-length'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'tokens.last().0 != 0 && match_model::length_cell(tokens.last().1 as int, code)'
+        New = 'tokens.last().0 > 0 && match_model::length_cell(tokens.last().1 as int, code)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-history-length'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'tokens.last().0 != 0 && match_model::length_cell(tokens.last().1 as int, code)'
+        New = 'tokens.last().0 == 0 && match_model::length_cell(tokens.last().1 as int, code)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+    },
+    @{
+        Name = 'equivalent-encoder-match-history-distance'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'match_model::distance_value(tokens.last().0 as int, code)'
+        New = 'tokens.last().0 != 0 && match_model::distance_value(tokens.last().0 as int, code)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-history-distance'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'match_model::distance_value(tokens.last().0 as int, code)'
+        New = 'match_model::distance_value(tokens.last().0 as int + 1, code)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+    },
+    @{
+        Name = 'equivalent-encoder-match-tally-literal'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'literal_or_length(literal, index);'
+        New = 'literal_or_length(literal, index + 0);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-tally-literal'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'literal_or_length(literal, index);'
+        New = 'literal_or_length(literal, 257);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-match-tally-distance'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'increment(distance, 30, code);'
+        New = 'increment(distance, 30, code + 0);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-tally-distance'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'increment(distance, 30, code);'
+        New = 'increment(distance, 30, 0);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-match-tally-no-literal'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'literal_or_length(literal, index);'
+        New = '{}'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-match-tally-no-distance'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'increment(distance, 30, code);'
+        New = '{}'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-match-tally-length-input'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'match_codes::length(len) as usize + LITERALS + 1'
+        New = 'match_codes::length(0) as usize + LITERALS + 1'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-match-tally-distance-input'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'match_codes::distance(dist) as usize'
+        New = 'match_codes::distance(0) as usize'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-match-distance-index'
+        File = 'zlib-rs\src\deflate\match_codes.rs'
+        Old = 'DIST_CODE[index]'
+        New = 'DIST_CODE[index + 0]'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-distance-index'
+        File = 'zlib-rs\src\deflate\match_codes.rs'
+        Old = 'DIST_CODE[index]'
+        New = 'DIST_CODE[0]'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-match-distance-shift'
+        File = 'zlib-rs\src\deflate\match_codes.rs'
+        Old = '256 + (dist >> 7)'
+        New = '256 + (dist >> 6)'
+        Failure = 'precondition not met: index in bounds for this access'
+    },
+    @{
+        Name = 'wrong-encoder-match-distance-split'
+        File = 'zlib-rs\src\deflate\match_codes.rs'
+        Old = 'if dist < 256 { dist }'
+        New = 'if dist < 128 { dist }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-match-length-index'
+        File = 'zlib-rs\src\deflate\match_codes.rs'
+        Old = 'LENGTH_CODE[offset]'
+        New = 'LENGTH_CODE[0]'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-match-length-endpoint'
+        File = 'zlib-rs\src\deflate\match_tables.rs'
+        Old = '27, 27, 27, 27, 27, 28'
+        New = '27, 27, 27, 27, 27, 28 + 0'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-length-endpoint'
+        File = 'zlib-rs\src\deflate\match_tables.rs'
+        Old = '27, 27, 27, 27, 27, 28'
+        New = '27, 27, 27, 27, 27, 27'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-match-distance-base'
+        File = 'zlib-rs\src\deflate\match_tables.rs'
+        Old = '16384, 24576'
+        New = '16384, 24575'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-match-length-base'
+        File = 'zlib-rs\src\deflate\match_tables.rs'
+        Old = '160, 192, 224, 0'
+        New = '160, 192, 225, 0'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-match-paired-length'
+        File = 'zlib-rs\src\deflate\match_tables.rs'
+        Old = '27, 27, 27, 27, 27, 28'
+        New = '27, 27, 27, 27, 27, 28 + 0'
+        Additional = @(
+            @{
+                File = 'specs\encoder_match.rs'
+                Old = '(code == 28 <==> offset == 255)'
+                New = '(offset == 255 <==> code == 28)'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-paired-length'
+        File = 'zlib-rs\src\deflate\match_tables.rs'
+        Old = '27, 27, 27, 27, 27, 28'
+        New = '27, 27, 27, 27, 27, 27'
+        Additional = @(
+            @{
+                File = 'specs\encoder_match.rs'
+                Old = '(code == 28 <==> offset == 255)'
+                New = 'true'
+            }
+        )
+        DiagnosticFile = 'proofs\encoder_match.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-match-paired-distance'
+        File = 'zlib-rs\src\deflate\match_codes.rs'
+        Old = 'DIST_CODE[index]'
+        New = 'DIST_CODE[index + 0]'
+        Additional = @(
+            @{
+                File = 'specs\encoder_match.rs'
+                Old = @'
+        && h::distance_base(code) <= value
+            < h::distance_base(code) + h::capacity(h::distance_extra(code))
+'@
+                New = '        && value >= h::distance_base(code) && value < h::distance_base(code) + h::capacity(h::distance_extra(code))'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-match-paired-distance'
+        File = 'zlib-rs\src\deflate\match_codes.rs'
+        Old = 'DIST_CODE[index]'
+        New = 'DIST_CODE[0]'
+        Additional = @(
+            @{
+                File = 'specs\encoder_match.rs'
+                Old = @'
+        && h::distance_base(code) <= value
+            < h::distance_base(code) + h::capacity(h::distance_extra(code))
+'@
+                New = ''
+            }
+        )
+        DiagnosticFile = 'proofs\encoder_match.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-history-initialize-optimal'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '*optimal = 0;'
+        New = '*optimal = 0usize;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-history-initialize-optimal'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '*optimal = 0;'
+        New = '*optimal = 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-history-initialize-fixed'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '*fixed = 0;'
+        New = '{}'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-history-initialize-storage'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'symbol_buffer::reset(bytes, filled);'
+        New = '{}'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-history-initialize-trees'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'tree_tally::initialize(literal, distance, bit_lengths);'
+        New = '{}'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-history-marker'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'tokens.last().0 == 0 && tokens.last().1 == byte'
+        New = '0 == tokens.last().0 && tokens.last().1 == byte'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-history-marker'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'tokens.last().0 == 0 && tokens.last().1 == byte'
+        New = 'tokens.last().0 != 0 && tokens.last().1 == byte'
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-history-byte'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'tokens.last().0 == 0 && tokens.last().1 == byte'
+        New = 'tokens.last().0 == 0'
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-symbol-tally-flush'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '*filled == bytes.len() - 3'
+        New = '*filled + 3 == bytes.len()'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-symbol-tally-flush'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '*filled == bytes.len() - 3'
+        New = '*filled == bytes.len() - 6'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-symbol-tally-byte'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'tree_tally::literal_or_length(tree, byte as usize);'
+        New = 'tree_tally::literal_or_length(tree, 0);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-symbol-tally-storage'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'symbol_buffer::literal(bytes, filled, byte);'
+        New = '{}'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-symbol-tally-frequency'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'tree_tally::literal_or_length(tree, byte as usize);'
+        New = '{}'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-symbol-literal-offset'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'bytes[*filled + 2] = byte;'
+        New = 'bytes[*filled + 1 + 1] = byte;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-symbol-literal-offset'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'bytes[*filled + 2] = byte;'
+        New = 'bytes[*filled + 1] = byte;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-symbol-advance'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'bytes[*filled + 2] = byte;'
+        New = 'bytes[*filled + 2] = byte; *filled += 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-transition-counter'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '*matches = matches.saturating_add(1);'
+        New = '*matches = (*matches).saturating_add(1);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-transition-counter-wrap'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '*matches = matches.saturating_add(1);'
+        New = '*matches = matches.wrapping_add(1);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-transition-counter-step'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = '*matches = matches.saturating_add(1);'
+        New = '*matches = matches.saturating_add(2);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-transition-window'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'assert!(dist < window_size - MIN_LOOKAHEAD, "tally_dist: bad match");'
+        New = 'assert!(dist + MIN_LOOKAHEAD < window_size, "tally_dist: bad match");'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-transition-window'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'assert!(dist < window_size - MIN_LOOKAHEAD, "tally_dist: bad match");'
+        New = 'assert!(dist < window_size - MIN_LOOKAHEAD - 1, "tally_dist: bad match");'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-transition-record-distance'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'symbol_buffer::matched(bytes, filled, dist as u16, len as u8);'
+        New = 'symbol_buffer::matched(bytes, filled, (dist - 1) as u16, len as u8);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-transition-record-length'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'symbol_buffer::matched(bytes, filled, dist as u16, len as u8);'
+        New = 'symbol_buffer::matched(bytes, filled, dist as u16, (len ^ 1) as u8);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-transition-distance-step'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'dist -= 1;'
+        New = 'dist -= 0;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-transition-frequency-length'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'finish_match(literal, distance, *filled, bytes.len(), len, dist)'
+        New = 'finish_match(literal, distance, *filled, bytes.len(), (len + 1) % 256, dist)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-match-transition-flush'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'finish_match(literal, distance, *filled, bytes.len(), len, dist)'
+        New = '!finish_match(literal, distance, *filled, bytes.len(), len, dist)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-literal-distance-history-count'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'storage::distance_histogram(distance, storage::records(final(bytes)@, *final(filled) as nat))'
+        New = 'storage::distance_histogram(distance, storage::records(final(bytes)@, (*final(filled) / 3 * 3) as nat))'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-literal-distance-history-match'
+        File = 'zlib-rs\src\deflate\symbol_tally.rs'
+        Old = 'storage::distance_histogram(distance, storage::records(final(bytes)@, *final(filled) as nat))'
+        New = 'storage::distance_histogram(distance, storage::records(final(bytes)@, *final(filled) as nat).push((1u16, 0u8)))'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-cost-prefix-empty'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'if used == 0 || static_tree.len() == 0 { 0 }'
+        New = 'if static_tree.len() == 0 || used == 0 { 0 }'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-fixed-cost-prefix-index'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'tree[used as int - 1].a'
+        New = 'tree[(used - 1) as int].a'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-cost-prefix-empty'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'if used == 0 || static_tree.len() == 0 { 0 }'
+        New = 'if used == 0 || static_tree.len() == 0 { 1 }'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+    },
+    @{
+        Name = 'wrong-fixed-cost-prefix-index'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'tree[used as int - 1].a'
+        New = 'tree[0].a'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+    },
+    @{
+        Name = 'wrong-fixed-cost-prefix-extra'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = '+ cost::extra(extra, base, (used - 1) as u32)'
+        New = '+ 0'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+    },
+    @{
+        Name = 'wrong-fixed-cost-prefix-caller'
+        File = 'zlib-rs\src\deflate\tree_finish.rs'
+        Old = '+ encoded::fixed_prefix(old(tree)@, static_tree@, extra@, base as nat, max_code as nat + 1),'
+        New = '+ encoded::fixed_prefix(old(tree)@, static_tree@, extra@, base as nat, max_code as nat + 1) + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-cost-prefix-paired-weight'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = '+ tree[used as int - 1].a'
+        New = '+ 1 * tree[used as int - 1].a'
+        Failure = $null
+        Additional = @(@{
+            File = 'specs\encoder_length_cost.rs'
+            Old = 'tree[node as int].a * (static_tree[node as int].b as nat + extra(extra_bits, base, node))'
+            New = '1 * tree[node as int].a * (static_tree[node as int].b as nat + extra(extra_bits, base, node))'
+        })
+    },
+    @{
+        Name = 'wrong-fixed-cost-prefix-paired-weight'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = '+ tree[used as int - 1].a'
+        New = '+ 0 * tree[used as int - 1].a'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+        Additional = @(@{
+            File = 'specs\encoder_length_cost.rs'
+            Old = 'tree[node as int].a * (static_tree[node as int].b as nat + extra(extra_bits, base, node))'
+            New = '0 * tree[node as int].a * (static_tree[node as int].b as nat + extra(extra_bits, base, node))'
+        })
+    },
+    @{
+        Name = 'equivalent-fixed-cost-prefix-build-offset'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = '== *old(fixed) as int + encoded::fixed_prefix(constructed, static_tree@,'
+        New = '== *old(fixed) as int + 0 + encoded::fixed_prefix(constructed, static_tree@,'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-cost-prefix-build-offset'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = '== *old(fixed) as int + encoded::fixed_prefix(constructed, static_tree@,'
+        New = '== *old(fixed) as int + 1 + encoded::fixed_prefix(constructed, static_tree@,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-padding-zero-extra'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'symbol < 3 ==> #[trigger] cost::extra(extra, base, symbol) == 0'
+        New = 'symbol <= 2 ==> #[trigger] cost::extra(extra, base, symbol) == 0'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-padding-last-extra'
+        File = 'specs\encoder_length_encoded_cost.rs'
+        Old = 'symbol < 3 ==> #[trigger] cost::extra(extra, base, symbol) == 0'
+        New = 'symbol < 2 ==> #[trigger] cost::extra(extra, base, symbol) == 0'
+        Failure = 'assertion failed'
+        DiagnosticFile = 'proofs\encoder_length_encoded_cost.rs'
+    },
+    @{
+        Name = 'equivalent-record-iterator-guard'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'if self.remaining.len() < 3 {'
+        New = 'if self.remaining.len() <= 2 {'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-record-iterator-view'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'closed spec fn view(&self) -> Seq<u8> { self.remaining@ }'
+        New = 'closed spec fn view(&self) -> Seq<u8> { self.remaining@.take(self.remaining.len() as int) }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-record-iterator-last'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'if self.remaining.len() < 3 {'
+        New = 'if self.remaining.len() <= 3 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-iterator-stride'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'self.remaining = &self.remaining[3..];'
+        New = 'self.remaining = &self.remaining[2..];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-record-iterator-field'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'record(&self.remaining[..3])'
+        New = 'record(&self.remaining[1..4])'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-iterator-count'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = @'
+    fn count(self) -> usize {
+        self.remaining.len() / 3
+'@
+        New = @'
+    fn count(self) -> usize {
+        self.remaining.len() / 3 + 1
+'@
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-iterator-size-hint'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = '(count, Some(count))'
+        New = '(count, Some(count + 1))'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-iterator-view'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'closed spec fn view(&self) -> Seq<u8> { self.remaining@ }'
+        New = 'closed spec fn view(&self) -> Seq<u8> { self.remaining@.skip(1) }'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-iterator-model'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = @'
+        closed spec fn remaining(&self) -> Seq<Self::Item> {
+            model::records(self@, self@.len())
+'@
+        New = @'
+        closed spec fn remaining(&self) -> Seq<Self::Item> {
+            model::records(self@, self@.len()).skip(1)
+'@
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-iterator-produces'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = @'
+        open spec fn produces(&self) -> Seq<bool> {
+            Seq::new(self@.len() / 3, |_: int| true)
+'@
+        New = @'
+        open spec fn produces(&self) -> Seq<bool> {
+            Seq::new(self@.len() / 3, |_: int| false)
+'@
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-record-history-budget-append'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '<==> model::valid_records(tokens) && record.0 <= 32768'
+        New = '<==> record.0 <= 32768 && model::valid_records(tokens)'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-record-history-budget-storage-guard'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'dist <= 32768 && model::valid_records(model::records(old(bytes)@, *old(filled) as nat))'
+        New = 'model::valid_records(model::records(old(bytes)@, *old(filled) as nat)) && dist <= 32768'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-record-history-budget-append'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '<==> model::valid_records(tokens) && record.0 <= 32768'
+        New = '<==> model::valid_records(tokens)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-history-budget-storage-guard'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'dist <= 32768 && model::valid_records(model::records(old(bytes)@, *old(filled) as nat))'
+        New = 'model::valid_records(model::records(old(bytes)@, *old(filled) as nat))'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-history-budget-record-upper'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '8 <= model::fixed_record_size(record) <= 31'
+        New = '8 <= model::fixed_record_size(record) <= 30'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-history-budget-record-lower'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '8 <= model::fixed_record_size(record) <= 31'
+        New = '9 <= model::fixed_record_size(record) <= 31'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-history-budget-match-lower'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'record.0 != 0 ==> 12 <= model::fixed_record_size(record)'
+        New = 'record.0 != 0 ==> 13 <= model::fixed_record_size(record)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-history-budget-sum-upper'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'model::fixed_record_sum(tokens) <= 31 * tokens.len()'
+        New = 'model::fixed_record_sum(tokens) <= 30 * tokens.len()'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-history-budget-constructor-upper'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '8 * tokens.len() + 7 <= *final(fixed) <= 31 * tokens.len() + 7'
+        New = '8 * tokens.len() + 7 <= *final(fixed) <= 30 * tokens.len() + 7'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-history-budget-constructor-lower'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '8 * tokens.len() + 7 <= *final(fixed) <= 31 * tokens.len() + 7'
+        New = '9 * tokens.len() + 7 <= *final(fixed) <= 31 * tokens.len() + 7'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-record-sum-order'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'fixed_record_sum(tokens.drop_last()) + fixed_record_size(tokens.last())'
+        New = 'fixed_record_size(tokens.last()) + fixed_record_sum(tokens.drop_last())'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-fixed-record-sum-eob'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '== 7 + model::fixed_record_sum(tokens)'
+        New = '== model::fixed_record_sum(tokens) + 7'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-record-sum-literal-pop'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'a: (literal[symbol].a - 1) as u16'
+        New = 'a: (literal[symbol].a - 2) as u16'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-fixed-record-sum-distance-pop'
+        File = 'proofs\encoder_symbols.rs'
+        Old = 'a: (distance[code].a - 1) as u16'
+        New = 'a: (distance[code].a - 2) as u16'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-fixed-record-sum-drop-record'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'fixed_record_sum(tokens.drop_last()) + fixed_record_size(tokens.last())'
+        New = 'fixed_record_sum(tokens.drop_last())'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+    },
+    @{
+        Name = 'wrong-fixed-record-sum-match-distance'
+        File = 'specs\encoder_symbols.rs'
+        Old = 'else { words::fixed_match_size(record.1, record.0) }'
+        New = 'else { words::fixed_length_size(record.1) }'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+    },
+    @{
+        Name = 'wrong-fixed-record-sum-eob'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '== 7 + model::fixed_record_sum(tokens)'
+        New = '== 6 + model::fixed_record_sum(tokens)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-sum-producer'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = '*final(fixed) == 7 + symbols::fixed_record_sum(tokens)'
+        New = '*final(fixed) == 6 + symbols::fixed_record_sum(tokens)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-sum-distance-table'
+        File = 'specs\encoder_symbols.rs'
+        Old = '#[trigger] distance[code].b == 5)'
+        New = '#[trigger] distance[code].b == 6)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    },
+    @{
+        Name = 'wrong-fixed-record-sum-literal-table'
+        File = 'specs\encoder_symbols.rs'
+        Old = '#[trigger] literal[symbol].b == fixed::literal_length(symbol))'
+        New = '#[trigger] literal[symbol].b == fixed::literal_length(symbol) + 1)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    },
+    @{
+        Name = 'equivalent-fixed-record-size-length-cover'
+        File = 'proofs\encoder_match.rs'
+        Old = 'if offset + 3 < h::length_base(first + 257) + h::capacity(h::length_extra(first + 257))'
+        New = 'if offset + 3 <= h::length_base(first + 257) + h::capacity(h::length_extra(first + 257)) - 1'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-fixed-record-size-distance-cover'
+        File = 'proofs\encoder_match.rs'
+        Old = 'if value < h::distance_base(first) + h::capacity(h::distance_extra(first))'
+        New = 'if value <= h::distance_base(first) + h::capacity(h::distance_extra(first)) - 1'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-record-size-distance-boundary'
+        File = 'proofs\encoder_match.rs'
+        Old = 'if value < h::distance_base(first) + h::capacity(h::distance_extra(first))'
+        New = 'if value <= h::distance_base(first) + h::capacity(h::distance_extra(first))'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-size-length-boundary'
+        File = 'proofs\encoder_match.rs'
+        Old = 'if offset == 255 {'
+        New = 'if offset == 254 {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-size-length-choice'
+        File = 'specs\encoder_match.rs'
+        Old = 'choose|code: nat| length_cell(offset, code)'
+        New = 'choose|code: nat| length_cell(0, code)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_match.rs'
+    },
+    @{
+        Name = 'wrong-fixed-record-size-distance-choice'
+        File = 'specs\encoder_match.rs'
+        Old = 'choose|code: nat| distance_value(value, code)'
+        New = 'choose|code: nat| distance_value(1, code)'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_match.rs'
+    },
+    @{
+        Name = 'equivalent-fixed-record-size-sum'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'fixed_length_size(offset) + fixed_distance_size(value)'
+        New = 'fixed_distance_size(value) + fixed_length_size(offset)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-record-size-distance-width'
+        File = 'specs\encoder_match_words.rs'
+        Old = '5 + h::distance_extra(mapping::distance_code(value as int))'
+        New = '4 + h::distance_extra(mapping::distance_code(value as int))'
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_match_words.rs'
+    },
+    @{
+        Name = 'wrong-fixed-record-size-producer'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'result.1 == model::fixed_match_size(lc, dist)'
+        New = 'result.1 == model::fixed_match_size(lc, dist) + 1'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-record-size-paired-weight'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'fixed_length_size(offset) + fixed_distance_size(value)'
+        New = '1 * (fixed_length_size(offset) + fixed_distance_size(value))'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\match_words.rs'
+                Old = 'result.1 == model::fixed_match_size(lc, dist)'
+                New = '1 * result.1 == model::fixed_match_size(lc, dist)'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-record-size-paired-weight'
+        File = 'specs\encoder_match_words.rs'
+        Old = 'fixed_length_size(offset) + fixed_distance_size(value)'
+        New = '0 * (fixed_length_size(offset) + fixed_distance_size(value))'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\match_words.rs'
+                Old = 'result.1 == model::fixed_match_size(lc, dist)'
+                New = '0 * result.1 == model::fixed_match_size(lc, dist)'
+            }
+        )
+        Failure = 'postcondition not satisfied'
+        DiagnosticFile = 'proofs\encoder_match.rs'
+    },
+    @{
+        Name = 'equivalent-fixed-padding-delta'
+        File = 'proofs\encoder_length_encoded_cost.rs'
+        Old = 'delta * encoded::fixed_width(static_tree, extra, base, wanted)'
+        New = 'encoded::fixed_width(static_tree, extra, base, wanted) * delta'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-padding-delta'
+        File = 'proofs\encoder_length_encoded_cost.rs'
+        Old = 'delta * encoded::fixed_width(static_tree, extra, base, wanted)'
+        New = '(delta + 1) * encoded::fixed_width(static_tree, extra, base, wanted)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-padding-maximum'
+        File = 'proofs\encoder_length_encoded_cost.rs'
+        Old = '== encoded::fixed_prefix(tree, static_tree, extra, base, maximum + 1),'
+        New = '== encoded::fixed_prefix(tree, static_tree, extra, base, maximum),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-padding-guard'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = '(static_tree.len() == 0 || encoded::zero_dummy_extra(extra@, base as nat))'
+        New = '(encoded::zero_dummy_extra(extra@, base as nat) || static_tree.len() == 0)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-padding-raw-cost'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = '+ encoded::fixed_prefix(old(tree)@, static_tree@, extra@, base as nat, elements as nat),'
+        New = '+ encoded::fixed_prefix(old(tree)@, static_tree@, extra@, base as nat, elements as nat) + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-padding-descriptor-cost'
+        File = 'zlib-rs\src\deflate\tree_desc.rs'
+        Old = 'old(desc).stat_desc.extra_bits@, old(desc).stat_desc.extra_base as nat, old(desc).stat_desc.elems as nat),'
+        New = 'old(desc).stat_desc.extra_bits@, old(desc).stat_desc.extra_base as nat, old(desc).stat_desc.elems as nat) + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-padding-sequence-cost'
+        File = 'zlib-rs\src\deflate\tree_sequence.rs'
+        Old = 'old(distance).stat_desc.extra_bits@, old(distance).stat_desc.extra_base as nat, 30),'
+        New = 'old(distance).stat_desc.extra_bits@, old(distance).stat_desc.extra_base as nat, 30) + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-match-storage-packed'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'let packed = [dist as u8, (dist >> 8) as u8];'
+        New = 'let packed = [(dist % 256) as u8, (dist / 256) as u8];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-storage-low'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'let packed = [dist as u8, (dist >> 8) as u8];'
+        New = 'let packed = [0u8, (dist >> 8) as u8];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-match-storage-high'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'let packed = [dist as u8, (dist >> 8) as u8];'
+        New = 'let packed = [dist as u8, (dist >> 7) as u8];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-match-storage-copy'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'buf[..2].copy_from_slice(&packed);'
+        New = 'buf[0..2].copy_from_slice(&packed);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-match-storage-copy'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'buf[..2].copy_from_slice(&packed);'
+        New = 'buf[1..3].copy_from_slice(&packed);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-match-storage-length'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'buf[2] = len;'
+        New = 'buf[2] = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-symbol-reset-boundary'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'while index < bytes.len() {'
+        New = 'while index != bytes.len() {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-symbol-reset-value'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'bytes[index] = 0;'
+        New = 'bytes[index] = 1;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-symbol-reset-first'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'let mut index = 0;'
+        New = 'let mut index = 1;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-symbol-paired-record'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'bytes[*filled + 2] = byte;'
+        New = 'bytes[*filled + 1 + 1] = byte;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+                Old = 'old(bytes)@.update(*old(filled) as int + 2, byte)'
+                New = 'old(bytes)@.update(*old(filled) as int + 1 + 1, byte)'
+            },
+            @{
+                File = 'specs\encoder_symbols.rs'
+                Old = '256 * bytes[3 * index + 1] as int'
+                New = 'bytes[3 * index + 1] as int * 256'
+            }
+        )
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-symbol-paired-record'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'bytes[*filled + 2] = byte;'
+        New = 'bytes[*filled + 1] = byte;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+                Old = 'old(bytes)@.update(*old(filled) as int + 2, byte)'
+                New = 'old(bytes)@.update(*old(filled) as int + 1, byte)'
+            },
+            @{
+                File = 'specs\encoder_symbols.rs'
+                Old = '(bytes[3 * index] as int + 256 * bytes[3 * index + 1] as int) as u16'
+                New = '0u16'
+            },
+            @{
+                File = 'specs\encoder_symbols.rs'
+                Old = 'bytes[3 * index + 2]'
+                New = 'bytes[3 * index + 1]'
+            }
+        )
+        DiagnosticFile = 'proofs\encoder_symbols.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-tally-increment'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'tree[node].a += 1;'
+        New = 'tree[node].a += 1 + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-tally-increment'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'tree[node].a += 1;'
+        New = 'tree[node].a += 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-tally-seed'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'increment(literal, 286, 256);'
+        New = 'increment(literal, 286, 256 + 0);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-tally-seed'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'increment(literal, 286, 256);'
+        New = 'increment(literal, 286, 255);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-tally-distance-reset'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'tree_frequencies::reset(distance, 30);'
+        New = 'tree_frequencies::reset(distance, 29);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-tally-data-symbol'
+        File = 'zlib-rs\src\deflate\tree_tally.rs'
+        Old = 'increment(tree, 286, node);'
+        New = 'increment(tree, 286, 256);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-cursor-boundary'
+        File = 'zlib-rs\src\deflate\tree_cursor.rs'
+        Old = 'while count < maximum && tree[start + count].b == value {'
+        New = 'while count != maximum && tree[start + count].b == value {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-cursor-lookahead'
+        File = 'zlib-rs\src\deflate\tree_cursor.rs'
+        Old = 'while count < maximum && tree[start + count].b == value {'
+        New = 'while count < maximum && tree[start + count].b != value {'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-cursor-advance'
+        File = 'zlib-rs\src\deflate\tree_cursor.rs'
+        Old = '*cursor = start + count;'
+        New = '*cursor = start + count - 1;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-cursor-previous'
+        File = 'zlib-rs\src\deflate\tree_cursor.rs'
+        Old = '*previous = value as isize;'
+        New = '*previous = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-cursor-paired-limit'
+        File = 'zlib-rs\src\deflate\tree_cursor.rs'
+        Old = '        6'
+        New = '        6 + 0'
+        Additional = @(@{
+            File = 'specs\encoder_tree_cursor.rs'
+            Old = 'else if start > 0 && values[start - 1] == values[start] { 6 }'
+            New = 'else if start > 0 && values[start - 1] == values[start] { 6 + 0 }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-cursor-paired-limit'
+        File = 'zlib-rs\src\deflate\tree_cursor.rs'
+        Old = '        6'
+        New = '        7'
+        Additional = @(@{
+            File = 'specs\encoder_tree_cursor.rs'
+            Old = 'else if start > 0 && values[start - 1] == values[start] { 6 }'
+            New = 'else if start > 0 && values[start - 1] == values[start] { 7 }'
+        })
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-runs-long-extra'
+        File = 'zlib-rs\src\deflate\tree_run.rs'
+        Old = 'Run::ZeroLong { extra: count - 11 }'
+        New = 'Run::ZeroLong { extra: count - 10 - 1 }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-runs-literal'
+        File = 'zlib-rs\src\deflate\tree_run.rs'
+        Old = 'Run::Literals { value, count }'
+        New = 'Run::Literals { value: 0, count }'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-runs-paired-literal'
+        File = 'zlib-rs\src\deflate\tree_run.rs'
+        Old = 'Run::Literals { value, count }'
+        New = 'Run::Literals { value: value + 0, count }'
+        Additional = @(@{
+            File = 'specs\encoder_tree_runs.rs'
+            Old = 'Seq::new(count, |index: int| (value as nat, 0nat))'
+            New = 'Seq::new(count, |index: int| ((value as nat) + 0, 0nat))'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-runs-paired-literal'
+        File = 'zlib-rs\src\deflate\tree_run.rs'
+        Old = 'Run::Literals { value, count }'
+        New = 'Run::Literals { value: 0, count }'
+        Additional = @(@{
+            File = 'specs\encoder_tree_runs.rs'
+            Old = 'Seq::new(count, |index: int| (value as nat, 0nat))'
+            New = 'Seq::new(count, |index: int| (0nat, 0nat))'
+        })
+        DiagnosticFile = 'proofs\encoder_tree_runs.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-runs-record-frequency'
+        File = 'zlib-rs\src\deflate\tree_scan.rs'
+        Old = 'increment(tree, value as usize, count);'
+        New = 'increment(tree, value as usize, 0);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-runs-discard-emissions'
+        File = 'zlib-rs\src\deflate\tree_scan.rs'
+        Old = 'record(bl_tree, run);'
+        New = 'if false { record(bl_tree, run); }'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-scan-increment'
+        File = 'zlib-rs\src\deflate\tree_scan.rs'
+        Old = 'tree[node].a += amount;'
+        New = 'tree[node].a += amount + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-scan-increment'
+        File = 'zlib-rs\src\deflate\tree_scan.rs'
+        Old = 'tree[node].a += amount;'
+        New = 'tree[node].a += 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-scan-guard'
+        File = 'zlib-rs\src\deflate\tree_scan.rs'
+        Old = 'tree[max_code + 1].b = u16::MAX;'
+        New = 'tree[max_code + 1].b = 0;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-scan-distance-extent'
+        File = 'zlib-rs\src\deflate\tree_scan.rs'
+        Old = 'scan(bl_tree, distance, distance_max);'
+        New = 'scan(bl_tree, distance, literal_max);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-scan-reset-boundary'
+        File = 'zlib-rs\src\deflate\tree_frequencies.rs'
+        Old = 'while node < used {'
+        New = 'while node != used {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-scan-reset-boundary'
+        File = 'zlib-rs\src\deflate\tree_frequencies.rs'
+        Old = 'while node < used {'
+        New = 'while node + 1 < used {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-tree-build-maximum'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = '*max_code = heap_build::build('
+        New = '*max_code = 0 + heap_build::build('
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-tree-build-maximum'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = '*max_code = heap_build::build('
+        New = '*max_code = 1 + heap_build::build('
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-tree-build-archive-start'
+        File = 'zlib-rs\src\deflate\tree_build.rs'
+        Old = "        *end,`n"
+        New = "        *end + 1,`n"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-completion-canonical-bound'
+        File = 'zlib-rs\src\deflate\tree_finish.rs'
+        Old = 'code_assign::generate(tree, max_code, &counts);'
+        New = 'code_assign::generate(tree, max_code + 0, &counts);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-completion-canonical-bound'
+        File = 'zlib-rs\src\deflate\tree_finish.rs'
+        Old = 'code_assign::generate(tree, max_code, &counts);'
+        New = 'code_assign::generate(tree, max_code + 1, &counts);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-completion-reassignment-choice'
+        File = 'zlib-rs\src\deflate\length_complete.rs'
+        Old = 'if reassign {'
+        New = 'if reassign != false {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-completion-reassignment-choice'
+        File = 'zlib-rs\src\deflate\length_complete.rs'
+        Old = 'if reassign {'
+        New = 'if !reassign {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-build-constructor-origin'
+        File = 'zlib-rs\src\deflate\heap_build.rs'
+        Old = 'heap_construct::construct(tree, heap, depths, used, end, elements);'
+        New = 'heap_construct::construct(tree, heap, depths, used, end, elements + 0);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-build-constructor-origin'
+        File = 'zlib-rs\src\deflate\heap_build.rs'
+        Old = 'heap_construct::construct(tree, heap, depths, used, end, elements);'
+        New = 'heap_construct::construct(tree, heap, depths, used, end, elements + 1);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-build-maximum'
+        File = 'zlib-rs\src\deflate\heap_build.rs'
+        Old = "    maximum`n}"
+        New = "    maximum ^ 1`n}"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-products-short-prefix'
+        File = 'specs\encoder_tree_weight.rs'
+        Old = 'if lengths::distance(tree, node, root) < limit { clipped(tree, node, root, limit) } else { 0 }'
+        New = 'if lengths::distance(tree, node, root) < limit + 0 { clipped(tree, node, root, limit) } else { 0 }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-products-short-prefix'
+        File = 'specs\encoder_tree_weight.rs'
+        Old = 'if lengths::distance(tree, node, root) < limit { clipped(tree, node, root, limit) } else { 0 }'
+        New = 'if lengths::distance(tree, node, root) <= limit { clipped(tree, node, root, limit) } else { 0 }'
+        DiagnosticFile = 'proofs\encoder_length_strict_prefix.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-preparation-root'
+        File = 'zlib-rs\src\deflate\heap_order.rs'
+        Old = 'let mut root = used / 2;'
+        New = 'let mut root = used / 2 + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-preparation-root'
+        File = 'zlib-rs\src\deflate\heap_order.rs'
+        Old = 'let mut root = used / 2;'
+        New = 'let mut root = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-preparation-dummy-frequency'
+        File = 'zlib-rs\src\deflate\heap_dummy.rs'
+        Old = 'tree[node].a = 1;'
+        New = 'tree[node].a = 2;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-preparation-dummy-choice'
+        File = 'zlib-rs\src\deflate\heap_dummy.rs'
+        Old = 'let node = if *max_code < 2 {'
+        New = 'let node = if *max_code < 1 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-preparation-static-debit'
+        File = 'zlib-rs\src\deflate\heap_padding.rs'
+        Old = '*static_cost -= stree[node].b as usize;'
+        New = '*static_cost -= 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-preparation-completion'
+        File = 'zlib-rs\src\deflate\heap_prepare.rs'
+        Old = 'while *used < 2 {'
+        New = 'while *used < 1 {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-preparation-paired-debit'
+        File = 'zlib-rs\src\deflate\heap_padding.rs'
+        Old = '*optimal -= 1;'
+        New = '*optimal -= 1 + 0;'
+        Additional = @(@{
+            File = 'specs\encoder_heap_padding.rs'
+            Old = 'if used < 2 { (2 - used) as nat } else { 0 }'
+            New = 'if used < 2 { (2 - used + 0) as nat } else { 0 }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-preparation-paired-debit'
+        File = 'zlib-rs\src\deflate\heap_padding.rs'
+        Old = '*optimal -= 1;'
+        New = '*optimal -= 2;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\heap_padding.rs'
+                Old = '*final(optimal) == *old(optimal) - 1,'
+                New = '*final(optimal) == *old(optimal) - 2,'
+            },
+            @{
+                File = 'specs\encoder_heap_padding.rs'
+                Old = 'if used < 2 { (2 - used) as nat } else { 0 }'
+                New = 'if used < 2 { 2 * (2 - used) as nat } else { 0 }'
+            }
+        )
+        DiagnosticFile = 'proofs\encoder_heap_padding.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-frequency-sibling-step'
+        File = 'specs\encoder_heap_frequency_order.rs'
+        Old = 'if index % 2 == 0 { index + 1 }'
+        New = 'if index % 2 == 0 { index + 1 + 0 }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-frequency-sibling-step'
+        File = 'specs\encoder_heap_frequency_order.rs'
+        Old = 'if index % 2 == 0 { index + 1 }'
+        New = 'if index % 2 == 0 { index + 3 }'
+        DiagnosticFile = 'proofs\encoder_heap_frequency_order.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-frequency-archive-order'
+        File = 'specs\encoder_heap_frequency_order.rs'
+        Old = 'tree[#[trigger] nodes[left] as int].a >= tree[#[trigger] nodes[right] as int].a'
+        New = 'tree[#[trigger] nodes[left] as int].a <= tree[#[trigger] nodes[right] as int].a'
+        DiagnosticFile = 'proofs\encoder_heap_frequency_order.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-frequency-parent-mass'
+        File = 'specs\encoder_heap_frequency_order.rs'
+        Old = '== tree[right as int].a as nat + tree[left as int].a as nat'
+        New = '== tree[right as int].a as nat + 1nat + tree[left as int].a as nat'
+        DiagnosticFile = 'proofs\encoder_heap_frequency_order.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-frequency-parent-mass'
+        File = 'specs\encoder_heap_frequency_order.rs'
+        Old = '== tree[right as int].a as nat + tree[left as int].a as nat'
+        New = '== tree[right as int].a as nat + 0nat + tree[left as int].a as nat'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-frequency-frontier'
+        File = 'specs\encoder_heap_frequency_order.rs'
+        Old = 'tree[#[trigger] active[left] as int].a >= tree[#[trigger] retired[right] as int].a'
+        New = 'tree[#[trigger] active[left] as int].a <= tree[#[trigger] retired[right] as int].a'
+        DiagnosticFile = 'proofs\encoder_heap_frequency_order.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-reassign-cursor-step'
+        File = 'zlib-rs\src\deflate\length_leaf.rs'
+        Old = '*cursor -= 1;'
+        New = '*cursor -= 1 + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-reassign-leaf-boundary'
+        File = 'zlib-rs\src\deflate\length_leaf.rs'
+        Old = 'if node <= max_code {'
+        New = 'if node < max_code {'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-reassign-length-store'
+        File = 'zlib-rs\src\deflate\length_reassign.rs'
+        Old = 'tree[node].b = bits;'
+        New = 'tree[node].b = bits - 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-reassign-cost-subtraction'
+        File = 'zlib-rs\src\deflate\length_reassign.rs'
+        Old = '*optimal -= (tree[node].b * tree[node].a) as usize;'
+        New = '*optimal -= (bits * tree[node].a) as usize;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-reassign-descending-step'
+        File = 'zlib-rs\src\deflate\length_reassign.rs'
+        Old = 'bits -= 1;'
+        New = 'bits = 0;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-reassign-rank-boundary'
+        File = 'specs\encoder_length_reassign.rs'
+        Old = 'rank < counts[maximum as int]'
+        New = 'rank <= counts[maximum as int]'
+        DiagnosticFile = 'proofs\encoder_length_reassign.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-reassign-stored-cost'
+        File = 'specs\encoder_length_reassign.rs'
+        Old = 'tree[node as int].b as nat * tree[node as int].a as nat'
+        New = '(tree[node as int].b as nat + 1nat) * tree[node as int].a as nat'
+        DiagnosticFile = 'proofs\encoder_length_cost_ready.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-reassign-paired-terminal-level'
+        File = 'zlib-rs\src\deflate\length_reassign.rs'
+        Old = 'while bits > 0 {'
+        New = 'while bits != 0 {'
+        Additional = @(@{
+            File = 'specs\encoder_length_reassign.rs'
+            Old = 'if maximum == 0 { 0 }'
+            New = 'if maximum < 1 { 0 }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-reassign-paired-terminal-level'
+        File = 'zlib-rs\src\deflate\length_reassign.rs'
+        Old = 'while bits > 0 {'
+        New = 'while bits > 1 {'
+        Additional = @(@{
+            File = 'specs\encoder_length_reassign.rs'
+            Old = 'if maximum == 0 { 0 }'
+            New = 'if maximum <= 1 { 0 }'
+        })
+        DiagnosticFile = 'proofs\encoder_length_reassign.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-reassign-zero-overflow'
+        File = 'zlib-rs\src\deflate\length_finish.rs'
+        Old = 'if *overflow == 0 {'
+        New = 'if *overflow <= 0 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-reassign-zero-flag'
+        File = 'zlib-rs\src\deflate\length_finish.rs'
+        Old = 'return false;'
+        New = 'return true;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-reassign-positive-flag'
+        File = 'zlib-rs\src\deflate\length_finish.rs'
+        Old = '    true'
+        New = '    false'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-length-overflow-threshold'
+        File = 'specs\encoder_tree_weight.rs'
+        Old = 'distance(tree, node, root) > limit'
+        New = 'distance(tree, node, root) > limit + 0'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-length-overflow-threshold'
+        File = 'specs\encoder_tree_weight.rs'
+        Old = 'distance(tree, node, root) > limit'
+        New = 'distance(tree, node, root) >= limit'
+        DiagnosticFile = 'proofs\encoder_tree_weight.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-length-histogram-increment'
+        File = 'zlib-rs\src\deflate\length_histogram.rs'
+        Old = 'counts[usize::from(bits)] += 1;'
+        New = 'counts[usize::from(bits)] += 2;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-length-histogram-boundary'
+        File = 'specs\encoder_length_histogram.rs'
+        Old = 'if node <= max_code'
+        New = 'if node < max_code'
+        DiagnosticFile = 'proofs\encoder_length_histogram.rs'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-length-paired-count'
+        File = 'zlib-rs\src\deflate\length_histogram.rs'
+        Old = 'counts[usize::from(bits)] += 1;'
+        New = 'counts[usize::from(bits)] += 1 + 0;'
+        Additional = @(@{
+            File = 'specs\encoder_length_histogram.rs'
+            Old = 'if level(node) == bits { 1int } else { 0int }'
+            New = 'if level(node) == bits { 1int + 0int } else { 0int }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-length-paired-count'
+        File = 'zlib-rs\src\deflate\length_histogram.rs'
+        Old = 'counts[usize::from(bits)] += 1;'
+        New = 'counts[usize::from(bits)] += 2;'
+        Additional = @(
+            @{
+                File = 'zlib-rs\src\deflate\length_histogram.rs'
+                Old = 'final(counts)@[bits as int] == old(counts)@[bits as int] + 1'
+                New = 'final(counts)@[bits as int] == old(counts)@[bits as int] + 2'
+            },
+            @{
+                File = 'zlib-rs\src\deflate\length_histogram.rs'
+                Old = 'model::count(final(counts)@, 15) == model::count(old(counts)@, 15) + 1'
+                New = 'model::count(final(counts)@, 15) == model::count(old(counts)@, 15) + 2'
+            },
+            @{
+                File = 'specs\encoder_length_histogram.rs'
+                Old = 'if level(node) == bits { 1int } else { 0int }'
+                New = 'if level(node) == bits { 2int } else { 0int }'
+            }
+        )
+        DiagnosticFile = 'proofs\encoder_length_histogram.rs'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-length-position-step'
+        File = 'zlib-rs\src\deflate\length_generate.rs'
+        Old = 'position += 1;'
+        New = 'position += 1 + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-length-leaf-boundary'
+        File = 'zlib-rs\src\deflate\length_generate.rs'
+        Old = 'if node <= max_code {'
+        New = 'if node < max_code {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-length-dynamic-cost'
+        File = 'zlib-rs\src\deflate\length_generate.rs'
+        Old = '*optimal += frequency * (bits as usize + xbits);'
+        New = '*optimal += frequency * (bits as usize);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-length-static-cost'
+        File = 'zlib-rs\src\deflate\length_generate.rs'
+        Old = '*fixed += frequency * (static_tree[node].b as usize + xbits);'
+        New = '*fixed += frequency * (bits as usize + xbits);'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-length-overflow-seed'
+        File = 'zlib-rs\src\deflate\length_generate.rs'
+        Old = 'let mut overflow = 0;'
+        New = 'let mut overflow = 1;'
+        Failure = 'invariant not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-length-paired-extra'
+        File = 'zlib-rs\src\deflate\length_generate.rs'
+        Old = 'xbits = extra[node - base] as usize;'
+        New = 'xbits = (extra[node - base] as usize) + 0;'
+        Additional = @(@{
+            File = 'specs\encoder_length_cost.rs'
+            Old = 'extra[node as int - base as int] as nat'
+            New = 'extra[node as int - base as int] as nat + 0nat'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-length-paired-extra'
+        File = 'zlib-rs\src\deflate\length_generate.rs'
+        Old = 'xbits = extra[node - base] as usize;'
+        New = 'xbits = 0;'
+        Additional = @(@{
+            File = 'specs\encoder_length_cost.rs'
+            Old = 'extra[node as int - base as int] as nat'
+            New = '0nat'
+        })
+        DiagnosticFile = 'proofs\encoder_length_cost.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-length-parent-step'
+        File = 'zlib-rs\src\deflate\tree_length.rs'
+        Old = 'let mut bits = tree[tree[node].b as usize].b + 1;'
+        New = 'let mut bits = tree[tree[node].b as usize].b + (1 + 0);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-length-root-store'
+        File = 'zlib-rs\src\deflate\tree_length.rs'
+        Old = 'tree[heap[start] as usize].b = 0;'
+        New = 'tree[heap[start] as usize].b = 1;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-length-overflow-increment'
+        File = 'zlib-rs\src\deflate\tree_length.rs'
+        Old = '*overflow += 1;'
+        New = '*overflow += 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-length-node-store'
+        File = 'zlib-rs\src\deflate\tree_length.rs'
+        Old = 'tree[node].b = bits;'
+        New = 'tree[node].b = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-encoder-length-balance-store'
+        File = 'zlib-rs\src\deflate\length_balance.rs'
+        Old = 'counts[maximum] -= 1;'
+        New = 'counts[maximum] -= 1 + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-length-balance-split'
+        File = 'zlib-rs\src\deflate\length_balance.rs'
+        Old = 'counts[bits + 1] += 2;'
+        New = 'counts[bits + 1] += 1;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-length-balance-overflow'
+        File = 'zlib-rs\src\deflate\length_balance.rs'
+        Old = '*overflow -= 2;'
+        New = '*overflow -= 1;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-heap-archive-inventory'
+        File = 'specs\encoder_heap_inventory.rs'
+        Old = '(first + index) as u32'
+        New = '(first + index + 0) as u32'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-archive-inventory-parent'
+        File = 'specs\encoder_heap_inventory.rs'
+        Old = '(first + index) as u32'
+        New = '(first + index + 1) as u32'
+        DiagnosticFile = 'proofs\encoder_heap_inventory.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-archive-inventory-extent'
+        File = 'specs\encoder_heap_inventory.rs'
+        Old = '(next - first) as nat'
+        New = '(next - first + 1) as nat'
+        DiagnosticFile = 'proofs\encoder_heap_inventory.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-heap-archive-count'
+        File = 'specs\encoder_heap_archive.rs'
+        Old = '{ 1nat } else { 0nat }'
+        New = '{ 1nat + 0nat } else { 0nat }'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-archive-count'
+        File = 'specs\encoder_heap_archive.rs'
+        Old = '{ 1nat } else { 0nat }'
+        New = '{ 0nat } else { 0nat }'
+        DiagnosticFile = 'proofs\encoder_heap_archive.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-archive-binary'
+        File = 'specs\encoder_heap_archive.rs'
+        Old = '#[trigger] child_count(nodes, tree, parent) == 2)'
+        New = '#[trigger] child_count(nodes, tree, parent) == 1)'
+        DiagnosticFile = 'proofs\encoder_heap_archive.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-archive-paired-count'
+        File = 'specs\encoder_heap_archive.rs'
+        Old = '{ 1nat } else { 0nat }'
+        New = '{ 0nat } else { 0nat }'
+        Additional = @(@{
+            File = 'specs\encoder_heap_archive.rs'
+            Old = '#[trigger] child_count(nodes, tree, parent) == 2)'
+            New = '#[trigger] child_count(nodes, tree, parent) == 0)'
+        })
+        DiagnosticFile = 'proofs\encoder_heap_archive.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-heap-archive-paired-count'
+        File = 'specs\encoder_heap_archive.rs'
+        Old = '{ 1nat } else { 0nat }'
+        New = '{ 1nat + 0nat } else { 0nat }'
+        Additional = @(@{
+            File = 'specs\encoder_heap_archive.rs'
+            Old = '#[trigger] child_count(nodes, tree, parent) == 2)'
+            New = '#[trigger] child_count(nodes, tree, parent) == 2 + 0)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-archive-edge'
+        File = 'specs\encoder_heap_archive.rs'
+        Old = 'nodes[index + 1] == tree[nodes[index] as int].b as u32'
+        New = 'nodes[index + 1] == nodes[index]'
+        DiagnosticFile = 'proofs\encoder_heap_archive.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-archive-root-model'
+        File = 'specs\encoder_heap_archive.rs'
+        Old = 'heap[start as int] == root'
+        New = 'heap[start as int] == root + 1'
+        DiagnosticFile = 'proofs\encoder_heap_archive.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-archive-parent-model'
+        File = 'specs\encoder_heap_archive.rs'
+        Old = 'child < parent <= root'
+        New = 'child <= root'
+        DiagnosticFile = 'proofs\encoder_heap_archive.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-archive-parent-store'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = heap[1]; _tree[heap[*end + 1] as usize].b = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-archive-depth-store'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = heap[1]; _depths[heap[*end + 1] as usize] = _depths[heap[*end] as usize];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-archive-duplicate-store'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = heap[1]; heap[*end + 1] = heap[*end];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-heap-tree-root'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = heap[1] + 0;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-tree-termination'
+        File = 'zlib-rs\src\deflate\heap_construct.rs'
+        Old = 'if *used < 2 {'
+        New = 'if *used < 3 {'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-tree-end'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = '*end -= 1;'
+        New = '*end -= 2;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-tree-root'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-tree-heap-frame'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = heap[1]; heap[0] = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-tree-frequency-frame'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = heap[1]; _tree[0].a = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-tree-depth-frame'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = heap[1]; _depths[0] = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-tree-root-frame'
+        File = 'zlib-rs\src\deflate\heap_finish.rs'
+        Old = 'heap[*end] = heap[1];'
+        New = 'heap[*end] = heap[1]; _tree[heap[1] as usize].b = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-heap-merge-node'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = '*node += 1;'
+        New = '*node = *node + 1;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-merge-left-tail'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = 'heap[*end] = left as u32;'
+        New = 'heap[*end] = right as u32;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-merge-right-tail'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = 'heap[*end] = right as u32;'
+        New = 'heap[*end] = left as u32;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-merge-parent-alias'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = 'heap_parent::create(tree, depths, parent, left, right);'
+        New = 'heap_parent::create(tree, depths, parent, left, left);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-merge-root'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = 'heap[1] = parent as u32;'
+        New = 'heap[1] = left as u32;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-merge-node'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = '*node += 1;'
+        New = '*node += 2;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-merge-sift'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = 'heap_sift::sift(tree, heap, depths, *used, 1);'
+        New = 'heap_sift::sift(tree, heap, depths, *used, 2);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-merge-frame'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = 'heap[*end] = right as u32;'
+        New = 'heap[*end] = right as u32; heap[0] = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-merge-projection-model'
+        File = 'specs\encoder_heap_projection.rs'
+        Old = 'tree[nodes[index] as int].a as nat'
+        New = '0nat'
+        DiagnosticFile = 'proofs\encoder_heap_projection.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-merge-paired-model'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = 'heap[1] = parent as u32;'
+        New = 'heap[1] = left as u32;'
+        Additional = @(@{
+            File = 'specs\encoder_heap_projection.rs'
+            Old = 'tree[nodes[index] as int].a as nat'
+            New = '0nat'
+        })
+        DiagnosticFile = 'proofs\encoder_heap_projection.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-heap-merge-paired-model'
+        File = 'zlib-rs\src\deflate\heap_merge.rs'
+        Old = 'heap[1] = parent as u32;'
+        New = 'heap[1] = (parent + 0) as u32;'
+        Additional = @(@{
+            File = 'specs\encoder_heap_projection.rs'
+            Old = 'tree[nodes[index] as int].a as nat'
+            New = '(tree[nodes[index] as int].a as nat + 0)'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-heap-ops-remove-count'
+        File = 'zlib-rs\src\deflate\heap_remove.rs'
+        Old = '*used -= 1;'
+        New = '*used = *used - 1;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-ops-remove-root'
+        File = 'zlib-rs\src\deflate\heap_remove.rs'
+        Old = 'let top = heap[1];'
+        New = 'let top = heap[2];'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-ops-remove-replacement'
+        File = 'zlib-rs\src\deflate\heap_remove.rs'
+        Old = 'heap[1] = heap[*used];'
+        New = 'heap[1] = top;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-remove-count'
+        File = 'zlib-rs\src\deflate\heap_remove.rs'
+        Old = '*used -= 1;'
+        New = '*used -= 2;'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-remove-tail'
+        File = 'zlib-rs\src\deflate\heap_remove.rs'
+        Old = 'heap[1] = heap[*used];'
+        New = 'heap[1] = heap[*used]; heap[*used] = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-heap-ops-parent-sum'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'tree[node].a = tree[left].a + tree[right].a;'
+        New = 'tree[node].a = tree[right].a + tree[left].a;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-ops-parent-sum'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'tree[node].a = tree[left].a + tree[right].a;'
+        New = 'tree[node].a = tree[left].a;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-parent-depth'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'depths[node] = Ord::max(depths[left], depths[right]) + 1;'
+        New = 'depths[node] = Ord::max(depths[left], depths[right]);'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-parent-left'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'tree[left].b = node as u16;'
+        New = 'tree[left].b = left as u16;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-parent-right'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'tree[right].b = node as u16;'
+        New = 'tree[right].b = right as u16;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-parent-frequency-frame'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'tree[right].b = node as u16;'
+        New = 'tree[right].b = node as u16; tree[left].a = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-parent-depth-frame'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'tree[right].b = node as u16;'
+        New = 'tree[right].b = node as u16; depths[left] = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-parent-model'
+        File = 'specs\encoder_heap_mass.rs'
+        Old = 'if left >= right { left + 1 } else { right + 1 }'
+        New = 'if left >= right { left } else { right }'
+        DiagnosticFile = 'proofs\encoder_heap_mass.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-ops-parent-paired-model'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'depths[node] = Ord::max(depths[left], depths[right]) + 1;'
+        New = 'depths[node] = Ord::max(depths[left], depths[right]);'
+        Additional = @(@{
+            File = 'specs\encoder_heap_mass.rs'
+            Old = 'if left >= right { left + 1 } else { right + 1 }'
+            New = 'if left >= right { left } else { right }'
+        })
+        DiagnosticFile = 'proofs\encoder_heap_mass.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-heap-ops-parent-paired-model'
+        File = 'zlib-rs\src\deflate\heap_parent.rs'
+        Old = 'depths[node] = Ord::max(depths[left], depths[right]) + 1;'
+        New = 'depths[node] = Ord::max(depths[right], depths[left]) + 1;'
+        Additional = @(@{
+            File = 'specs\encoder_heap_mass.rs'
+            Old = 'if left >= right { left + 1 } else { right + 1 }'
+            New = 'if right > left { right + 1 } else { left + 1 }'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-heap-sift-key'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'let result = (frequency as u32) << 8 | depth as u32;'
+        New = 'let result = depth as u32 | (frequency as u32) << 8;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-sift-key'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'let result = (frequency as u32) << 8 | depth as u32;'
+        New = 'let result = (frequency as u32) << 7 | depth as u32;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-sift-child'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'if right_key <= child_key {'
+        New = 'if right_key >= child_key {'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-sift-promotion'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'heap[k] = heap[j];'
+        New = 'heap[k] = value;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-sift-stride'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'j <<= 1;'
+        New = 'j <<= 2;'
+        Failure = 'invariant not satisfied at end of loop'
+    },
+    @{
+        Name = 'wrong-heap-sift-frame'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'let mut k = root;'
+        New = 'heap[0] = 0; let mut k = root;'
+        Failure = 'invariant not satisfied before loop'
+    },
+    @{
+        Name = 'wrong-heap-sift-final-value'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'return;'
+        New = 'heap[k] = 0; return;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-sift-model'
+        File = 'specs\encoder_heap_order.rs'
+        Old = 'frequency as nat * 256 + depth as nat'
+        New = '0nat'
+        DiagnosticFile = 'proofs\encoder_heap_order.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-sift-paired-model'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'let result = (frequency as u32) << 8 | depth as u32;'
+        New = 'let result = 0u32;'
+        Additional = @(@{
+            File = 'specs\encoder_heap_order.rs'
+            Old = 'frequency as nat * 256 + depth as nat'
+            New = '0nat'
+        })
+        DiagnosticFile = 'proofs\encoder_heap_order.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-heap-sift-paired-model'
+        File = 'zlib-rs\src\deflate\heap_sift.rs'
+        Old = 'let result = (frequency as u32) << 8 | depth as u32;'
+        New = 'let result = depth as u32 | (frequency as u32) << 8;'
+        Additional = @(@{
+            File = 'specs\encoder_heap_order.rs'
+            Old = 'frequency as nat * 256 + depth as nat'
+            New = 'depth as nat + frequency as nat * 256'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-heap-init-selection'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = 'if tree[symbol].a > 0 {'
+        New = 'if tree[symbol].a != 0 {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-heap-init-selection'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = 'if tree[symbol].a > 0 {'
+        New = 'if tree[symbol].a > 1 {'
+        Failure = 'invariant not satisfied at end of loop'
+    },
+    @{
+        Name = 'wrong-heap-init-index'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = 'heap[*heap_len] = symbol as u32;'
+        New = 'heap[*heap_len] = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-heap-init-maximum'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = 'max_code = symbol as isize;'
+        New = 'max_code = 0;'
+        Failure = 'invariant not satisfied at end of loop'
+    },
+    @{
+        Name = 'wrong-heap-init-depth'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = 'depth[symbol] = 0;'
+        New = 'depth[symbol] = 1;'
+        Failure = 'invariant not satisfied at end of loop'
+    },
+    @{
+        Name = 'wrong-heap-init-clear'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = 'tree[symbol].b = 0;'
+        New = 'tree[symbol].b = 1;'
+        Failure = 'invariant not satisfied at end of loop'
+    },
+    @{
+        Name = 'wrong-heap-init-end'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = '*heap_max = heap.len();'
+        New = '*heap_max = heap.len() - 1;'
+        Failure = 'invariant not satisfied before loop'
+    },
+    @{
+        Name = 'wrong-heap-init-tail'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = '*heap_len = 0;'
+        New = '*heap_len = 0; heap[0] = 0;'
+        Failure = 'invariant not satisfied before loop'
+    },
+    @{
+        Name = 'wrong-heap-init-model'
+        File = 'specs\encoder_heap.rs'
+        Old = 'node.a > 0'
+        New = 'node.a > 1'
+        DiagnosticFile = 'proofs\encoder_heap.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-heap-init-paired-model'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = 'if tree[symbol].a > 0 {'
+        New = 'if tree[symbol].a > 1 {'
+        Additional = @(@{
+            File = 'specs\encoder_heap.rs'
+            Old = 'node.a > 0'
+            New = 'node.a > 1'
+        })
+        DiagnosticFile = 'proofs\encoder_heap.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-heap-init-paired-model'
+        File = 'zlib-rs\src\deflate\heap_init.rs'
+        Old = 'if tree[symbol].a > 0 {'
+        New = 'if 0 < tree[symbol].a {'
+        Additional = @(@{
+            File = 'specs\encoder_heap.rs'
+            Old = 'node.a > 0'
+            New = '0 < node.a'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-assignment-increment'
+        File = 'zlib-rs\src\deflate\code_assign.rs'
+        Old = 'next_code[length as usize] += 1;'
+        New = 'next_code[length as usize] = 1 + next_code[length as usize];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-assignment-skipped-symbol'
+        File = 'zlib-rs\src\deflate\code_assign.rs'
+        Old = 'while symbol <= max_code {'
+        New = 'while symbol < max_code {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-assignment-codeword'
+        File = 'zlib-rs\src\deflate\code_assign.rs'
+        Old = 'code_bits::reverse_code(next_code[length as usize], length)'
+        New = 'code_bits::reverse_code(0, length)'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-assignment-increment'
+        File = 'zlib-rs\src\deflate\code_assign.rs'
+        Old = 'next_code[length as usize] += 1;'
+        New = 'next_code[length as usize] += 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-assignment-length-field'
+        File = 'zlib-rs\src\deflate\code_assign.rs'
+        Old = 'next_code[length as usize] += 1;'
+        New = 'next_code[length as usize] += 1; tree[symbol].b = 0;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-assignment-tail'
+        File = 'zlib-rs\src\deflate\code_assign.rs'
+        Old = 'let mut symbol = 0;'
+        New = 'if max_code + 1 < tree.len() { tree[max_code + 1].a = 0; } let mut symbol = 0;'
+        Failure = 'invariant not satisfied before loop'
+    },
+    @{
+        Name = 'wrong-assignment-model'
+        File = 'specs\encoder_tree.rs'
+        Old = 'huffman_specs::canonical_code(lengths(before, used), index) as u16'
+        New = '0u16'
+        DiagnosticFile = 'proofs\encoder_tree.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-assignment-paired-model'
+        File = 'zlib-rs\src\deflate\code_assign.rs'
+        Old = 'code_bits::reverse_code(next_code[length as usize], length)'
+        New = 'code_bits::reverse_code(0, length)'
+        Additional = @(@{
+            File = 'specs\encoder_tree.rs'
+            Old = 'huffman_specs::canonical_code(lengths(before, used), index) as u16'
+            New = '0u16'
+        })
+        DiagnosticFile = 'proofs\encoder_tree.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-assignment-paired-model'
+        File = 'zlib-rs\src\deflate\code_assign.rs'
+        Old = 'code_bits::reverse_code(next_code[length as usize], length)'
+        New = 'code_bits::reverse_code(0 + next_code[length as usize], length)'
+        Additional = @(@{
+            File = 'specs\encoder_tree.rs'
+            Old = 'huffman_specs::canonical_code(lengths(before, used), index) as u16'
+            New = '(0 + huffman_specs::canonical_code(lengths(before, used), index)) as u16'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-encoder-code-bits'
+        File = 'zlib-rs\src\deflate\code_bits.rs'
+        Old = 'let pairs = ((word & 0x5555) << 1) | ((word & 0xaaaa) >> 1);'
+        New = 'let pairs = ((word & 0xaaaa) >> 1) | ((word & 0x5555) << 1);'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-code-reversal'
+        File = 'zlib-rs\src\deflate\code_bits.rs'
+        Old = 'let reversed = ((nibbles & 0x00ff) << 8) | ((nibbles & 0xff00) >> 8);'
+        New = 'let reversed = word;'
+        Failure = 'requires not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-code-shift'
+        File = 'zlib-rs\src\deflate\code_bits.rs'
+        Old = 'let result = reversed >> (16 - length);'
+        New = 'let result = reversed >> (15 - length);'
+        Failure = 'requires not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-code-wire-model'
+        File = 'specs\encoder_code.rs'
+        Old = 'bit_specs::word_bit(word as u64, (length as int - 1 - index) as nat)'
+        New = 'bit_specs::word_bit(word as u64, index as nat)'
+        DiagnosticFile = 'proofs\encoder_code.rs'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-encoder-code-starts'
+        File = 'zlib-rs\src\deflate\code_starts.rs'
+        Old = 'let sum = code + counts[bits - 1];'
+        New = 'let sum = counts[bits - 1] + code;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-encoder-code-starts-count'
+        File = 'zlib-rs\src\deflate\code_starts.rs'
+        Old = 'let sum = code + counts[bits - 1];'
+        New = 'let sum = code;'
+        Failure = 'assertion failed'
+    },
+    @{
+        Name = 'wrong-encoder-code-starts-shift'
+        File = 'zlib-rs\src\deflate\code_starts.rs'
+        Old = 'code = sum << 1;'
+        New = 'code = sum;'
+        Failure = 'requires not satisfied'
+    },
+    @{
+        Name = 'wrong-encoder-code-starts-store'
+        File = 'zlib-rs\src\deflate\code_starts.rs'
+        Old = 'next_code[bits] = code;'
+        New = 'next_code[bits] = 0;'
+        Failure = 'invariant not satisfied at end of loop'
+    },
+    @{
         Name = 'equivalent-pending-remaining'
         File = 'zlib-rs\src\deflate\pending_state.rs'
         Old = 'capacity - (out + pending)'
@@ -170,6 +8644,18 @@ $cases = @(
         File = 'zlib-rs\src\deflate\pending_state.rs'
         Old = '*out = out.wrapping_add(amount);'
         New = '*out += amount;'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-pending-advance-paired-model'
+        File = 'zlib-rs\src\deflate\pending_state.rs'
+        Old = '*out = out.wrapping_add(amount);'
+        New = '*out = amount.wrapping_add(*out);'
+        Additional = @(@{
+            File = 'specs\pending.rs'
+            Old = 'if amount == pending { 0 } else { out + amount }'
+            New = 'if amount == pending { 0 } else { amount + out }'
+        })
         Failure = $null
     },
     @{
@@ -219,20 +8705,245 @@ $cases = @(
         File = 'zlib-rs\src\deflate\pending_state.rs'
         Old = '*out = out.wrapping_add(amount);'
         New = '*out += 0;'
-        Additional = @(
-            @{
-                File = 'zlib-rs\src\deflate\pending_state.rs'
-                Old = 'else { *old(out) as int + amount as int },'
-                New = 'else { *old(out) as int },'
-            },
-            @{
-                File = 'proofs\pending.rs'
-                Old = 'next_out == if amount == pending { 0 } else { out + amount },'
-                New = 'next_out == if amount == pending { 0 } else { out },'
-            }
-        )
+        Additional = @(@{
+            File = 'specs\pending.rs'
+            Old = 'if amount == pending { 0 } else { out + amount }'
+            New = 'if amount == pending { 0 } else { out }'
+        })
         DiagnosticFile = 'proofs\pending.rs'
         Failure = 'assertion failed'
+    },
+    @{
+        Name = 'equivalent-record-cursor-cost-valid-concat'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '<==> model::valid_records(left) && model::valid_records(right),'
+        New = '<==> model::valid_records(right) && model::valid_records(left),'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-record-cursor-cost-consumption'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'old(self).fixed_cost() == Self::record_cost(record) + final(self).fixed_cost()'
+        New = 'old(self).fixed_cost() == final(self).fixed_cost() + Self::record_cost(record)'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-record-cursor-cost-valid-concat'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '<==> model::valid_records(left) && model::valid_records(right),'
+        New = '<==> model::valid_records(left) || model::valid_records(right),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-cursor-cost-concat'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '== model::fixed_record_sum(left) + model::fixed_record_sum(right),'
+        New = '== model::fixed_record_sum(left) + model::fixed_record_sum(right) + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-cursor-cost-head'
+        File = 'proofs\encoder_symbols.rs'
+        Old = '== model::fixed_record_size(tokens.first()) + model::fixed_record_sum(tokens.skip(1)),'
+        New = '== model::fixed_record_sum(tokens.skip(1)),'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-cursor-cost-valid-view'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = @'
+        pub closed spec fn valid_records(&self) -> bool {
+            model::valid_records(model::records(self@, self@.len()))
+'@
+        New = @'
+        pub closed spec fn valid_records(&self) -> bool {
+            true
+'@
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-cursor-cost-view'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = @'
+            model::fixed_record_sum(model::records(self@, self@.len()))
+'@
+        New = @'
+            model::fixed_record_sum(model::records(self@, self@.len())) + 1
+'@
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-cursor-cost-item'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = @'
+            model::fixed_record_size(record)
+'@
+        New = @'
+            model::fixed_record_size(record) + 1
+'@
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-cursor-cost-consumption'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'old(self).fixed_cost() == Self::record_cost(record) + final(self).fixed_cost()'
+        New = 'old(self).fixed_cost() == final(self).fixed_cost()'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-record-cursor-cost-exhausted'
+        File = 'zlib-rs\src\deflate\symbol_buffer.rs'
+        Old = 'None => old(self).fixed_cost() == 0 && final(self).fixed_cost() == 0,'
+        New = 'None => old(self).fixed_cost() == 1 && final(self).fixed_cost() == 0,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-fixed-record-word-guard'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = "if dist == 0 {`n        let node = static_tables::STATIC_LTREE[lc as usize];"
+        New = "if dist < 1 {`n        let node = static_tables::STATIC_LTREE[lc as usize];"
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-fixed-record-word-index'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'let node = static_tables::STATIC_LTREE[lc as usize];'
+        New = 'let node = static_tables::STATIC_LTREE[lc as usize + 0];'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-fixed-record-word-guard'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = "if dist == 0 {`n        let node = static_tables::STATIC_LTREE[lc as usize];"
+        New = "if dist == 1 {`n        let node = static_tables::STATIC_LTREE[lc as usize];"
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-word-index'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'let node = static_tables::STATIC_LTREE[lc as usize];'
+        New = 'let node = static_tables::STATIC_LTREE[lc as usize + 1];'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-word-literal-code'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = "proof! { packing::fixed_literal_ready(lc as int); }`n        (node.code() as u64, node.len() as usize)"
+        New = "proof! { packing::fixed_literal_ready(lc as int); }`n        ((node.code() as u64) ^ 1, node.len() as usize)"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-word-literal-width'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = "proof! { packing::fixed_literal_ready(lc as int); }`n        (node.code() as u64, node.len() as usize)"
+        New = "proof! { packing::fixed_literal_ready(lc as int); }`n        (node.code() as u64, node.len() as usize + 1)"
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-word-match-distance'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'fixed_matched(lc, dist)'
+        New = 'fixed_matched(lc, 0)'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-word-match-length'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'fixed_matched(lc, dist)'
+        New = 'fixed_matched(0, dist)'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-word-cost'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = 'ensures result.1 == crate::encoder_symbol_specs::fixed_record_size((dist, lc)),'
+        New = 'ensures result.1 == crate::encoder_symbol_specs::fixed_record_size((dist, lc)) + 1,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-fixed-record-word-lower'
+        File = 'zlib-rs\src\deflate\match_words.rs'
+        Old = '8 <= result.1 <= 31,'
+        New = '9 <= result.1 <= 31,'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-send-pending-tuple'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, prepared);'
+        New = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, (prepared.0, prepared.1));'
+        Failure = $null
+    },
+    @{
+        Name = 'equivalent-send-pending-value'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'if let Some(prepared) = prepare(word, count, value, len) {'
+        New = 'if let Some(prepared) = prepare(word, count, value + 0, len) {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-send-pending-omitted-write'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, prepared);'
+        New = 'let _ = prepared;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-send-pending-value'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, prepared);'
+        New = 'bit_overflow::emit_pending(storage, out, pending, word, count, 0, prepared);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-send-pending-length'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'if let Some(prepared) = prepare(word, count, value, len) {'
+        New = 'if let Some(prepared) = prepare(word, count, value, 0) {'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-send-pending-count'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, prepared);'
+        New = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, prepared); *count = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-send-pending-offset'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, prepared);'
+        New = 'bit_overflow::emit_pending(storage, out + 1, pending, word, count, value, prepared);'
+        Failure = 'precondition not satisfied'
+    },
+    @{
+        Name = 'wrong-send-pending-used'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, prepared);'
+        New = 'bit_overflow::emit_pending(storage, out, pending, word, count, value, prepared); *pending = 0;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-send-pending-bit-order'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = @'
+                    == bit_specs::buffered_bits(*old(word), *old(count))
+                        + bit_specs::buffered_bits(value, len)
+            && (forall|prefix: Seq<u8>|
+'@
+        New = @'
+                    == bit_specs::buffered_bits(value, len)
+                        + bit_specs::buffered_bits(*old(word), *old(count))
+            && (forall|prefix: Seq<u8>|
+'@
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-send-pending-capacity'
+        File = 'zlib-rs\src\deflate\bit_send.rs'
+        Old = 'out as int + *old(pending) as int + 8 <= old(storage).len(),'
+        New = 'out as int + *old(pending) as int + 7 <= old(storage).len(),'
+        Failure = 'precondition not satisfied'
     },
     @{
         Name = 'equivalent-bit-send-total'
@@ -281,6 +8992,81 @@ $cases = @(
         File = 'zlib-rs\src\deflate\bit_send.rs'
         Old = 'Some((bytes, total))'
         New = 'Some((bytes, 64))'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-block-cost-rounding'
+        File = 'zlib-rs\src\deflate\block_cost.rs'
+        Old = 'let total = bits + 3 + 7;'
+        New = 'let total = bits + 10;'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-cost-rounding'
+        File = 'zlib-rs\src\deflate\block_cost.rs'
+        Old = 'let total = bits + 3 + 7;'
+        New = 'let total = bits + 3 + 6;'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-block-cost-choice'
+        File = 'zlib-rs\src\deflate\block_cost.rs'
+        Old = '    let result = if fixed <= optimal || force_fixed {'
+        New = '    let result = if force_fixed || fixed <= optimal {'
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-cost-choice'
+        File = 'zlib-rs\src\deflate\block_cost.rs'
+        Old = '    let result = if fixed <= optimal || force_fixed {'
+        New = '    let result = if fixed <= optimal && force_fixed {'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-cost-stored-overhead'
+        File = 'zlib-rs\src\deflate\block_cost.rs'
+        Old = 'stored as usize + 4 <= best && has_window'
+        New = 'stored as usize + 3 <= best && has_window'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-cost-stored-window'
+        File = 'zlib-rs\src\deflate\block_cost.rs'
+        Old = 'stored as usize + 4 <= best && has_window'
+        New = 'stored as usize + 4 <= best || has_window'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'equivalent-block-cost-paired-rounding'
+        File = 'zlib-rs\src\deflate\block_cost.rs'
+        Old = 'let total = bits + 3 + 7;'
+        New = 'let total = bits + 10;'
+        Additional = @(@{
+            File = 'specs\encoder_block_cost.rs'
+            Old = '(bits + 3 + 7) / 8'
+            New = '(bits + 10) / 8'
+        })
+        Failure = $null
+    },
+    @{
+        Name = 'wrong-block-cost-paired-rounding'
+        File = 'zlib-rs\src\deflate\block_cost.rs'
+        Old = 'let total = bits + 3 + 7;'
+        New = 'let total = bits + 3 + 6;'
+        Additional = @(@{
+            File = 'specs\encoder_block_cost.rs'
+            Old = '(bits + 3 + 7) / 8'
+            New = '(bits + 3 + 6) / 8'
+        })
+        DiagnosticFile = 'proofs\encoder_block_cost.rs'
+        Failure = 'postcondition not satisfied'
+    },
+    @{
+        Name = 'wrong-block-cost-record-budget'
+        File = 'specs\encoder_block_cost.rs'
+        Old = 'bits <= 31 * slots + 8'
+        New = 'bits <= 32 * slots + 8'
+        DiagnosticFile = 'proofs\encoder_block_cost.rs'
         Failure = 'postcondition not satisfied'
     },
     @{
@@ -3328,15 +12114,27 @@ $cases = @(
     @{
         Name = 'equivalent-slice-fill-clean-cache'
         File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
-        Old = '            bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),'
-        New = '            bit_specs::cached_suffix(*final(word), (*final(count) as int + 0) as u8, Seq::empty()),'
+        Old = @'
+            bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
+        bit_specs::filled_word(*old(word), *old(count), *final(word),
+'@
+        New = @'
+            bit_specs::cached_suffix(*final(word), (*final(count) as int + 0) as u8, Seq::empty()),
+        bit_specs::filled_word(*old(word), *old(count), *final(word),
+'@
         Failure = $null
     },
     @{
         Name = 'false-slice-fill-clean-cache'
         File = 'zlib-rs\src\inflate\bitreader\buffer.rs'
-        Old = '            bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),'
-        New = '            bit_specs::cached_suffix(*final(word), 0, Seq::empty()),'
+        Old = @'
+            bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
+        bit_specs::filled_word(*old(word), *old(count), *final(word),
+'@
+        New = @'
+            bit_specs::cached_suffix(*final(word), 0, Seq::empty()),
+        bit_specs::filled_word(*old(word), *old(count), *final(word),
+'@
         Failure = 'postcondition not satisfied'
     },
     @{
@@ -8079,7 +16877,7 @@ $results = foreach ($case in $cases) {
         if ($code -eq 0 -or [int]$summary.Groups[2].Value -eq 0 `
             -or -not $output.Contains($case.Failure) `
             -or -not $output.Contains((Split-Path $diagnosticFile -Leaf)) `
-            -or $output -match 'error\[E\d+\]|resource limit|could not execute|Verus does not currently support') {
+            -or (Test-NonsemanticFailure $output)) {
             throw "Not the intended semantic rejection for $($case.Name); see $copy"
         }
     } elseif ($code -ne 0 -or [int]$summary.Groups[1].Value -eq 0 `
@@ -8088,6 +16886,7 @@ $results = foreach ($case in $cases) {
     }
     [pscustomobject]@{
         control = $case.Name
+        cargo_build_target = $Target
         exit = $code
         verified = [int]$summary.Groups[1].Value
         errors = [int]$summary.Groups[2].Value

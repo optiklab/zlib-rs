@@ -1,0 +1,114 @@
+[
+  {
+    "control": "equivalent-constructed-record-readiness-positive",
+    "exit": 0,
+    "verified": 1681,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "9DDBD6E354C8E7819B053B84820DB5F132EE283F64D90B37710267FD50216BA1",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "9DDBD6E354C8E7819B053B84820DB5F132EE283F64D90B37710267FD50216BA1"
+    }
+  },
+  {
+    "control": "equivalent-constructed-record-readiness-eob-index",
+    "exit": 0,
+    "verified": 1681,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "CF562817C3160EC9BFDE7ABCE5E013AADD6E72793A40A2670A0546CF86759680",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_sequence.rs": "CF562817C3160EC9BFDE7ABCE5E013AADD6E72793A40A2670A0546CF86759680"
+    }
+  },
+  {
+    "control": "wrong-constructed-record-readiness-positive",
+    "exit": 101,
+    "verified": 1680,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "C46EB8E64B323A5B947E62936DB63FFF73B6F98E84BDCE22A245AB906943B99E",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "C46EB8E64B323A5B947E62936DB63FFF73B6F98E84BDCE22A245AB906943B99E"
+    }
+  },
+  {
+    "control": "wrong-constructed-record-readiness-eob-index",
+    "exit": 101,
+    "verified": 1680,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "51287BC43EE4305D4DE3956CB774DCE41B5D36B64DBD6074ADF7C5F7EFBB9657",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "51287BC43EE4305D4DE3956CB774DCE41B5D36B64DBD6074ADF7C5F7EFBB9657"
+    }
+  },
+  {
+    "control": "wrong-constructed-record-readiness-distance-domain",
+    "exit": 101,
+    "verified": 1680,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "7D25AB884E853BC6C8BE9482740D9275E13089173257CB7E9641E685D85BFCCD",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "7D25AB884E853BC6C8BE9482740D9275E13089173257CB7E9641E685D85BFCCD"
+    }
+  },
+  {
+    "control": "wrong-constructed-record-readiness-swapped-trees",
+    "exit": 101,
+    "verified": 1680,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "8E24DC93825B2E7B8237177E089BF4E27F142E2D1056BBBA379627A2944B6424",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "8E24DC93825B2E7B8237177E089BF4E27F142E2D1056BBBA379627A2944B6424"
+    }
+  },
+  {
+    "control": "wrong-constructed-record-readiness-input-literal",
+    "exit": 101,
+    "verified": 1680,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "EA2D25C8A2BD3FE79B7ABD234034EE49B14C4CC37C60B8F0A13BC01A0D6A0027",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_sequence.rs": "EA2D25C8A2BD3FE79B7ABD234034EE49B14C4CC37C60B8F0A13BC01A0D6A0027"
+    }
+  },
+  {
+    "control": "wrong-constructed-record-readiness-input-distance",
+    "exit": 101,
+    "verified": 1680,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B87261BE801481D5950E5C125C5443436DFF46D11526FFADD15644F948C2F1B6",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_sequence.rs": "B87261BE801481D5950E5C125C5443436DFF46D11526FFADD15644F948C2F1B6"
+    }
+  },
+  {
+    "control": "equivalent-fixed-record-size-paired-weight",
+    "exit": 0,
+    "verified": 1681,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "81384A973E9DCDAFDDAD1D453600E499C585A9944B59D4628880A41652B0B292",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "81384A973E9DCDAFDDAD1D453600E499C585A9944B59D4628880A41652B0B292",
+      "zlib-rs\\src\\deflate\\match_words.rs": "56BCCA397E9C6125F914A25973FD5624831B39BF5379DB13D82AB15058CEB59D"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-size-paired-weight",
+    "exit": 101,
+    "verified": 1677,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F39158D4177DD3F24AFDBB98A309A7742B664A7E1EF330FF1F5F4761A2AF70CB",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "F39158D4177DD3F24AFDBB98A309A7742B664A7E1EF330FF1F5F4761A2AF70CB",
+      "zlib-rs\\src\\deflate\\match_words.rs": "C5BDDEBC99D3E5A8530B7D5CC033306105983E16A7EFF40AF1D771334D395FED"
+    }
+  }
+]

@@ -1,0 +1,147 @@
+[
+  {
+    "control": "equivalent-rle-available-bound",
+    "exit": 0,
+    "verified": 1761,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "024B964FAF48BC706B187F6C4B4E36482E6025301499F14D06F98A45F7759608",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "024B964FAF48BC706B187F6C4B4E36482E6025301499F14D06F98A45F7759608"
+    }
+  },
+  {
+    "control": "equivalent-rle-available-orientation",
+    "exit": 0,
+    "verified": 1761,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D7AB234B0B66DE0688DBD3273D3F56BF88C8AD3DC9148C169A7A24ADB51A6DCC",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "D7AB234B0B66DE0688DBD3273D3F56BF88C8AD3DC9148C169A7A24ADB51A6DCC"
+    }
+  },
+  {
+    "control": "wrong-rle-available-empty",
+    "exit": 101,
+    "verified": 1760,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "8BA03CE2D0B840E04D42299E825FE03EA0235D10D79E4CF7763B94219F0253FC",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "8BA03CE2D0B840E04D42299E825FE03EA0235D10D79E4CF7763B94219F0253FC"
+    }
+  },
+  {
+    "control": "wrong-rle-available-origin",
+    "exit": 101,
+    "verified": 1760,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "F06AF0BADABD26CE24D216EC9DB28E40AA6654B85790AD7CC83226D50A163BF1",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "F06AF0BADABD26CE24D216EC9DB28E40AA6654B85790AD7CC83226D50A163BF1"
+    }
+  },
+  {
+    "control": "wrong-rle-available-previous",
+    "exit": 101,
+    "verified": 1760,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "61EDB29D23B10883253F4494FE909246D9A73EEE8DA76D9516FB57756AC8EEED",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "61EDB29D23B10883253F4494FE909246D9A73EEE8DA76D9516FB57756AC8EEED"
+    }
+  },
+  {
+    "control": "equivalent-rle-probe-prefix",
+    "exit": 0,
+    "verified": 1761,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "7846FCC88FBE18836EF9152D93A7AA0AC3D92BA310347FB65A8ED411C0067246",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "7846FCC88FBE18836EF9152D93A7AA0AC3D92BA310347FB65A8ED411C0067246"
+    }
+  },
+  {
+    "control": "equivalent-rle-probe-clamp",
+    "exit": 0,
+    "verified": 1761,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "1BCF6B4D9515FF64E94FC6DA36D09D3E17C8B54E9607E908CC7C5DD0403B0B92",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "1BCF6B4D9515FF64E94FC6DA36D09D3E17C8B54E9607E908CC7C5DD0403B0B92"
+    }
+  },
+  {
+    "control": "wrong-rle-probe-prefix",
+    "exit": 101,
+    "verified": 1760,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "434D636F62D512F5D5D576C21F12BB1E089FAEFFABD0232535846F6041D3FED4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "434D636F62D512F5D5D576C21F12BB1E089FAEFFABD0232535846F6041D3FED4"
+    }
+  },
+  {
+    "control": "wrong-rle-probe-byte",
+    "exit": 101,
+    "verified": 1760,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "D4767F30A813F6F5909BBF68D89FA6CF70929E868CB814F5A435B51D42283A70",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "D4767F30A813F6F5909BBF68D89FA6CF70929E868CB814F5A435B51D42283A70"
+    }
+  },
+  {
+    "control": "wrong-rle-probe-clamp",
+    "exit": 101,
+    "verified": 1760,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "C6BD2F951136A50F172EFD8021190C0DA45AD316B61DD44718143FE9AB1F0F10",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "C6BD2F951136A50F172EFD8021190C0DA45AD316B61DD44718143FE9AB1F0F10"
+    }
+  },
+  {
+    "control": "wrong-rle-probe-prior",
+    "exit": 101,
+    "verified": 1760,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "931A3C12FCF94AE3B522F7C10238B70E8EEC5ACA3275A3BC327BECA148EC9AFB",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "931A3C12FCF94AE3B522F7C10238B70E8EEC5ACA3275A3BC327BECA148EC9AFB"
+    }
+  },
+  {
+    "control": "equivalent-match-prefix-paired-comparison",
+    "exit": 0,
+    "verified": 1761,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "47B4A5AC752EDC83E6C957D09C5964BD88DC47EA51411A47698D70A62A7EE4C9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "47B4A5AC752EDC83E6C957D09C5964BD88DC47EA51411A47698D70A62A7EE4C9",
+      "specs\\encoder_match_prefix.rs": "98D9F8C264F5F42017FB94F9C082E26F184F2CBDD515E1F3C3D5EF42797683FA"
+    }
+  },
+  {
+    "control": "wrong-match-prefix-paired-comparison",
+    "exit": 101,
+    "verified": 1752,
+    "errors": 9,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A1961C705CD853798F7F23CA85653A200704373ED1A9BA36B0EF9AAE2632C971",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "A1961C705CD853798F7F23CA85653A200704373ED1A9BA36B0EF9AAE2632C971",
+      "specs\\encoder_match_prefix.rs": "EE2884F9C136C848488731FA306E8656DBCD8B2FF7A007C57A2E285277E6C292"
+    }
+  }
+]

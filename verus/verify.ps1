@@ -1,9 +1,12 @@
 param(
-    [string]$EvidenceDirectory
+    [string]$EvidenceDirectory,
+    [ValidateSet('x86_64-pc-windows-msvc', 'i686-pc-windows-msvc')]
+    [string]$Target = 'x86_64-pc-windows-msvc'
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+$env:CARGO_BUILD_TARGET = $Target
 $root = Split-Path $PSScriptRoot -Parent
 if (-not $EvidenceDirectory) {
     $EvidenceDirectory = Join-Path $PSScriptRoot ("target\acceptance-" + [guid]::NewGuid().ToString('N'))
@@ -23,13 +26,222 @@ if ($LASTEXITCODE -ne 0 -or $solver -notmatch 'Z3 version 4\.16\.0') {
     throw 'Select Z3 4.16.0 from the pinned release'
 }
 $bindings = [ordered]@{
+    'symbol_buffer_owned::SymBuf::from_raw_parts' = 'zlib-rs\src\deflate\sym_buf\owned.rs'
+    'symbol_buffer_owned::SymBuf::as_bytes' = 'zlib-rs\src\deflate\sym_buf\owned.rs'
+    'symbol_buffer_owned::SymBuf::is_empty' = 'zlib-rs\src\deflate\sym_buf\owned.rs'
+    'symbol_buffer_owned::SymBuf::initialize_block' = 'zlib-rs\src\deflate\sym_buf\owned.rs'
+    'encoder_window_owned::Window::from_raw_parts' = 'zlib-rs\src\deflate\window\owned.rs'
+    'encoder_window_owned::Window::as_ptr' = 'zlib-rs\src\deflate\window\owned.rs'
+    'encoder_window_owned::Window::capacity' = 'zlib-rs\src\deflate\window\owned.rs'
+    'encoder_window_owned::Window::filled' = 'zlib-rs\src\deflate\window\owned.rs'
+    'encoder_window_owned::Window::filled_mut' = 'zlib-rs\src\deflate\window\owned.rs'
+    'encoder_window_owned::Window::shift' = 'zlib-rs\src\deflate\window\owned.rs'
+    'reset_config::back_window_size' = 'zlib-rs\src\inflate\reset_config.rs'
+    'dictionary::install' = 'zlib-rs\src\inflate\dictionary.rs'
+    'reset_state::keep' = 'zlib-rs\src\inflate\reset_state.rs'
+    'output_count::checkpoint' = 'zlib-rs\src\inflate\output_count.rs'
+    'output_count::finish' = 'zlib-rs\src\inflate\output_count.rs'
+    'output_count::add' = 'zlib-rs\src\inflate\output_count.rs'
+    'wrapper_word::refill_word' = 'zlib-rs\src\inflate\wrapper_word.rs'
+    'wrapper_word::read_length' = 'zlib-rs\src\inflate\wrapper_word.rs'
+    'wrapper_word::read_identifier_from_slice' = 'zlib-rs\src\inflate\wrapper_word.rs'
+    'input_count::add' = 'zlib-rs\src\inflate\input_count.rs'
+    'wrapper_word::length_matches' = 'zlib-rs\src\inflate\wrapper_word.rs'
+    'wrapper_word::checksum_word' = 'zlib-rs\src\inflate\wrapper_word.rs'
+    'wrapper_word::read_identifier' = 'zlib-rs\src\inflate\wrapper_word.rs'
+    'zlib_header::start' = 'zlib-rs\src\inflate\zlib_header.rs'
+    'wrapper_word::zswap32' = 'zlib-rs\src\inflate\wrapper_word.rs'
+    'gzip_header::is_magic' = 'zlib-rs\src\inflate\gzip_header.rs'
+    'gzip_header::parse' = 'zlib-rs\src\inflate\gzip_header.rs'
+    'zlib_header::parse' = 'zlib-rs\src\inflate\zlib_header.rs'
+    'buffer::prime_request' = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+    'block_start::read' = 'zlib-rs\src\inflate\block_start.rs'
+    'stored_copy::amount' = 'zlib-rs\src\inflate\stored_copy.rs'
+    'stored_copy::append' = 'zlib-rs\src\inflate\stored_copy.rs'
+    'stored_copy::transfer' = 'zlib-rs\src\inflate\stored_copy.rs'
+    'stored_start::read' = 'zlib-rs\src\inflate\stored_start.rs'
+    'stored_frame::emit' = 'zlib-rs\src\deflate\stored_frame.rs'
+    'stored_block::lengths' = 'zlib-rs\src\deflate\stored_block.rs'
+    'stored_block::emit' = 'zlib-rs\src\deflate\stored_block.rs'
+    'stored_length::decode' = 'zlib-rs\src\inflate\stored_length.rs'
+    'code_bits::reverse_code' = 'zlib-rs\src\deflate\code_bits.rs'
+    'code_starts::generate' = 'zlib-rs\src\deflate\code_starts.rs'
+    'code_assign::generate' = 'zlib-rs\src\deflate\code_assign.rs'
+    'heap_init::initialize' = 'zlib-rs\src\deflate\heap_init.rs'
+    'heap_seed::initialize' = 'zlib-rs\src\deflate\heap_seed.rs'
+    'heap_dummy::insert' = 'zlib-rs\src\deflate\heap_dummy.rs'
+    'heap_padding::insert' = 'zlib-rs\src\deflate\heap_padding.rs'
+    'heap_order::build' = 'zlib-rs\src\deflate\heap_order.rs'
+    'heap_prepare::prepare' = 'zlib-rs\src\deflate\heap_prepare.rs'
+    'heap_build::build' = 'zlib-rs\src\deflate\heap_build.rs'
+    'heap_sift::packed' = 'zlib-rs\src\deflate\heap_sift.rs'
+    'heap_sift::sift' = 'zlib-rs\src\deflate\heap_sift.rs'
+    'heap_remove::remove' = 'zlib-rs\src\deflate\heap_remove.rs'
+    'heap_parent::create' = 'zlib-rs\src\deflate\heap_parent.rs'
+    'heap_merge::merge' = 'zlib-rs\src\deflate\heap_merge.rs'
+    'heap_construct::construct' = 'zlib-rs\src\deflate\heap_construct.rs'
+    'heap_finish::store' = 'zlib-rs\src\deflate\heap_finish.rs'
+    'tree_length::initialize' = 'zlib-rs\src\deflate\tree_length.rs'
+    'tree_length::assign' = 'zlib-rs\src\deflate\tree_length.rs'
+    'length_histogram::insert' = 'zlib-rs\src\deflate\length_histogram.rs'
+    'length_generate::first_pass' = 'zlib-rs\src\deflate\length_generate.rs'
+    'length_balance::adjust' = 'zlib-rs\src\deflate\length_balance.rs'
+    'length_balance::balance' = 'zlib-rs\src\deflate\length_balance.rs'
+    'length_finish::finish' = 'zlib-rs\src\deflate\length_finish.rs'
+    'length_leaf::take' = 'zlib-rs\src\deflate\length_leaf.rs'
+    'length_pipeline::generate' = 'zlib-rs\src\deflate\length_pipeline.rs'
+    'length_complete::generate' = 'zlib-rs\src\deflate\length_complete.rs'
+    'tree_finish::generate' = 'zlib-rs\src\deflate\tree_finish.rs'
+    'tree_build::build' = 'zlib-rs\src\deflate\tree_build.rs'
+    'tree_desc::build' = 'zlib-rs\src\deflate\tree_desc.rs'
+    'tree_sequence::build' = 'zlib-rs\src\deflate\tree_sequence.rs'
+    'tree_desc::TreeDesc::empty' = 'zlib-rs\src\deflate\tree_desc.rs'
+    'tree_heap::Heap::new' = 'zlib-rs\src\deflate\tree_heap.rs'
+    'encoder_value::Value::new' = 'zlib-rs\src\deflate\value.rs'
+    'encoder_value::Value::code' = 'zlib-rs\src\deflate\value.rs'
+    'encoder_value::Value::len' = 'zlib-rs\src\deflate\value.rs'
+    'tree_extra::length' = 'zlib-rs\src\deflate\tree_extra.rs'
+    'tree_extra::distance' = 'zlib-rs\src\deflate\tree_extra.rs'
+    'tree_extra::code_length' = 'zlib-rs\src\deflate\tree_extra.rs'
+    'tree_extra::wire_order' = 'zlib-rs\src\deflate\tree_extra.rs'
+    'tree_extra::ORDER' = 'zlib-rs\src\deflate\tree_extra.rs'
+    'static_tables::STATIC_LTREE' = 'zlib-rs\src\deflate\static_tables.rs'
+    'static_tables::STATIC_DTREE' = 'zlib-rs\src\deflate\static_tables.rs'
+    'static_tables::length_encodings' = 'zlib-rs\src\deflate\static_tables.rs'
+    'static_tables::STATIC_LTREE_ENCODINGS' = 'zlib-rs\src\deflate\static_tables.rs'
+    'static_tree_desc::impl&%0::EMPTY' = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    'static_tree_desc::impl&%0::EXTRA_LBITS' = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    'static_tree_desc::impl&%0::EXTRA_DBITS' = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    'static_tree_desc::impl&%0::EXTRA_BLBITS' = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    'static_tree_desc::impl&%0::BL_ORDER' = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    'static_tree_desc::impl&%0::L' = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    'static_tree_desc::impl&%0::D' = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    'static_tree_desc::impl&%0::BL' = 'zlib-rs\src\deflate\static_tree_desc.rs'
+    'tree_parameters::LENGTH_CODES' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::LITERALS' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::L_CODES' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::D_CODES' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::BL_CODES' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::HEAP_SIZE' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::MAX_BL_BITS' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::DIST_CODE_LEN' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::STD_MIN_MATCH' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'tree_parameters::STD_MAX_MATCH' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'match_codes::length' = 'zlib-rs\src\deflate\match_codes.rs'
+    'match_words::length' = 'zlib-rs\src\deflate\match_words.rs'
+    'match_words::distance' = 'zlib-rs\src\deflate\match_words.rs'
+    'match_words::matched' = 'zlib-rs\src\deflate\match_words.rs'
+    'match_words::fixed_matched' = 'zlib-rs\src\deflate\match_words.rs'
+    'match_words::fixed_record' = 'zlib-rs\src\deflate\match_words.rs'
+    'match_words::dynamic_record' = 'zlib-rs\src\deflate\match_words.rs'
+    'header_words::fields' = 'zlib-rs\src\deflate\header_words.rs'
+    'header_token::emit' = 'zlib-rs\src\deflate\header_token.rs'
+    'header_run::plan' = 'zlib-rs\src\deflate\header_run.rs'
+    'header_run::emit' = 'zlib-rs\src\deflate\header_run.rs'
+    'header_tree::emit' = 'zlib-rs\src\deflate\header_tree.rs'
+    'header_counts::fields' = 'zlib-rs\src\deflate\header_counts.rs'
+    'header_prefix::length_word' = 'zlib-rs\src\deflate\header_prefix.rs'
+    'header_prefix::emit' = 'zlib-rs\src\deflate\header_prefix.rs'
+    'header_stream::emit' = 'zlib-rs\src\deflate\header_stream.rs'
+    'dynamic_stream::emit' = 'zlib-rs\src\deflate\dynamic_stream.rs'
+    'dynamic_frame::emit' = 'zlib-rs\src\deflate\dynamic_frame.rs'
+    'fixed_frame::emit' = 'zlib-rs\src\deflate\fixed_frame.rs'
+    'match_prefix::compare' = 'zlib-rs\src\deflate\match_prefix.rs'
+    'match_prefix::zero_bytes' = 'zlib-rs\src\deflate\match_prefix.rs'
+    'match_prefix::word8' = 'zlib-rs\src\deflate\match_prefix.rs'
+    'match_prefix::rle' = 'zlib-rs\src\deflate\match_prefix.rs'
+    'match_prefix::rle_finish' = 'zlib-rs\src\deflate\match_prefix.rs'
+    'match_prefix::rle_probe' = 'zlib-rs\src\deflate\match_prefix.rs'
+    'match_prefix::rle_window_probe' = 'zlib-rs\src\deflate\match_prefix.rs'
+    'window_slide::slide' = 'zlib-rs\src\deflate\window_slide.rs'
+    'window_slide::shift' = 'zlib-rs\src\deflate\window_slide.rs'
+    'window_slide::needed' = 'zlib-rs\src\deflate\window_slide.rs'
+    'window_slide::space' = 'zlib-rs\src\deflate\window_slide.rs'
+    'window_slide::reclaim' = 'zlib-rs\src\deflate\window_slide.rs'
+    'window_read::take' = 'zlib-rs\src\deflate\window_read.rs'
+    'window_read::extend' = 'zlib-rs\src\deflate\window_read.rs'
+    'window_cursor::consume' = 'zlib-rs\src\deflate\window_cursor.rs'
+    'rle_token::literal' = 'zlib-rs\src\deflate\rle_token.rs'
+    'rle_token::matched' = 'zlib-rs\src\deflate\rle_token.rs'
+    'rle_token::discover' = 'zlib-rs\src\deflate\rle_token.rs'
+    'rle_token::step' = 'zlib-rs\src\deflate\rle_token.rs'
+    'rle_token::batch' = 'zlib-rs\src\deflate\rle_token.rs'
+    'huff_token::step' = 'zlib-rs\src\deflate\huff_token.rs'
+    'huff_token::batch' = 'zlib-rs\src\deflate\huff_token.rs'
+    'fixed_block::emit' = 'zlib-rs\src\deflate\fixed_block.rs'
+    'dynamic_block::emit' = 'zlib-rs\src\deflate\dynamic_block.rs'
+    'match_codes::distance' = 'zlib-rs\src\deflate\match_codes.rs'
+    'match_tables::length' = 'zlib-rs\src\deflate\match_tables.rs'
+    'match_tables::distance' = 'zlib-rs\src\deflate\match_tables.rs'
+    'match_tables::length_base' = 'zlib-rs\src\deflate\match_tables.rs'
+    'match_tables::distance_base' = 'zlib-rs\src\deflate\match_tables.rs'
+    'match_tables::LENGTH_CODE' = 'zlib-rs\src\deflate\match_tables.rs'
+    'match_tables::DIST_CODE' = 'zlib-rs\src\deflate\match_tables.rs'
+    'match_tables::BASE_LENGTH' = 'zlib-rs\src\deflate\match_tables.rs'
+    'match_tables::BASE_DIST' = 'zlib-rs\src\deflate\match_tables.rs'
+    'tree_header::finish' = 'zlib-rs\src\deflate\tree_header.rs'
+    'tree_scan::increment' = 'zlib-rs\src\deflate\tree_scan.rs'
+    'tree_scan::record' = 'zlib-rs\src\deflate\tree_scan.rs'
+    'tree_scan::scan' = 'zlib-rs\src\deflate\tree_scan.rs'
+    'tree_scan::both' = 'zlib-rs\src\deflate\tree_scan.rs'
+    'tree_run::classify' = 'zlib-rs\src\deflate\tree_run.rs'
+    'tree_cursor::next' = 'zlib-rs\src\deflate\tree_cursor.rs'
+    'tree_tally::initialize' = 'zlib-rs\src\deflate\tree_tally.rs'
+    'tree_tally::increment' = 'zlib-rs\src\deflate\tree_tally.rs'
+    'tree_tally::literal_or_length' = 'zlib-rs\src\deflate\tree_tally.rs'
+    'tree_tally::matched' = 'zlib-rs\src\deflate\tree_tally.rs'
+    'symbol_buffer::reset' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'symbol_buffer::record' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'symbol_buffer::iter' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'symbol_buffer::RecordIter::next' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'symbol_buffer::RecordIter::size_hint' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'symbol_buffer::RecordIter::count' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'symbol_buffer::matched' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'symbol_buffer::literal' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'symbol_tally::literal' = 'zlib-rs\src\deflate\symbol_tally.rs'
+    'symbol_tally::finish_match' = 'zlib-rs\src\deflate\symbol_tally.rs'
+    'symbol_tally::matched' = 'zlib-rs\src\deflate\symbol_tally.rs'
+    'tree_parameters::MIN_LOOKAHEAD' = 'zlib-rs\src\deflate\tree_parameters.rs'
+    'symbol_tally::initialize' = 'zlib-rs\src\deflate\symbol_tally.rs'
+    'static_distance::entry' = 'zlib-rs\src\deflate\static_distance.rs'
+    'static_distance::build' = 'zlib-rs\src\deflate\static_distance.rs'
+    'static_literal::h' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::build' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block000' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block016' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block032' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block048' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block064' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block080' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block096' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block112' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block128' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block144' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block160' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block176' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block192' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block208' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block224' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block240' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block256' = 'zlib-rs\src\deflate\static_literal.rs'
+    'static_literal::block272' = 'zlib-rs\src\deflate\static_literal.rs'
+    'tree_frequencies::reset' = 'zlib-rs\src\deflate\tree_frequencies.rs'
+    'length_reassign::write' = 'zlib-rs\src\deflate\length_reassign.rs'
+    'length_reassign::run' = 'zlib-rs\src\deflate\length_reassign.rs'
     'pending_state::reset' = 'zlib-rs\src\deflate\pending_state.rs'
     'pending_state::remaining' = 'zlib-rs\src\deflate\pending_state.rs'
     'pending_state::advance' = 'zlib-rs\src\deflate\pending_state.rs'
     'pending_state::rewind' = 'zlib-rs\src\deflate\pending_state.rs'
     'pending_state::prepare_extend' = 'zlib-rs\src\deflate\pending_state.rs'
+    'pending_storage::write' = 'zlib-rs\src\deflate\pending_storage.rs'
+    'pending_storage::append' = 'zlib-rs\src\deflate\pending_storage.rs'
+    'pending_storage::extend' = 'zlib-rs\src\deflate\pending_storage.rs'
     'bit_send::prepare' = 'zlib-rs\src\deflate\bit_send.rs'
+    'bit_send::send_pending' = 'zlib-rs\src\deflate\bit_send.rs'
     'block_header::encode' = 'zlib-rs\src\deflate\block_header.rs'
+    'block_cost::bytes' = 'zlib-rs\src\deflate\block_cost.rs'
+    'block_cost::best' = 'zlib-rs\src\deflate\block_cost.rs'
+    'block_cost::stored_fits' = 'zlib-rs\src\deflate\block_cost.rs'
     'bit_overflow::merge' = 'zlib-rs\src\deflate\bit_overflow.rs'
     'bit_overflow::finish' = 'zlib-rs\src\deflate\bit_overflow.rs'
     'bit_append::append' = 'zlib-rs\src\deflate\bit_append.rs'
@@ -38,6 +250,9 @@ $bindings = [ordered]@{
     'bit_flush::aligned_bytes' = 'zlib-rs\src\deflate\bit_flush.rs'
     'bit_flush::finish_flush' = 'zlib-rs\src\deflate\bit_flush.rs'
     'bit_flush::finish_align' = 'zlib-rs\src\deflate\bit_flush.rs'
+    'bit_flush::flush_pending' = 'zlib-rs\src\deflate\bit_flush.rs'
+    'bit_flush::align_pending' = 'zlib-rs\src\deflate\bit_flush.rs'
+    'bit_overflow::emit_pending' = 'zlib-rs\src\deflate\bit_overflow.rs'
     'encoder_prime::insert' = 'zlib-rs\src\deflate\prime_bits.rs'
     'fixed_tables::code' = 'zlib-rs\src\inflate\inffixed_tbl.rs'
     'payload_root::read_root' = 'zlib-rs\src\inflate\payload_root.rs'
@@ -60,8 +275,6 @@ $bindings = [ordered]@{
     'match_fill::fill_region' = 'zlib-rs\src\inflate\match_fill.rs'
     'match_fill::append' = 'zlib-rs\src\inflate\match_fill.rs'
     'match_nonoverlap::copy_nonoverlapping' = 'zlib-rs\src\inflate\match_nonoverlap.rs'
-    'output_copy::copy_slice' = 'zlib-rs\src\inflate\output_copy.rs'
-    'output_append::append' = 'zlib-rs\src\inflate\output_append.rs'
     'window_metadata::split_count' = 'zlib-rs\src\inflate\window_metadata.rs'
     'window_metadata::initial' = 'zlib-rs\src\inflate\window_metadata.rs'
     'window_metadata::clear' = 'zlib-rs\src\inflate\window_metadata.rs'
@@ -150,6 +363,45 @@ $bindings = [ordered]@{
     'buffer::refill_bits' = 'zlib-rs\src\inflate\bitreader\buffer.rs'
     'buffer::return_unused_bits' = 'zlib-rs\src\inflate\bitreader\buffer.rs'
     'buffer::fill_from_slice' = 'zlib-rs\src\inflate\bitreader\buffer.rs'
+    'reader_input::borrow' = 'zlib-rs\src\inflate\bitreader\input.rs'
+    'reader_input::fill' = 'zlib-rs\src\inflate\bitreader\input.rs'
+    'bitreader_owned::BitReader::empty' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::reset' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::update_slice' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::as_ptr' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::as_mut_ptr' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::as_slice' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::bits_in_buffer' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::hold' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::bytes_remaining' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::bytes_remaining_including_buffer' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::start_zlib_header' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_header_and_tables' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::advance' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_bytes' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::return_unused_bytes' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::start_sync_search' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_block_header' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_stored_length' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_zlib_identifier' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_gzip_length' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::fill_bits' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::need_bits' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_payload_length_extra' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_payload_distance_extra' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_payload_literal' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::read_payload_distance' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::refill' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::bits' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::drop_bits' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::next_byte_boundary' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::init_bits' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::prime' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'bitreader_owned::BitReader::prime_request' = 'zlib-rs\src\inflate\bitreader\owned.rs'
+    'gzip_header::is_zero' = 'zlib-rs\src\inflate\gzip_header.rs'
+    'gzip_header::string_prefix' = 'zlib-rs\src\inflate\gzip_header.rs'
+    'header_storage::copy' = 'zlib-rs\src\inflate\header_storage.rs'
+    'header_storage::append' = 'zlib-rs\src\inflate\header_storage.rs'
     'buffer::read_word' = 'zlib-rs\src\inflate\bitreader\buffer.rs'
     'buffer::refill_from_slice' = 'zlib-rs\src\inflate\bitreader\buffer.rs'
     'huffman::slots::remaining_code_space' = 'zlib-rs\src\inflate\inftrees\slots.rs'
@@ -207,6 +459,29 @@ $bindings = [ordered]@{
     'header_lengths::repeat_decoded_length' = 'zlib-rs\src\inflate\header_lengths.rs'
 }
 $requirements = [ordered]@{
+    # Retained test/proof kernels; the native Window fallback now uses copy_stored.
+    'output_copy::copy_slice' = 'zlib-rs\src\inflate\output_copy.rs'
+    'output_append::append' = 'zlib-rs\src\inflate\output_append.rs'
+    'output_count_proofs::append' = 'proofs\output_count.rs'
+    'output_count_proofs::length_projection' = 'proofs\output_count.rs'
+    'output_count_proofs::gzip_length' = 'proofs\output_count.rs'
+    'wrapper_word_proofs::four_octets' = 'proofs\wrapper_word.rs'
+    'wrapper_word_proofs::rfc1952_length_stream' = 'proofs\wrapper_word.rs'
+    'wrapper_word_proofs::rfc1950_identifier_stream' = 'proofs\wrapper_word.rs'
+    'input_count_proofs::append' = 'proofs\input_count.rs'
+    'input_count_proofs::chunking' = 'proofs\input_count.rs'
+    'gzip_header_proofs::rfc1952' = 'proofs\gzip_header.rs'
+    'zlib_header_proofs::rfc1950' = 'proofs\zlib_header.rs'
+    'zlib_header_proofs::header_payload_frame' = 'proofs\zlib_header.rs'
+    'wrapper_word_proofs::rfc1952_length' = 'proofs\wrapper_word.rs'
+    'wrapper_word_proofs::rfc1950_checksum' = 'proofs\wrapper_word.rs'
+    'wrapper_word_proofs::rfc1952_checksum' = 'proofs\wrapper_word.rs'
+    'wrapper_word_proofs::rfc1950' = 'proofs\wrapper_word.rs'
+    'wrapper_word_proofs::rfc1950_identifier_field' = 'proofs\wrapper_word.rs'
+    'block_start_proofs::emitted' = 'proofs\block_start.rs'
+    'stored_start_proofs::emitted_body' = 'proofs\stored_start.rs'
+    'stored_block_proofs::decoded_length' = 'proofs\stored_block.rs'
+    'stored_block_proofs::body_decode' = 'proofs\stored_block.rs'
     'crc_generator_proofs::power_positive' = 'proofs\crc_generator.rs'
     'crc_generator_proofs::square_monomial' = 'proofs\crc_generator.rs'
     'crc_generator_proofs::square_chain_at' = 'proofs\crc_generator.rs'
@@ -259,6 +534,318 @@ $requirements = [ordered]@{
     'bit_append_proofs::clean_read' = 'proofs\bit_append.rs'
     'bit_overflow_proofs::partition' = 'proofs\bit_overflow.rs'
     'block_header_proofs::rfc_type_tag' = 'proofs\block_header.rs'
+    'encoder_match_prefix_proofs::maximal' = 'proofs\encoder_match_prefix.rs'
+    'encoder_match_prefix_proofs::zero_word_prefix' = 'proofs\encoder_match_prefix.rs'
+    'encoder_match_prefix_proofs::input_history' = 'proofs\encoder_match_prefix.rs'
+    'encoder_match_prefix_proofs::window_history' = 'proofs\encoder_match_prefix.rs'
+    'encoder_history_proofs::empty' = 'proofs\encoder_history.rs'
+    'encoder_history_proofs::literal' = 'proofs\encoder_history.rs'
+    'encoder_history_proofs::matched' = 'proofs\encoder_history.rs'
+    'encoder_payload_history_proofs::codeword_source' = 'proofs\encoder_payload_history.rs'
+    'encoder_payload_history_proofs::length_source' = 'proofs\encoder_payload_history.rs'
+    'encoder_payload_history_proofs::distance_source' = 'proofs\encoder_payload_history.rs'
+    'encoder_payload_history_proofs::record' = 'proofs\encoder_payload_history.rs'
+    'encoder_payload_history_proofs::copy_output' = 'proofs\encoder_payload_history.rs'
+    'encoder_payload_history_proofs::append' = 'proofs\encoder_payload_history.rs'
+    'encoder_payload_history_proofs::prefix' = 'proofs\encoder_payload_history.rs'
+    'encoder_payload_history_proofs::payload' = 'proofs\encoder_payload_history.rs'
+    'encoder_payload_history_proofs::dynamic_payload' = 'proofs\encoder_payload_history.rs'
+    'encoder_fixed_history_proofs::distributions' = 'proofs\encoder_fixed_history.rs'
+    'encoder_fixed_history_proofs::literal' = 'proofs\encoder_fixed_history.rs'
+    'encoder_fixed_history_proofs::length' = 'proofs\encoder_fixed_history.rs'
+    'encoder_fixed_history_proofs::distance' = 'proofs\encoder_fixed_history.rs'
+    'encoder_fixed_history_proofs::record' = 'proofs\encoder_fixed_history.rs'
+    'encoder_fixed_history_proofs::payload' = 'proofs\encoder_fixed_history.rs'
+    'encoder_block_cost_proofs::rounding' = 'proofs\encoder_block_cost.rs'
+    'encoder_block_cost_proofs::capacity' = 'proofs\encoder_block_cost.rs'
+    'encoder_block_cost_proofs::stored_capacity' = 'proofs\encoder_block_cost.rs'
+    'pending_proofs::advance_contents' = 'proofs\pending.rs'
+    'pending_proofs::rewind_contents' = 'proofs\pending.rs'
+    'pending_proofs::append_contents' = 'proofs\pending.rs'
+    'pending_proofs::initialized_byte' = 'proofs\pending.rs'
+    'pending_proofs::initialized_append' = 'proofs\pending.rs'
+    'pending_proofs::initialized_join' = 'proofs\pending.rs'
+    'pending_proofs::initialized_advance' = 'proofs\pending.rs'
+    'pending_proofs::initialized_rewind' = 'proofs\pending.rs'
+    'encoder_code_proofs::numeric_code' = 'proofs\encoder_code.rs'
+    'encoder_tree_proofs::assignment_step' = 'proofs\encoder_tree.rs'
+    'encoder_tree_proofs::self_assigned' = 'proofs\encoder_tree.rs'
+    'encoder_tree_sequence_proofs::selected_mass_bound' = 'proofs\encoder_tree_sequence.rs'
+    'encoder_tree_sequence_proofs::two_symbols' = 'proofs\encoder_tree_sequence.rs'
+    'encoder_tree_sequence_proofs::canonical_prefix_frame' = 'proofs\encoder_tree_sequence.rs'
+    'encoder_tree_proofs::assigned_symbol_value' = 'proofs\encoder_tree.rs'
+    'encoder_heap_proofs::selected_membership' = 'proofs\encoder_heap.rs'
+    'encoder_heap_proofs::selected_bounds' = 'proofs\encoder_heap.rs'
+    'encoder_heap_proofs::selected_maximum' = 'proofs\encoder_heap.rs'
+    'encoder_heap_order_proofs::priority_order' = 'proofs\encoder_heap_order.rs'
+    'encoder_heap_order_proofs::root_key_minimum' = 'proofs\encoder_heap_order.rs'
+    'encoder_heap_order_proofs::root_minimum' = 'proofs\encoder_heap_order.rs'
+    'encoder_heap_order_proofs::weaken_order' = 'proofs\encoder_heap_order.rs'
+    'encoder_heap_order_proofs::move_hole' = 'proofs\encoder_heap_order.rs'
+    'encoder_heap_order_proofs::promote_child' = 'proofs\encoder_heap_order.rs'
+    'encoder_heap_order_proofs::restore_value' = 'proofs\encoder_heap_order.rs'
+    'encoder_heap_remove_proofs::replace_first_with_last' = 'proofs\encoder_heap_remove.rs'
+    'encoder_heap_remove_proofs::prepare_remove' = 'proofs\encoder_heap_remove.rs'
+    'encoder_heap_mass_proofs::fibonacci_step' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::parent_depth_strict' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::fibonacci_monotonic' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::depth_bound' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::merge_depth' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::mass_concat' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::mass_remove' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::mass_permutation' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::permute_forest' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::initialize_forest' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_mass_proofs::merge_forest' = 'proofs\encoder_heap_mass.rs'
+    'encoder_heap_projection_proofs::project_remove' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::project_values' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::project_permutation' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::forest_permutation' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::initialize_forest' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::parent_bounds' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::merge_after_removal' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::project_parent' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::removal_freshness' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::fresh_root' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::permutation_freshness' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_projection_proofs::sift_ready' = 'proofs\encoder_heap_projection.rs'
+    'encoder_heap_construct_proofs::child_origin' = 'proofs\encoder_heap_construct.rs'
+    'encoder_heap_construct_proofs::retain_origin' = 'proofs\encoder_heap_construct.rs'
+    'encoder_heap_archive_proofs::retired_disjoint' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::active_disjoint' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::member_after_merge' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::inventory_step' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::initialize' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::merge' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::finish' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::path_to_root' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::count_concat' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::count_frame' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::count_zero' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::binary_merge' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::children' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_archive_proofs::binary_children' = 'proofs\encoder_heap_archive.rs'
+    'encoder_heap_inventory_proofs::initialize' = 'proofs\encoder_heap_inventory.rs'
+    'encoder_heap_inventory_proofs::step' = 'proofs\encoder_heap_inventory.rs'
+    'encoder_heap_inventory_proofs::membership' = 'proofs\encoder_heap_inventory.rs'
+    'encoder_heap_lengths_proofs::archived_distance' = 'proofs\encoder_heap_lengths.rs'
+    'encoder_heap_lengths_proofs::clamped_step' = 'proofs\encoder_heap_lengths.rs'
+    'encoder_heap_lengths_proofs::initialize' = 'proofs\encoder_heap_lengths.rs'
+    'encoder_heap_lengths_proofs::parent_ready' = 'proofs\encoder_heap_lengths.rs'
+    'encoder_heap_lengths_proofs::advance' = 'proofs\encoder_heap_lengths.rs'
+    'encoder_heap_lengths_proofs::overflow_bound' = 'proofs\encoder_heap_lengths.rs'
+    'encoder_heap_lengths_proofs::overflow_step' = 'proofs\encoder_heap_lengths.rs'
+    'encoder_length_balance_proofs::frame' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::update' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::delta' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::slots_weight' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::entry_bound' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::nonnegative' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::zero_prefix' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::shorter_leaf' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::maximum_leaf' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::prefix_from_slots' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_balance_proofs::complete' = 'proofs\encoder_length_balance.rs'
+    'encoder_length_cost_proofs::extra_interpretation' = 'proofs\encoder_length_cost.rs'
+    'encoder_length_assignment_ready_proofs::maximum_bound' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_tree_run_proofs::positive_literal' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::expanded_occurrence' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::constructed_codes_ready' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::coded_tokens_cost' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_cursor_proofs::constructed_schedules_ready' = 'proofs\encoder_tree_cursor.rs'
+    'encoder_fixed_proofs::literal_wire' = 'proofs\encoder_fixed.rs'
+    'encoder_length_encoded_cost_proofs::selected_mass' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::maximum_mass' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::archive_mass' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::selected_fixed' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::archive_fixed' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::fixed_frequency_delta' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::maximum_fixed' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::padded_fixed' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::normalize' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::mass_lower_bound' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::mass_upper_bound' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::fixed_bounds' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::fixed_upper_bound' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_heap_frequency_order_proofs::after_removal' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::after_parent' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::retire' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::finish' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::retire_pairs' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::paired_node' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::ancestor_gain' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::path_product' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::clamped_product' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_frequency_order_proofs::initialize' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_heap_initial_proofs::frequency_frame' = 'proofs\encoder_heap_initial.rs'
+    'encoder_heap_initial_proofs::selected_mass' = 'proofs\encoder_heap_initial.rs'
+    'encoder_heap_initial_proofs::frequency_update' = 'proofs\encoder_heap_initial.rs'
+    'encoder_heap_initial_proofs::initialize' = 'proofs\encoder_heap_initial.rs'
+    'encoder_heap_initial_proofs::selection_permutation' = 'proofs\encoder_heap_initial.rs'
+    'encoder_heap_padding_proofs::step' = 'proofs\encoder_heap_padding.rs'
+    'encoder_heap_build_ready_proofs::frequency_frame' = 'proofs\encoder_heap_build_ready.rs'
+    'encoder_heap_build_ready_proofs::zero_origin' = 'proofs\encoder_heap_build_ready.rs'
+    'encoder_heap_build_ready_proofs::inventory_permutation' = 'proofs\encoder_heap_build_ready.rs'
+    'encoder_heap_build_ready_proofs::widen' = 'proofs\encoder_heap_build_ready.rs'
+    'encoder_length_completion_ready_proofs::sum_bound' = 'proofs\encoder_length_completion_ready.rs'
+    'encoder_length_completion_ready_proofs::dynamic_bound' = 'proofs\encoder_length_completion_ready.rs'
+    'encoder_length_completion_ready_proofs::generated_lengths' = 'proofs\encoder_length_completion_ready.rs'
+    'encoder_length_completion_ready_proofs::assigned_upper' = 'proofs\encoder_length_completion_ready.rs'
+    'encoder_length_assignment_ready_proofs::selected_histogram' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_length_assignment_ready_proofs::from_archive' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_length_assignment_ready_proofs::from_constructor' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_length_assignment_ready_proofs::preserve_unused' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_length_assignment_ready_proofs::bounded_levels' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_length_assignment_ready_proofs::symbol_bounds' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_length_assignment_ready_proofs::ready' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_length_assignment_ready_proofs::no_reassignment' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_length_assignment_ready_proofs::prepare_assignment' = 'proofs\encoder_length_assignment_ready.rs'
+    'encoder_tree_entry_ready_proofs::trim' = 'proofs\encoder_tree_entry_ready.rs'
+    'encoder_tree_entry_ready_proofs::padding_product' = 'proofs\encoder_tree_entry_ready.rs'
+    'encoder_tree_entry_ready_proofs::prepare' = 'proofs\encoder_tree_entry_ready.rs'
+    'encoder_scan_frequency_proofs::entry_bound' = 'proofs\encoder_scan_frequency.rs'
+    'encoder_tree_run_proofs::literal_run' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::literal_occurrences' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::expand_concat' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::token_frame' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::expand_frame' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::scans_compose' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::occurrences_concat' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_run_proofs::group_roundtrip' = 'proofs\encoder_tree_runs.rs'
+    'encoder_tree_cursor_proofs::unique_boundary' = 'proofs\encoder_tree_cursor.rs'
+    'encoder_tree_cursor_proofs::unique_schedule' = 'proofs\encoder_tree_cursor.rs'
+    'encoder_tree_cursor_proofs::append_boundary' = 'proofs\encoder_tree_cursor.rs'
+    'encoder_tree_cursor_proofs::schedule_roundtrip' = 'proofs\encoder_tree_cursor.rs'
+    'encoder_tree_cursor_proofs::append_tokens' = 'proofs\encoder_tree_cursor.rs'
+    'encoder_tally_proofs::two_symbols' = 'proofs\encoder_tally.rs'
+    'encoder_symbol_proofs::record_roundtrip' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::literal_occurrences_positive' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::constructed_records_ready' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::dynamic_record_sum_append' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::dynamic_record_cost' = 'proofs\encoder_symbols.rs'
+    'encoder_length_encoded_cost_proofs::archive_encoded' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::dummy_code_minimum' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_length_encoded_cost_proofs::weighted_code_frame' = 'proofs\encoder_length_encoded_cost.rs'
+    'encoder_symbol_proofs::fixed_fields_append' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::dynamic_ready_valid' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::dynamic_record_head' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::dynamic_fields_append' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::input_bits_concat' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::append_bit_history' = 'proofs\encoder_symbols.rs'
+    'symbol_buffer::record_cost_model' = 'zlib-rs\src\deflate\symbol_buffer.rs'
+    'encoder_symbol_proofs::valid_records_append' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::fixed_record_bounds' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::fixed_record_sum_bounds' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::histogram_pop' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::zero_fixed' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::fixed_record_cost' = 'proofs\encoder_symbols.rs'
+    'encoder_match_proofs::capacities' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::length_cover' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::distance_cover' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::length_total' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::distance_total' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::fixed_size_endpoints' = 'proofs\encoder_match.rs'
+    'encoder_match_word_proofs::numeric_extra' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::pack' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::append_clean' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::rfc_length_prefix' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::rfc_distance_prefix' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::length_prefix_first' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::fixed_literal_ready' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::short_length_fits' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::fixed_distance_ready' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::fixed_match_width' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::record_match_width' = 'proofs\encoder_match_words.rs'
+    'encoder_match_word_proofs::assigned_node_ready' = 'proofs\encoder_match_words.rs'
+    'encoder_symbol_proofs::match_occurrences_positive' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::match_nodes_ready' = 'proofs\encoder_symbols.rs'
+    'encoder_match_proofs::length_unique' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::distance_unique' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::length_advance' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::distance_advance' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::length_order' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::distance_order' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::rfc_length_endpoints' = 'proofs\encoder_match.rs'
+    'encoder_match_proofs::rfc_distance_endpoints' = 'proofs\encoder_match.rs'
+    'encoder_symbol_proofs::occurrences_append' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::match_occurrences_append' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::match_record_histograms_are_rfc' = 'proofs\encoder_symbols.rs'
+    'encoder_symbol_proofs::literal_and_match_records_are_distinct' = 'proofs\encoder_symbols.rs'
+    'encoder_length_balance_floor_proofs::zero_suffix' = 'proofs\encoder_length_balance_floor.rs'
+    'encoder_length_balance_floor_proofs::available_bucket' = 'proofs\encoder_length_balance_floor.rs'
+    'encoder_length_balance_floor_proofs::literal_distance_floor' = 'proofs\encoder_length_balance_floor.rs'
+    'encoder_length_strict_prefix_proofs::overflow_witness' = 'proofs\encoder_length_strict_prefix.rs'
+    'encoder_length_strict_prefix_proofs::cut_parent' = 'proofs\encoder_length_strict_prefix.rs'
+    'encoder_length_strict_prefix_proofs::parent_deficit' = 'proofs\encoder_length_strict_prefix.rs'
+    'encoder_length_strict_prefix_proofs::strict_short' = 'proofs\encoder_length_strict_prefix.rs'
+    'encoder_length_strict_prefix_proofs::prepare' = 'proofs\encoder_length_strict_prefix.rs'
+    'encoder_length_product_bounds_proofs::parent_gain' = 'proofs\encoder_length_product_bounds.rs'
+    'encoder_length_product_bounds_proofs::ancestor_fibonacci' = 'proofs\encoder_length_product_bounds.rs'
+    'encoder_length_product_bounds_proofs::path_fibonacci' = 'proofs\encoder_length_product_bounds.rs'
+    'encoder_length_product_bounds_proofs::deep_product' = 'proofs\encoder_length_product_bounds.rs'
+    'encoder_length_rank_product_proofs::assigned_prefix' = 'proofs\encoder_length_rank_product.rs'
+    'encoder_length_rank_product_proofs::low_prefix' = 'proofs\encoder_length_rank_product.rs'
+    'encoder_length_rank_product_proofs::deep_witness' = 'proofs\encoder_length_rank_product.rs'
+    'encoder_length_rank_product_proofs::assigned_product' = 'proofs\encoder_length_rank_product.rs'
+    'encoder_heap_frequency_order_proofs::advance' = 'proofs\encoder_heap_frequency_order.rs'
+    'encoder_length_cost_ready_proofs::generated_cost_covers_lengths' = 'proofs\encoder_length_cost_ready.rs'
+    'encoder_length_ready_proofs::count_zero_suffix' = 'proofs\encoder_length_ready.rs'
+    'encoder_length_ready_proofs::prepare' = 'proofs\encoder_length_ready.rs'
+    'encoder_length_ready_proofs::no_overflow' = 'proofs\encoder_length_ready.rs'
+    'encoder_length_reassign_proofs::bucket_frame' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::skipped' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::write_bucket' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::count_monotone' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::assigned_bounds' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::assigned_stage' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::count_nonnegative' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::count_empty' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::begin' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::advance' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::step' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::finish' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::selected_rank' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::cost_nonnegative' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::cost_contains' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::cost_write' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::fresh' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::frame_step' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_reassign_proofs::frame_widen' = 'proofs\encoder_length_reassign.rs'
+    'encoder_length_entry_proofs::remove_unique' = 'proofs\encoder_length_entry.rs'
+    'encoder_length_entry_proofs::bounded_count' = 'proofs\encoder_length_entry.rs'
+    'encoder_length_entry_proofs::room_for_leaf' = 'proofs\encoder_length_entry.rs'
+    'encoder_length_entry_proofs::observed_count' = 'proofs\encoder_length_entry.rs'
+    'encoder_length_entry_proofs::increment_ready' = 'proofs\encoder_length_entry.rs'
+    'encoder_length_histogram_proofs::prefix' = 'proofs\encoder_length_histogram.rs'
+    'encoder_length_histogram_proofs::unit' = 'proofs\encoder_length_histogram.rs'
+    'encoder_length_histogram_proofs::totals' = 'proofs\encoder_length_histogram.rs'
+    'encoder_length_histogram_proofs::tree_totals' = 'proofs\encoder_length_histogram.rs'
+    'encoder_length_histogram_proofs::empty' = 'proofs\encoder_length_histogram.rs'
+    'encoder_length_histogram_proofs::append_bucket' = 'proofs\encoder_length_histogram.rs'
+    'encoder_length_histogram_proofs::advance' = 'proofs\encoder_length_histogram.rs'
+    'encoder_length_histogram_proofs::skip' = 'proofs\encoder_length_histogram.rs'
+    'encoder_length_histogram_proofs::leaf_histogram' = 'proofs\encoder_length_histogram.rs'
+    'encoder_tree_weight_proofs::zero' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::extensional' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::concat' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::remove' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::permutation' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::linear' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::monotone' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::single_parent' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::partition' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::conservation' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::subconservation' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::uniform_children' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::clipped_split' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::short_split' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::parent_flow' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::parent_range' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::double' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::scale' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::overflow_sum' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::tree_flow' = 'proofs\encoder_tree_weight.rs'
+    'encoder_tree_weight_proofs::leaf_levels' = 'proofs\encoder_tree_weight.rs'
     'bit_flush_proofs::octet_bit' = 'proofs\bit_flush.rs'
     'bit_flush_proofs::word_bits' = 'proofs\bit_flush.rs'
     'bit_flush_proofs::flush_prefix' = 'proofs\bit_flush.rs'
@@ -636,6 +1223,20 @@ $requirements = [ordered]@{
     'bit_proofs::buffered_value' = 'proofs\bitreader.rs'
 }
 $files = @(
+    'proofs\output_count.rs',
+    'proofs\input_count.rs',
+    'zlib-rs\src\inflate\wrapper_word.rs', 'specs\wrapper_word.rs', 'proofs\wrapper_word.rs',
+    'libz-rs-sys\tests\gzip_header.rs',
+    'zlib-rs\src\inflate\gzip_header.rs', 'specs\gzip_header.rs', 'proofs\gzip_header.rs',
+    'libz-rs-sys\tests\zlib_header.rs',
+    'zlib-rs\src\inflate\zlib_header.rs', 'specs\zlib_header.rs', 'proofs\zlib_header.rs',
+    'zlib-rs\src\inflate\block_start.rs', 'specs\block_start.rs', 'proofs\block_start.rs',
+    'zlib-rs\src\inflate\stored_copy.rs',
+    'zlib-rs\src\inflate\stored_start.rs', 'specs\stored_start.rs', 'proofs\stored_start.rs',
+    'zlib-rs\src\deflate\stored_frame.rs',
+    'specs\stored_block.rs', 'specs\stored_length.rs', 'proofs\stored_block.rs',
+    'zlib-rs\src\deflate\stored_block.rs', 'zlib-rs\src\inflate\stored_length.rs',
+    'zlib-rs\src\deflate\algorithm\stored.rs',
     'proofs\reader_state.rs',
     'specs\header_tables.rs',
     'specs\header_transition.rs',
@@ -666,6 +1267,8 @@ $files = @(
     'proofs\match_progress.rs',
     'specs\output_copy.rs',
     'proofs\output_copy.rs',
+    'zlib-rs\src\inflate\output_copy.rs',
+    'zlib-rs\src\inflate\output_append.rs',
     'specs\window_metadata.rs',
     'proofs\window_metadata.rs',
     'specs\window_copy.rs',
@@ -707,11 +1310,109 @@ $files = @(
     'libz-rs-sys\tests\deflate_prime.rs',
     'libz-rs-sys\tests\deflate_reset_pending.rs',
     'specs\pending.rs', 'proofs\pending.rs',
+    'specs\encoder_code.rs', 'proofs\encoder_code.rs',
+    'specs\encoder_tree.rs', 'proofs\encoder_tree.rs',
+    'specs\encoder_heap.rs', 'proofs\encoder_heap.rs',
+    'specs\encoder_heap_order.rs', 'proofs\encoder_heap_order.rs',
+    'specs\encoder_heap_mass.rs', 'proofs\encoder_heap_mass.rs',
+    'proofs\encoder_heap_remove.rs', 'zlib-rs\src\deflate\heap_operations_tests.rs',
+    'specs\encoder_heap_projection.rs', 'proofs\encoder_heap_projection.rs',
+    'zlib-rs\src\deflate\heap_merge_tests.rs',
+    'proofs\encoder_heap_construct.rs',
+    'specs\encoder_heap_archive.rs', 'proofs\encoder_heap_archive.rs',
+    'specs\encoder_heap_inventory.rs', 'proofs\encoder_heap_inventory.rs',
+    'specs\encoder_heap_frequency_order.rs', 'proofs\encoder_heap_frequency_order.rs',
+    'specs\encoder_heap_initial.rs', 'proofs\encoder_heap_initial.rs',
+    'specs\encoder_heap_padding.rs', 'proofs\encoder_heap_padding.rs',
+    'specs\encoder_heap_preparation.rs', 'zlib-rs\src\deflate\heap_prepare.rs',
+    'proofs\encoder_heap_build_ready.rs', 'zlib-rs\src\deflate\heap_build.rs',
+    'proofs\encoder_length_completion_ready.rs', 'proofs\encoder_length_assignment_ready.rs',
+    'zlib-rs\src\deflate\length_complete.rs',
+    'zlib-rs\src\deflate\tree_finish.rs',
+    'proofs\encoder_tree_entry_ready.rs', 'zlib-rs\src\deflate\tree_build.rs',
+    'proofs\encoder_scan_frequency.rs', 'zlib-rs\src\deflate\tree_scan.rs',
+    'zlib-rs\src\deflate\tree_scan_tests.rs',
+    'zlib-rs\src\deflate\tree_frequencies.rs',
+    'specs\encoder_tree_runs.rs', 'proofs\encoder_tree_runs.rs',
+    'zlib-rs\src\deflate\tree_run.rs', 'zlib-rs\src\deflate\tree_run_tests.rs',
+    'specs\encoder_tree_cursor.rs', 'proofs\encoder_tree_cursor.rs',
+    'zlib-rs\src\deflate\tree_cursor.rs', 'zlib-rs\src\deflate\tree_cursor_tests.rs',
+    'proofs\encoder_tally.rs', 'zlib-rs\src\deflate\tree_tally.rs',
+    'zlib-rs\src\deflate\tree_tally_tests.rs',
+    'specs\encoder_symbols.rs', 'proofs\encoder_symbols.rs', 'zlib-rs\src\deflate\symbol_buffer.rs',
+    'zlib-rs\src\deflate\symbol_buffer_tests.rs', 'zlib-rs\src\deflate\sym_buf.rs',
+    'zlib-rs\src\deflate\symbol_tally.rs',
+    'zlib-rs\src\deflate\static_distance.rs', 'zlib-rs\src\deflate\trees_tbl.rs',
+    'zlib-rs\src\deflate\match_tables.rs', 'zlib-rs\src\deflate\match_codes.rs',
+    'zlib-rs\src\deflate\match_code_tests.rs', 'specs\encoder_match.rs', 'proofs\encoder_match.rs',
+    'specs\encoder_match_words.rs', 'proofs\encoder_match_words.rs',
+    'zlib-rs\src\deflate\match_words.rs', 'zlib-rs\src\deflate\fixed_block.rs',
+    'zlib-rs\src\deflate\dynamic_block.rs',
+    'zlib-rs\src\deflate\header_words.rs',
+    'zlib-rs\src\deflate\header_token.rs',
+    'zlib-rs\src\deflate\header_run.rs',
+    'zlib-rs\src\deflate\header_tree.rs',
+    'zlib-rs\src\deflate\header_counts.rs',
+    'zlib-rs\src\deflate\header_prefix.rs',
+    'zlib-rs\src\deflate\header_stream.rs', 'specs\encoder_header_stream.rs',
+    'zlib-rs\src\deflate\dynamic_stream.rs', 'specs\encoder_dynamic_stream.rs',
+    'zlib-rs\src\deflate\dynamic_frame.rs',
+    'zlib-rs\src\deflate\fixed_frame.rs',
+    'zlib-rs\src\deflate\match_prefix.rs', 'zlib-rs\src\deflate\compare256.rs',
+    'zlib-rs\src\deflate\longest_match.rs',
+    'zlib-rs\src\deflate\algorithm\rle.rs',
+    'zlib-rs\src\deflate\algorithm\huff.rs',
+    'specs\encoder_match_prefix.rs', 'proofs\encoder_match_prefix.rs',
+    'specs\encoder_history.rs', 'proofs\encoder_history.rs',
+    'specs\payload_history.rs', 'proofs\encoder_payload_history.rs',
+    'proofs\encoder_fixed_history.rs',
+    'specs\encoder_payload.rs', 'proofs\encoder_payload.rs',
+    'specs\encoder_header_prefix.rs',
+    'proofs\encoder_header_prefix.rs',
+    'zlib-rs\src\deflate\static_literal.rs', 'specs\encoder_fixed.rs',
+    'proofs\encoder_fixed.rs',
+    'zlib-rs\src\deflate\tree_extra.rs',
+    'zlib-rs\src\deflate\static_tables.rs',
+    'zlib-rs\src\deflate\static_tree_desc.rs', 'zlib-rs\src\deflate\tree_parameters.rs',
+    'zlib-rs\src\deflate\tree_desc.rs', 'zlib-rs\src\deflate\tree_heap.rs',
+    'zlib-rs\src\deflate\tree_sequence.rs', 'proofs\encoder_tree_sequence.rs',
+    'zlib-rs\src\trace.rs',
+    'zlib-rs\src\deflate\tree_header.rs',
+    'zlib-rs\src\deflate\heap_build_tests.rs',
+    'proofs\encoder_length_balance_floor.rs', 'proofs\encoder_length_strict_prefix.rs',
+    'proofs\encoder_length_product_bounds.rs', 'proofs\encoder_length_rank_product.rs',
+    'zlib-rs\src\deflate\heap_seed.rs', 'zlib-rs\src\deflate\heap_dummy.rs',
+    'zlib-rs\src\deflate\heap_padding.rs', 'zlib-rs\src\deflate\heap_order.rs',
+    'zlib-rs\src\deflate\heap_prepare_tests.rs',
+    'specs\encoder_heap_lengths.rs', 'proofs\encoder_heap_lengths.rs',
+    'specs\encoder_length_balance.rs', 'proofs\encoder_length_balance.rs',
+    'specs\encoder_length_cost.rs', 'proofs\encoder_length_cost.rs',
+    'specs\encoder_length_encoded_cost.rs', 'proofs\encoder_length_encoded_cost.rs',
+    'proofs\encoder_length_cost_ready.rs', 'proofs\encoder_length_ready.rs',
+    'specs\encoder_length_pipeline.rs',
+    'specs\encoder_length_reassign.rs', 'proofs\encoder_length_reassign.rs',
+    'zlib-rs\src\deflate\length_finish_tests.rs',
+    'zlib-rs\src\deflate\length_leaf_tests.rs',
+    'zlib-rs\src\deflate\length_pipeline_tests.rs',
+    'zlib-rs\src\deflate\length_reassign_tests.rs',
+    'specs\encoder_length_entry.rs', 'proofs\encoder_length_entry.rs',
+    'specs\encoder_length_histogram.rs', 'proofs\encoder_length_histogram.rs',
+    'specs\encoder_tree_weight.rs', 'proofs\encoder_tree_weight.rs',
+    'zlib-rs\src\deflate\tree_length_tests.rs',
+    'zlib-rs\src\deflate\length_balance_tests.rs',
+    'zlib-rs\src\deflate\length_histogram_tests.rs',
+    'zlib-rs\src\deflate\heap_sift_tests.rs',
+    'zlib-rs\src\deflate\heap_init_tests.rs',
+    'zlib-rs\src\deflate\value.rs', 'zlib-rs\src\deflate\code_assign_tests.rs',
+    'zlib-rs\src\deflate\code_bits_tests.rs', 'zlib-rs\src\deflate\code_starts_tests.rs',
     'zlib-rs\src\deflate\pending.rs', 'zlib-rs\src\deflate\pending_tests.rs',
     'proofs\bit_flush.rs', 'zlib-rs\src\deflate\bit_flush_tests.rs',
     'proofs\bit_append.rs', 'zlib-rs\src\deflate\bit_append_tests.rs',
+    'zlib-rs\src\deflate\bit_send_tests.rs',
     'proofs\bit_overflow.rs', 'zlib-rs\src\deflate\bit_overflow_tests.rs',
     'specs\block_header.rs', 'proofs\block_header.rs',
+    'specs\encoder_block_cost.rs', 'proofs\encoder_block_cost.rs',
+    'zlib-rs\src\deflate\block_cost_tests.rs',
     'zlib-rs\src\deflate\block_header_tests.rs',
     'zlib-rs\src\crc32\constants.rs',
     'specs\bitreader.rs', 'proofs\bitreader.rs', 'specs\huffman.rs', 'proofs\huffman.rs',
@@ -768,6 +1469,7 @@ foreach ($file in $hashes.Keys) {
 }
 [ordered]@{
     command = 'cargo +1.99.1 verus verify --manifest-path <frozen-source>\verus\Cargo.toml --locked --target-dir <fresh> --fwd-verus-args-to roots -- --no-cheating --output-json'
+    cargo_build_target = $Target
     verifier = $version.Trim()
     solver = $solver.Trim()
     lifetime_checking = $true

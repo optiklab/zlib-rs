@@ -1,0 +1,136 @@
+[
+  {
+    "control": "equivalent-record-history-budget-append",
+    "exit": 0,
+    "verified": 1654,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "FDE1E1FBB92723930766A8F829F3DD7A993DC334B835A55D1DBD16147D278C0F",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "FDE1E1FBB92723930766A8F829F3DD7A993DC334B835A55D1DBD16147D278C0F"
+    }
+  },
+  {
+    "control": "equivalent-record-history-budget-storage-guard",
+    "exit": 0,
+    "verified": 1654,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "82F50C404D9B9A8155D70E0C27AF2D2A70096C90999DD08956D261A427AA1E53",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_buffer.rs": "82F50C404D9B9A8155D70E0C27AF2D2A70096C90999DD08956D261A427AA1E53"
+    }
+  },
+  {
+    "control": "wrong-record-history-budget-append",
+    "exit": 101,
+    "verified": 1653,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "EA58AC27810EA618BE534EE2BE1CBAF4A38CEC1B4486A698A3DFF00F34E5FA51",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "EA58AC27810EA618BE534EE2BE1CBAF4A38CEC1B4486A698A3DFF00F34E5FA51"
+    }
+  },
+  {
+    "control": "wrong-record-history-budget-storage-guard",
+    "exit": 101,
+    "verified": 1653,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E02238067DA8E2E497BEE98E9D1CCC60C2E62E5268209798DDF5F8FB03ADD07B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_buffer.rs": "E02238067DA8E2E497BEE98E9D1CCC60C2E62E5268209798DDF5F8FB03ADD07B"
+    }
+  },
+  {
+    "control": "wrong-record-history-budget-record-upper",
+    "exit": 101,
+    "verified": 1653,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F95EA89146B1F9D88CCB2C6908045B4835D443B45B28CFE9B92CAEF9505605D1",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "F95EA89146B1F9D88CCB2C6908045B4835D443B45B28CFE9B92CAEF9505605D1"
+    }
+  },
+  {
+    "control": "wrong-record-history-budget-record-lower",
+    "exit": 101,
+    "verified": 1653,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B372FD36DDF6F5247C7C83581698AC68F605F52A2305FF6EBAD9FD4596FCBFD0",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "B372FD36DDF6F5247C7C83581698AC68F605F52A2305FF6EBAD9FD4596FCBFD0"
+    }
+  },
+  {
+    "control": "wrong-record-history-budget-match-lower",
+    "exit": 101,
+    "verified": 1653,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "72A21925B9030CCD3F6D304A9262DB49E72CFCB2447EF9A3166338C35925119B",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "72A21925B9030CCD3F6D304A9262DB49E72CFCB2447EF9A3166338C35925119B"
+    }
+  },
+  {
+    "control": "wrong-record-history-budget-sum-upper",
+    "exit": 101,
+    "verified": 1653,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "AA67110FE155E581070212BE470F87FEB0A8F73E6B204BA404DC7AD597BF953D",
+    "mutated_files_sha256": {
+      "proofs\\encoder_symbols.rs": "AA67110FE155E581070212BE470F87FEB0A8F73E6B204BA404DC7AD597BF953D"
+    }
+  },
+  {
+    "control": "wrong-record-history-budget-constructor-upper",
+    "exit": 101,
+    "verified": 1653,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "DC224641D60DDEC4E84F6DDF58F458C38C4696C3AB50CD0409923CC8B83C0DDB",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_sequence.rs": "DC224641D60DDEC4E84F6DDF58F458C38C4696C3AB50CD0409923CC8B83C0DDB"
+    }
+  },
+  {
+    "control": "wrong-record-history-budget-constructor-lower",
+    "exit": 101,
+    "verified": 1653,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "319773B2BA303CF8A7972A7479DA96922940D57AE8B976AAE3D71BC0CF77865B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_sequence.rs": "319773B2BA303CF8A7972A7479DA96922940D57AE8B976AAE3D71BC0CF77865B"
+    }
+  },
+  {
+    "control": "equivalent-fixed-record-size-paired-weight",
+    "exit": 0,
+    "verified": 1654,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A274AF5530AB62F7CEF5331CB698D7A255DAD26AC034BC0D4F6A78247D1EAA21",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "A274AF5530AB62F7CEF5331CB698D7A255DAD26AC034BC0D4F6A78247D1EAA21",
+      "zlib-rs\\src\\deflate\\match_words.rs": "0F688B68E63EDB5D5FABC7473B08D9CD97FEA6250B6D27F988A9CE3F4A977773"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-size-paired-weight",
+    "exit": 101,
+    "verified": 1650,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "356D483AE4BE20F97B10AE6FAB4C9F4913FB0E471D113941844CF1C8EC03E1A3",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "356D483AE4BE20F97B10AE6FAB4C9F4913FB0E471D113941844CF1C8EC03E1A3",
+      "zlib-rs\\src\\deflate\\match_words.rs": "529797918CB129010A93490EF741D4676DD3DC4D6A173BDA2FB8DE8F70465902"
+    }
+  }
+]

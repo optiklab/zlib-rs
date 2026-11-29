@@ -1,0 +1,46 @@
+[
+  {
+    "control": "equivalent-encoder-symbol-record-order",
+    "exit": 0,
+    "verified": 1581,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "128F2F1F9FDEB50A0B7B2EC996071686C8D334ECBF5F6875F0CF3DCCD418CD2F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_buffer.rs": "128F2F1F9FDEB50A0B7B2EC996071686C8D334ECBF5F6875F0CF3DCCD418CD2F"
+    }
+  },
+  {
+    "control": "wrong-encoder-symbol-record-endian",
+    "exit": 101,
+    "verified": 1580,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "DDD59C7DA9B3045439A5E765F1459652780CB8629105D39F9E98A32B504EA90B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_buffer.rs": "DDD59C7DA9B3045439A5E765F1459652780CB8629105D39F9E98A32B504EA90B"
+    }
+  },
+  {
+    "control": "equivalent-encoder-symbol-record-byte",
+    "exit": 0,
+    "verified": 1581,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "85A641958BD0A6306F45CD40DC884DD16E48C6A66A71CDB3E37B018712D88A62",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_buffer.rs": "85A641958BD0A6306F45CD40DC884DD16E48C6A66A71CDB3E37B018712D88A62"
+    }
+  },
+  {
+    "control": "wrong-encoder-symbol-record-byte",
+    "exit": 101,
+    "verified": 1580,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "26C172DC19CAD4E4109B86BF7BCA43B7D816D8FF73390BD4E011D23FCBC5DE57",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_buffer.rs": "26C172DC19CAD4E4109B86BF7BCA43B7D816D8FF73390BD4E011D23FCBC5DE57"
+    }
+  }
+]

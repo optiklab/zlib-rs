@@ -1,0 +1,92 @@
+[
+  {
+    "control": "equivalent-dynamic-block-loop-eob-index",
+    "exit": 0,
+    "verified": 1679,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "90E6DEDE13AFFF92B3CC3DC7B6D384206F646B2B9C76B19FF33A7273926B6F1C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_block.rs": "90E6DEDE13AFFF92B3CC3DC7B6D384206F646B2B9C76B19FF33A7273926B6F1C"
+    }
+  },
+  {
+    "control": "wrong-dynamic-block-loop-eob-value",
+    "exit": 101,
+    "verified": 1678,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "4109C8CA793A5BD15704FE8745E374A478DE18433C553F1731849EB8A799359F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_block.rs": "4109C8CA793A5BD15704FE8745E374A478DE18433C553F1731849EB8A799359F"
+    }
+  },
+  {
+    "control": "wrong-dynamic-block-loop-skip-record",
+    "exit": 101,
+    "verified": 1678,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied at end of loop body",
+    "mutated_file_sha256": "FA26B53195DC5EB7D29B5D4D204A72CC12441760343AE3BBC86EDA55E4163652",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_block.rs": "FA26B53195DC5EB7D29B5D4D204A72CC12441760343AE3BBC86EDA55E4163652"
+    }
+  },
+  {
+    "control": "wrong-dynamic-block-loop-capacity",
+    "exit": 101,
+    "verified": 1678,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied before loop",
+    "mutated_file_sha256": "AA65FB70D41F5A0E2FAF796B944911830BB28F76293B05F26ABC93A93A58220B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_block.rs": "AA65FB70D41F5A0E2FAF796B944911830BB28F76293B05F26ABC93A93A58220B"
+    }
+  },
+  {
+    "control": "wrong-dynamic-block-loop-record-cost",
+    "exit": 101,
+    "verified": 1678,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D441C312C37C49D1BE439FC13EDEC69A1B72D3542225E323128F94EBC9C26076",
+    "mutated_files_sha256": {
+      "specs\\encoder_symbols.rs": "D441C312C37C49D1BE439FC13EDEC69A1B72D3542225E323128F94EBC9C26076"
+    }
+  },
+  {
+    "control": "wrong-dynamic-block-loop-eob-readiness",
+    "exit": 101,
+    "verified": 1678,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied before loop",
+    "mutated_file_sha256": "3004E79CA8A21EA819ABEAAED62251B95219F12F4B9A2CF08C0191BB911EFF58",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\dynamic_block.rs": "3004E79CA8A21EA819ABEAAED62251B95219F12F4B9A2CF08C0191BB911EFF58"
+    }
+  },
+  {
+    "control": "equivalent-fixed-record-size-paired-weight",
+    "exit": 0,
+    "verified": 1679,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "81384A973E9DCDAFDDAD1D453600E499C585A9944B59D4628880A41652B0B292",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "81384A973E9DCDAFDDAD1D453600E499C585A9944B59D4628880A41652B0B292",
+      "zlib-rs\\src\\deflate\\match_words.rs": "56BCCA397E9C6125F914A25973FD5624831B39BF5379DB13D82AB15058CEB59D"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-size-paired-weight",
+    "exit": 101,
+    "verified": 1675,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F39158D4177DD3F24AFDBB98A309A7742B664A7E1EF330FF1F5F4761A2AF70CB",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "F39158D4177DD3F24AFDBB98A309A7742B664A7E1EF330FF1F5F4761A2AF70CB",
+      "zlib-rs\\src\\deflate\\match_words.rs": "C5BDDEBC99D3E5A8530B7D5CC033306105983E16A7EFF40AF1D771334D395FED"
+    }
+  }
+]

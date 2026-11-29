@@ -59,15 +59,8 @@ macro_rules! traceln {
 }
 pub(crate) use traceln;
 
-macro_rules! trace {
-    ($($arg:tt)*) => {
-        #[cfg(feature = "ZLIB_DEBUG")]
-        {
-            eprint!($($arg)*)
-        }
-    };
-}
-pub(crate) use trace;
+mod trace;
+pub(crate) use trace::trace;
 
 macro_rules! cfg_select {
     ({ $($tt:tt)* }) => {{
@@ -189,15 +182,8 @@ impl TryFrom<i32> for DeflateFlush {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum InflateFlush {
-    #[default]
-    NoFlush = 0,
-    SyncFlush = 2,
-    Finish = 4,
-    Block = 5,
-    Trees = 6,
-}
+mod inflate_flush;
+pub use inflate_flush::InflateFlush;
 
 impl TryFrom<i32> for InflateFlush {
     type Error = ();
@@ -214,19 +200,8 @@ impl TryFrom<i32> for InflateFlush {
     }
 }
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-#[repr(i32)]
-pub enum ReturnCode {
-    Ok = 0,
-    StreamEnd = 1,
-    NeedDict = 2,
-    ErrNo = -1,
-    StreamError = -2,
-    DataError = -3,
-    MemError = -4,
-    BufError = -5,
-    VersionError = -6,
-}
+mod return_code;
+pub use return_code::ReturnCode;
 
 impl From<i32> for ReturnCode {
     fn from(value: i32) -> Self {

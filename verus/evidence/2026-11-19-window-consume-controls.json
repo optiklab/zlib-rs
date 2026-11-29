@@ -1,0 +1,147 @@
+[
+  {
+    "control": "equivalent-window-consume-cursor",
+    "exit": 0,
+    "verified": 1774,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "2499261F3081F1AD81DDA6BE240975AC01DCA21FAAFDE33F50386D941469EEA1",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_cursor.rs": "2499261F3081F1AD81DDA6BE240975AC01DCA21FAAFDE33F50386D941469EEA1"
+    }
+  },
+  {
+    "control": "equivalent-window-consume-lookahead",
+    "exit": 0,
+    "verified": 1774,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "062873A9B07818BADF7C0C31268A57CA1F70B8F3E0C71AC7C1061E82080DE10B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_cursor.rs": "062873A9B07818BADF7C0C31268A57CA1F70B8F3E0C71AC7C1061E82080DE10B"
+    }
+  },
+  {
+    "control": "wrong-window-consume-cursor",
+    "exit": 101,
+    "verified": 1773,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "3DCA9B94AD7FAFAB26209A09464EABA3E3317031C0476CBEA92BEA4BCD64190C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_cursor.rs": "3DCA9B94AD7FAFAB26209A09464EABA3E3317031C0476CBEA92BEA4BCD64190C"
+    }
+  },
+  {
+    "control": "wrong-window-consume-lookahead",
+    "exit": 101,
+    "verified": 1773,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5FAE0D6698F72193C0BA9C51372FC1AE8A8B68A98D355114E022037F0B302952",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_cursor.rs": "5FAE0D6698F72193C0BA9C51372FC1AE8A8B68A98D355114E022037F0B302952"
+    }
+  },
+  {
+    "control": "equivalent-window-consume-paired-cursor",
+    "exit": 0,
+    "verified": 1774,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "5D5056C1E0519C792B18A2EB3367EFB88EF76670A99D4DACE7E154CF760D1539",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_cursor.rs": "5D5056C1E0519C792B18A2EB3367EFB88EF76670A99D4DACE7E154CF760D1539"
+    }
+  },
+  {
+    "control": "wrong-window-consume-paired-half",
+    "exit": 101,
+    "verified": 1773,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "2802E8800E00C93A7AA52790EE4715C500677EECF3F1994A5D11EFD88A210F81",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_cursor.rs": "2802E8800E00C93A7AA52790EE4715C500677EECF3F1994A5D11EFD88A210F81"
+    }
+  },
+  {
+    "control": "equivalent-window-consume-input-bound",
+    "exit": 0,
+    "verified": 1774,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "36F15759D2ABD4868DB4D3BA933130D9C6E0F69729753A73214592837399F39B",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "36F15759D2ABD4868DB4D3BA933130D9C6E0F69729753A73214592837399F39B"
+    }
+  },
+  {
+    "control": "wrong-window-consume-input-predecessor",
+    "exit": 101,
+    "verified": 1772,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "226B7DCC3ECA927901479D7DF64571D8C74BD0A0CB7DDCE7EA2800068697804D",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "226B7DCC3ECA927901479D7DF64571D8C74BD0A0CB7DDCE7EA2800068697804D"
+    }
+  },
+  {
+    "control": "wrong-window-consume-input-tail",
+    "exit": 101,
+    "verified": 1773,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "B3B4252198CE91D1D0CCA1E79064EFB21A40C0CED0EBF13BF648F46B91E463EB",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "B3B4252198CE91D1D0CCA1E79064EFB21A40C0CED0EBF13BF648F46B91E463EB"
+    }
+  },
+  {
+    "control": "equivalent-window-read-paired-extension",
+    "exit": 0,
+    "verified": 1774,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "516D96BB9E461CBFEBD6E16883910BB151288E05191091CB205F28BDADB3CCA0",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_read.rs": "516D96BB9E461CBFEBD6E16883910BB151288E05191091CB205F28BDADB3CCA0"
+    }
+  },
+  {
+    "control": "wrong-window-read-paired-extension",
+    "exit": 101,
+    "verified": 1773,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "AC795117B40282E80DB209F8D5D5BF0E13C29397D08BDCDF8218962D76C9A415",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\window_read.rs": "AC795117B40282E80DB209F8D5D5BF0E13C29397D08BDCDF8218962D76C9A415"
+    }
+  },
+  {
+    "control": "equivalent-rle-window-paired-origin",
+    "exit": 0,
+    "verified": 1774,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "68EF56AD6FFC3BE999BA8AD64900636F77DFC64EA3785E1528D79D58D369CC84",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "68EF56AD6FFC3BE999BA8AD64900636F77DFC64EA3785E1528D79D58D369CC84",
+      "specs\\encoder_match_prefix.rs": "9B8AD9182D9AB7B0CED6D2CAF9866F812E9EFF8325A3E91F5E008764B2574152"
+    }
+  },
+  {
+    "control": "wrong-rle-window-paired-origin",
+    "exit": 101,
+    "verified": 1770,
+    "errors": 4,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "88F65C8775BA7AC4A96BA75170CC0B2D8431845F95D0B59749543D7EDB4DA6D4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "88F65C8775BA7AC4A96BA75170CC0B2D8431845F95D0B59749543D7EDB4DA6D4",
+      "specs\\encoder_match_prefix.rs": "94311965F3A3A56E97F0D4048956281377985656E5DCFD93E6A93F5D08ADFB54"
+    }
+  }
+]

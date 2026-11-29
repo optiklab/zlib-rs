@@ -1,0 +1,158 @@
+[
+  {
+    "control": "equivalent-fixed-budget-word",
+    "exit": 0,
+    "verified": 1660,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0BA78C9BEEC2E30E26CF2BF2F090343796E9C114D3E6F92582A7FAABD87791E1",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "0BA78C9BEEC2E30E26CF2BF2F090343796E9C114D3E6F92582A7FAABD87791E1"
+    }
+  },
+  {
+    "control": "wrong-fixed-budget-word",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "599E2109A53D2ACDFE1E95D1EB96FFB7D38DDB73F1F5578AFFC5C2244303CC79",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "599E2109A53D2ACDFE1E95D1EB96FFB7D38DDB73F1F5578AFFC5C2244303CC79"
+    }
+  },
+  {
+    "control": "equivalent-fixed-record-size-paired-weight",
+    "exit": 0,
+    "verified": 1660,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A274AF5530AB62F7CEF5331CB698D7A255DAD26AC034BC0D4F6A78247D1EAA21",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "A274AF5530AB62F7CEF5331CB698D7A255DAD26AC034BC0D4F6A78247D1EAA21",
+      "zlib-rs\\src\\deflate\\match_words.rs": "8CA30AC1301C3C5C37DC11934619A38F498CF077841A05A5607E341ADF55A560"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-size-paired-weight",
+    "exit": 101,
+    "verified": 1656,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "356D483AE4BE20F97B10AE6FAB4C9F4913FB0E471D113941844CF1C8EC03E1A3",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "356D483AE4BE20F97B10AE6FAB4C9F4913FB0E471D113941844CF1C8EC03E1A3",
+      "zlib-rs\\src\\deflate\\match_words.rs": "1ECC21DBB887133C13A4CF3B85D0014FA58DF6018AA50B52BD99C3D727BDF61C"
+    }
+  },
+  {
+    "control": "equivalent-fixed-record-word-guard",
+    "exit": 0,
+    "verified": 1660,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "6EB0643682DDEC1B7FB27F3B61353E2395BC86DE1B92F8DB80094B1A988A3E45",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "6EB0643682DDEC1B7FB27F3B61353E2395BC86DE1B92F8DB80094B1A988A3E45"
+    }
+  },
+  {
+    "control": "equivalent-fixed-record-word-index",
+    "exit": 0,
+    "verified": 1660,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "633875AEEC14E06F1A96A1ED607C18CE46E5FABFBA95C5BB8203E9A397AD019C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "633875AEEC14E06F1A96A1ED607C18CE46E5FABFBA95C5BB8203E9A397AD019C"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-word-guard",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "524364D9C59E48F7E6454781CE0515553DD540D52EE6BA8A52A458888D159C5C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "524364D9C59E48F7E6454781CE0515553DD540D52EE6BA8A52A458888D159C5C"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-word-index",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "31FF734E4CE8EA535DB0738DC8875ECD5C2F06AB3375C1FED499E9B915996CA0",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "31FF734E4CE8EA535DB0738DC8875ECD5C2F06AB3375C1FED499E9B915996CA0"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-word-literal-code",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1C6E3E887491E48F773DF29159F710AC3845E460429E8E3769CB7FF112A27DD0",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "1C6E3E887491E48F773DF29159F710AC3845E460429E8E3769CB7FF112A27DD0"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-word-literal-width",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "59FB447F384A3CA6BE99E6D00A72ADDBB111A66B122386A87B93642EE9D27039",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "59FB447F384A3CA6BE99E6D00A72ADDBB111A66B122386A87B93642EE9D27039"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-word-match-distance",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "C01833642FF027ADE9E181167A263BF7F2348FF074EF4E396FE56DE5DF7460DA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "C01833642FF027ADE9E181167A263BF7F2348FF074EF4E396FE56DE5DF7460DA"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-word-match-length",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "8FDAD75EF879788DE6E8B3AC51E5B1E30E77507879431FDE2633ACA3C98EEFD8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "8FDAD75EF879788DE6E8B3AC51E5B1E30E77507879431FDE2633ACA3C98EEFD8"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-word-cost",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "4CEF5BBF308ACA0D730B8EF91A9A45BAEB2150D6F1D8971719836A3AE7A9B576",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "4CEF5BBF308ACA0D730B8EF91A9A45BAEB2150D6F1D8971719836A3AE7A9B576"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-word-lower",
+    "exit": 101,
+    "verified": 1659,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "FF287933D301BA53BDC0347C2E7012BC0A000D1F86058835B0780B961C2B5DE0",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "FF287933D301BA53BDC0347C2E7012BC0A000D1F86058835B0780B961C2B5DE0"
+    }
+  }
+]

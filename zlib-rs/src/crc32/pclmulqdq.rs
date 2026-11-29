@@ -16,15 +16,7 @@ const fn reg(input: [u32; 4]) -> __m128i {
     unsafe { core::mem::transmute(input) }
 }
 
-/// # Safety
-///
-/// The methods of this struct should only be used on x86_64 systems that support the `pclmulqdq`
-/// instruction, and SSE2 and SSE4.1 instruction sets.
-#[derive(Debug, Clone, Copy)]
-#[cfg(target_arch = "x86_64")]
-pub(crate) struct Accumulator {
-    pub(super) fold: [__m128i; 4],
-}
+pub(crate) use super::fold_state::Accumulator;
 
 #[cfg(target_arch = "x86_64")]
 impl Accumulator {

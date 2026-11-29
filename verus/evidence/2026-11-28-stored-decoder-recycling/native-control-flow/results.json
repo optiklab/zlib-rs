@@ -1,0 +1,220 @@
+{
+  "scope": "Native/quality checks guarded against accepted source and additional harness inputs",
+  "decoder_control_flow_only": true,
+  "reader_input": true,
+  "gzip_strings": true,
+  "header_storage": true,
+  "reader_owner": true,
+  "reader_cursor": true,
+  "reader_rewind": true,
+  "reader_parsers": true,
+  "reader_chunks": true,
+  "reader_payload": true,
+  "reader_header": true,
+  "reader_tables": true,
+  "reset_keep": true,
+  "dictionary_install": true,
+  "back_config": true,
+  "reader_schedules": true,
+  "encoder_window": true,
+  "encoder_slide": true,
+  "symbol_owner": true,
+  "symbol_writes": true,
+  "symbol_matches": true,
+  "symbol_clone": true,
+  "owned_huffman": true,
+  "owned_rle": true,
+  "rle_counter": true,
+  "hash_slide": true,
+  "hash_chain": true,
+  "hash_head": true,
+  "hash_insert": true,
+  "hash_value": true,
+  "hash_producers": true,
+  "hash_input": true,
+  "hash_batch": true,
+  "hash_rolling_batch": true,
+  "hash_batches_final": true,
+  "hash_batch_release": true,
+  "hash_history": true,
+  "persistent_window": true,
+  "persistent_tables": true,
+  "persistent_decoder": true,
+  "persistent_symbols": true,
+  "pending_owner": true,
+  "pending_bits": true,
+  "bit_writer_owner": true,
+  "stored_frame_owner": true,
+  "fixed_frame_owner": true,
+  "dynamic_frame_owner": true,
+  "bit_writer_codes": true,
+  "bit_writer_frames": true,
+  "bit_writer_stored": true,
+  "state_block_reset": true,
+  "pending_output": true,
+  "pending_output_accounting": true,
+  "pending_raw_output": true,
+  "bit_writer_output": true,
+  "bit_writer_output_schedules": true,
+  "bit_writer_output_progress": true,
+  "input_accounting": true,
+  "stored_direct_header": true,
+  "stored_state": true,
+  "stored_history": true,
+  "stored_stream": true,
+  "stored_direct_stream": true,
+  "stored_direct_batch": true,
+  "stored_raw_stream": true,
+  "stored_controller_history": true,
+  "stored_roundtrip": true,
+  "stored_decoder_state": true,
+  "stored_dispatch": true,
+  "stored_decoder_control": true,
+  "stored_decoder_schedules": true,
+  "stored_decoder_io": true,
+  "stored_decoder_calls": true,
+  "stored_decoder_call_io": true,
+  "stored_decoder_frames": true,
+  "stored_decoder_history": true,
+  "stored_decoder_controller": true,
+  "stored_decoder_terminal": true,
+  "stored_decoder_cross_phase": true,
+  "stored_decoder_cross_phase_history": true,
+  "stored_decoder_cross_frame": true,
+  "stored_decoder_construction": true,
+  "stored_decoder_recycling": true,
+  "acceptance": "Q:\\src\\zlib-rs-optiklab\\verus\\evidence\\2026-11-28-stored-decoder-recycling\\full-x86\\results.json",
+  "acceptance_sha256": "03592542E2F3F8E828018F74946D68006016571F69CA19B7251F64FF98A8B41B",
+  "runner_sha256": "C531720399848C98D3BFD85F3B32B8EF5CBBCBE69DEE53A8C91CC5E3748956B3",
+  "source_inputs": 497,
+  "additional_native_inputs": [
+    {
+      "path": "Cargo.lock",
+      "sha256": "53DDB99B019A858D8B20C55CE3DC9662D274BBEA7B5B74B817D5BE1A9C19D5E2"
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "127BCC512A0773F95ED496402588FF64E19387ADC4CEAC777F8D642F7310C74E"
+    },
+    {
+      "path": "libz-rs-sys\\Cargo.toml",
+      "sha256": "8805503A133CE8B644F06606BC2B5B64FBBB9F5C9EF293736A5AD3720B3305C6"
+    },
+    {
+      "path": "libz-rs-sys\\src\\gz.rs",
+      "sha256": "173CFC72BDEBEA12B4580AC561EFB9411EA28ACA3F5908CDD50F9B329564061E"
+    },
+    {
+      "path": "libz-rs-sys\\src\\lib.rs",
+      "sha256": "A3E8BAEF4D10DF7B7469BFEB4F0D66E288711D6974C8611B19577DFD743720EE"
+    },
+    {
+      "path": "libz-rs-sys\\src\\test-data\\example.gz",
+      "sha256": "9FABF7976E0F5E5DC9F7124AEEB0EFCF2083989D418AA0094590D5DF3F7CC088"
+    },
+    {
+      "path": "libz-rs-sys\\src\\test-data\\example.txt",
+      "sha256": "94A0EFA899D05D95B019AA45995085240CF0727F975D06198521FECA376B894F"
+    },
+    {
+      "path": "libz-rs-sys\\src\\test-data\\incomplete-magic.gz",
+      "sha256": "FFE679BB831C95B67DC17819C63C5090D221AAC6F4C7BF530F594AB43D21FA1E"
+    },
+    {
+      "path": "libz-rs-sys\\src\\test-data\\magic-only.gz",
+      "sha256": "EE98DC6AF27A9F1C8CC4AAA2FD05B5F6E7C98F51390253A5263B0D096C3510FE"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\deflate_prime.rs",
+      "sha256": "EEE4B1DA264A1758A978E3FD45225E61B1A699721B737225D1EEEA060A7C48FA"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\deflate_reset_pending.rs",
+      "sha256": "0A749C6CB13C11D678B0BCD5A0AB2114453871B30366EA4FCEF31D8C1D1348EB"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\dynamic_header.rs",
+      "sha256": "0AEE05FB391C0284545936204D875916600CBD79AF476FD66DD94D56F9F22C2F"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\gzip_header.rs",
+      "sha256": "5D04EB11AB6A640557CB6E249F025F87FB0253CB5E4F1E298FB9DB39176662BC"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\inflate_mark.rs",
+      "sha256": "9CFDAE9A5270B35C40DB9E0A71B8DC676D6EB9DA182BCC9736AB32BF32342188"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\inflate_match.rs",
+      "sha256": "6D0E63A793A97E4EA95904A83FBC15B50894894FB9E0849F01CC4A97736F0A2D"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\inflate_reset.rs",
+      "sha256": "F45D5CCDB4ADC02360CF2CA5F0C45C19096DF9522B05863445D3367E877F3E3D"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\inflate_sync.rs",
+      "sha256": "9518C5A450CFABDEE7D8E5D1BAC21ED563E167989086BF78A3C11813981CF84D"
+    },
+    {
+      "path": "libz-rs-sys\\tests\\zlib_header.rs",
+      "sha256": "C84BAF714B856C47462F8A78D0A078923CA03BB532FB040FE73146B0910271D6"
+    },
+    {
+      "path": "verus\\experiments\\output-frame\\Cargo.lock",
+      "sha256": "99BEC1E9B5E84032E162EF41897E88583040971C4DB5B86811AF1137394CC7DB"
+    },
+    {
+      "path": "verus\\experiments\\output-frame\\Cargo.toml",
+      "sha256": "CCE6C6E571698BBFCDD17F70D015CE4760A70F02746D93470ADBD171C3228B03"
+    },
+    {
+      "path": "verus\\experiments\\output-frame\\src\\main.rs",
+      "sha256": "809E3EBBD8914DA7CDF23019485CB92CC12FFFDE3ABFC315AE962FA6524567A2"
+    },
+    {
+      "path": "zlib-rs\\Cargo.toml",
+      "sha256": "97327709C220371DFDE23BE737C646EFFFC5F100A02B17EA3887D5EE39A5BC44"
+    }
+  ],
+  "runs": [
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "-p",
+        "libz-rs-sys",
+        "--test",
+        "inflate_sync",
+        "--test",
+        "inflate_mark",
+        "--locked",
+        "--target",
+        "x86_64-pc-windows-msvc"
+      ],
+      "exit": 0,
+      "log": "c-api-control-flow-x86_64-pc-windows-msvc.log",
+      "sha256": "FD4F824C329D34140DA213BA44335AB2427BCEA313C3B5D56DE4DEE87AE506AA"
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.100.0",
+        "test",
+        "-p",
+        "libz-rs-sys",
+        "--test",
+        "inflate_sync",
+        "--test",
+        "inflate_mark",
+        "--locked",
+        "--target",
+        "i686-pc-windows-msvc"
+      ],
+      "exit": 0,
+      "log": "c-api-control-flow-i686-pc-windows-msvc.log",
+      "sha256": "9D3F4FEA22B8459FD73DC49C88D0E2E668451F4369C8B4D7CC4D9A84136CF902"
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+[
+  {
+    "control": "equivalent-header-run-emission-step",
+    "exit": 0,
+    "verified": 1699,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D8A94F360C7250FDB4A9CE887056389ED1FE09BFE68BF12E19A74556E06BCE6A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "D8A94F360C7250FDB4A9CE887056389ED1FE09BFE68BF12E19A74556E06BCE6A"
+    }
+  },
+  {
+    "control": "equivalent-header-run-emission-literal",
+    "exit": 0,
+    "verified": 1699,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "A9A965795CCD2B3A260195D8FB8A4D7891B5781DF60C5514F939EA3C07BDEBFC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "A9A965795CCD2B3A260195D8FB8A4D7891B5781DF60C5514F939EA3C07BDEBFC"
+    }
+  },
+  {
+    "control": "wrong-header-run-emission-boundary",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "03A0CDBD5BD95656C2D55F65989BEBCDCDF9447ACD7EF206F8B027C5BC4CE77F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "03A0CDBD5BD95656C2D55F65989BEBCDCDF9447ACD7EF206F8B027C5BC4CE77F"
+    }
+  },
+  {
+    "control": "wrong-header-run-emission-literal-extra",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "D1637726E80C6103B36CBED7E1B9456E50E39175DD9E2AEDCEF0FB244192CA31",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "D1637726E80C6103B36CBED7E1B9456E50E39175DD9E2AEDCEF0FB244192CA31"
+    }
+  },
+  {
+    "control": "wrong-header-run-emission-repeat-extra",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "63FCB606125ECBC5580BD17D08CB404B86E982BDFD67AE2BDC518FB986828217",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "63FCB606125ECBC5580BD17D08CB404B86E982BDFD67AE2BDC518FB986828217"
+    }
+  },
+  {
+    "control": "wrong-header-run-emission-skip-first",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "8048B9AE14EDDC3ECD780D602C15B83799B6A55F09160824CE297839AB27B072",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "8048B9AE14EDDC3ECD780D602C15B83799B6A55F09160824CE297839AB27B072"
+    }
+  },
+  {
+    "control": "wrong-header-run-emission-skip-middle",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "60605540186D4DF3F41749F3142EEA085FACCB7F0E35CDF5AC4388FA5447E590",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "60605540186D4DF3F41749F3142EEA085FACCB7F0E35CDF5AC4388FA5447E590"
+    }
+  },
+  {
+    "control": "wrong-header-run-emission-capacity",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "F6D94D6C8E8486F84918470ED89111F9B96E3A3090CC8D5406CF8853EECCE82D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "F6D94D6C8E8486F84918470ED89111F9B96E3A3090CC8D5406CF8853EECCE82D"
+    }
+  },
+  {
+    "control": "wrong-header-run-emission-domain",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "3A23962134B1B642D8D3E342CEDC8F4D6BFA6CAF4CF198DC5D71C8180D9B702F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "3A23962134B1B642D8D3E342CEDC8F4D6BFA6CAF4CF198DC5D71C8180D9B702F"
+    }
+  },
+  {
+    "control": "wrong-header-run-emission-bit-order",
+    "exit": 101,
+    "verified": 1697,
+    "errors": 2,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "E0BA0D31015BE5A2947C337E7E7B7AF3C47700EF4B159883905A61471CA65E5A",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_runs.rs": "E0BA0D31015BE5A2947C337E7E7B7AF3C47700EF4B159883905A61471CA65E5A"
+    }
+  },
+  {
+    "control": "wrong-header-run-plan-first",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "8182791EA684EFB2105DE854CB195D7703AAE977084FD7E8F46B1F1BBE9CE947",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "8182791EA684EFB2105DE854CB195D7703AAE977084FD7E8F46B1F1BBE9CE947"
+    }
+  },
+  {
+    "control": "wrong-header-run-plan-long",
+    "exit": 101,
+    "verified": 1698,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "201B6AC4753CD72185F78CE30E0F853ECE2BAB6DA5BA104F095AC5D1038AD33C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "201B6AC4753CD72185F78CE30E0F853ECE2BAB6DA5BA104F095AC5D1038AD33C"
+    }
+  },
+  {
+    "control": "equivalent-header-run-plan-paired-symbol",
+    "exit": 0,
+    "verified": 1699,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "6E78C8DC4FD99F002E36D25EFEA5C7818DCBFAC830EB40D0B25102D57F582DBC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "6E78C8DC4FD99F002E36D25EFEA5C7818DCBFAC830EB40D0B25102D57F582DBC",
+      "specs\\encoder_tree_runs.rs": "57442AD522AA0F421839F7DB34294370FDC77D6D94BA8397A886678D3A9F8523"
+    }
+  },
+  {
+    "control": "wrong-header-run-plan-paired-symbol",
+    "exit": 101,
+    "verified": 1697,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "DB8E111BAD9A59395A4C7B5B803851C55E1D8B7A1CD476DBC70824A978982632",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\header_run.rs": "DB8E111BAD9A59395A4C7B5B803851C55E1D8B7A1CD476DBC70824A978982632",
+      "specs\\encoder_tree_runs.rs": "D9D1BBEFE4386D88E6958F251825A0D4C580690A466AA094C58971FE95471AA0"
+    }
+  }
+]

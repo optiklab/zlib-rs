@@ -1,0 +1,59 @@
+[
+  {
+    "control": "equivalent-encoder-products-short-prefix",
+    "exit": 0,
+    "verified": 1401,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "AF0D1A0458303404C85020453B86203375C9297B7B6AE341D5887755E3C68C05",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_weight.rs": "AF0D1A0458303404C85020453B86203375C9297B7B6AE341D5887755E3C68C05"
+    }
+  },
+  {
+    "control": "wrong-encoder-products-short-prefix",
+    "exit": 101,
+    "verified": 1397,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "EB1747C764406742558CD64790EB6582D23170759C16003C7439E62C1ADF0003",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_weight.rs": "EB1747C764406742558CD64790EB6582D23170759C16003C7439E62C1ADF0003"
+    }
+  },
+  {
+    "control": "wrong-encoder-reassign-rank-boundary",
+    "exit": 101,
+    "verified": 1399,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "47C4E75FB348DF49B1DEE3AFFB200D968440BBEE438C44058F7AF51D5F2FDC9C",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_reassign.rs": "47C4E75FB348DF49B1DEE3AFFB200D968440BBEE438C44058F7AF51D5F2FDC9C"
+    }
+  },
+  {
+    "control": "equivalent-encoder-reassign-paired-terminal-level",
+    "exit": 0,
+    "verified": 1401,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D9444DB0FD9BCF4111172D3B9E7EBBAC79D500A1BD95F259C4CB5A6614A3E25C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\length_reassign.rs": "D9444DB0FD9BCF4111172D3B9E7EBBAC79D500A1BD95F259C4CB5A6614A3E25C",
+      "specs\\encoder_length_reassign.rs": "1A6A571CDC68DB0D6EB077FDE424BDBBCD378617894C7DC7658D85FC79E1FFE6"
+    }
+  },
+  {
+    "control": "wrong-encoder-reassign-paired-terminal-level",
+    "exit": 101,
+    "verified": 1398,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A2232340CD48828D5D13F057D25F521264B8AC9D03658D53FBC59A6C92713E5F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\length_reassign.rs": "A2232340CD48828D5D13F057D25F521264B8AC9D03658D53FBC59A6C92713E5F",
+      "specs\\encoder_length_reassign.rs": "31B326BA45CB03206A739EDBEC526005BD7EA57E515F1420FC9EEEB0ED578B48"
+    }
+  }
+]

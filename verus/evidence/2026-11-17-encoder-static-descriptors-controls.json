@@ -1,0 +1,112 @@
+[
+  {
+    "control": "equivalent-encoder-descriptor-literal-base",
+    "exit": 0,
+    "verified": 1535,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "1A3669405BAC41216E26A472C515E5EB9F3F29549501DCC0CA03F29043734D0D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tree_desc.rs": "1A3669405BAC41216E26A472C515E5EB9F3F29549501DCC0CA03F29043734D0D"
+    }
+  },
+  {
+    "control": "wrong-encoder-descriptor-literal-base",
+    "exit": 101,
+    "verified": 1534,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "67846D470EC1E4F61DC8D183629BF2808DCA7D2C3B2C2C475D6573ECBFB7F9CC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tree_desc.rs": "67846D470EC1E4F61DC8D183629BF2808DCA7D2C3B2C2C475D6573ECBFB7F9CC"
+    }
+  },
+  {
+    "control": "wrong-encoder-descriptor-distance-extras",
+    "exit": 101,
+    "verified": 1534,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D06290AE0D0A19026143733E1D1F3B744AE1D6FA1234C0D3154FC208089B17EF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tree_desc.rs": "D06290AE0D0A19026143733E1D1F3B744AE1D6FA1234C0D3154FC208089B17EF"
+    }
+  },
+  {
+    "control": "wrong-encoder-descriptor-distance-table",
+    "exit": 101,
+    "verified": 1534,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1DC54D0201A760FE20558B440A03E75674CABECD7FB3BDEBD0B027BACD68012D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tree_desc.rs": "1DC54D0201A760FE20558B440A03E75674CABECD7FB3BDEBD0B027BACD68012D"
+    }
+  },
+  {
+    "control": "wrong-encoder-descriptor-repeat-elements",
+    "exit": 101,
+    "verified": 1534,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "5D6713F98C5D56D4DCDF0EEAB7C7B20C08E040C956B61E14A85BB9DE05DD1AEE",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tree_desc.rs": "5D6713F98C5D56D4DCDF0EEAB7C7B20C08E040C956B61E14A85BB9DE05DD1AEE"
+    }
+  },
+  {
+    "control": "wrong-encoder-descriptor-repeat-limit",
+    "exit": 101,
+    "verified": 1534,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "2802215D7F5C5DF32BFF148E28522B67E5C0D54313552F89FC0C2FC0587DB8C3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_parameters.rs": "2802215D7F5C5DF32BFF148E28522B67E5C0D54313552F89FC0C2FC0587DB8C3"
+    }
+  },
+  {
+    "control": "wrong-encoder-descriptor-header-order",
+    "exit": 101,
+    "verified": 1534,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F111EB8C11E6CF0D2679C9F401BBFF43C836C1EEEE2F96FEBBD3B0B7BD00BAFA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tree_desc.rs": "F111EB8C11E6CF0D2679C9F401BBFF43C836C1EEEE2F96FEBBD3B0B7BD00BAFA"
+    }
+  },
+  {
+    "control": "equivalent-encoder-descriptor-literal-initializer",
+    "exit": 0,
+    "verified": 1535,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "2F5EDDBD872D8611E17795B69D045060267DF3BCE8E685A37489CCBF21DD1997",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tables.rs": "2F5EDDBD872D8611E17795B69D045060267DF3BCE8E685A37489CCBF21DD1997"
+    }
+  },
+  {
+    "control": "wrong-encoder-descriptor-literal-initializer",
+    "exit": 101,
+    "verified": 1534,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "FC839F801E620D22086DDE6FD7ADC4952D86FA69CA196ACF15A7171016B47832",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tables.rs": "FC839F801E620D22086DDE6FD7ADC4952D86FA69CA196ACF15A7171016B47832"
+    }
+  },
+  {
+    "control": "wrong-encoder-descriptor-distance-initializer",
+    "exit": 101,
+    "verified": 1534,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1EED347A258C5E71638BA431CB43A99744F5ED135E55CB6AA82EBCBE1459D8D7",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_tables.rs": "1EED347A258C5E71638BA431CB43A99744F5ED135E55CB6AA82EBCBE1459D8D7"
+    }
+  }
+]

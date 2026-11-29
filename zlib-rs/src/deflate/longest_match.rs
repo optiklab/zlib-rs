@@ -212,7 +212,7 @@ fn longest_match_help<const SLOW: bool>(
                         break;
                     }
                     // Compute the number of leading bytes that match.
-                    let cmp_len = cmp.to_le().trailing_zeros() as usize / 8;
+                    let cmp_len = super::match_prefix::zero_bytes(cmp.to_le());
                     if cmp_len > best_len {
                         // The match is fully contained within the 8 bytes just compared,
                         // so we know the match length without needing to do the more

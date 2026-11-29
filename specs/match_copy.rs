@@ -4,7 +4,7 @@ use vstd::prelude::*;
 verus! {
 
 // RFC 1951 section 3.2.3: an overlapping match repeats the last distance bytes.
-pub(crate) open spec fn repeated(history: Seq<u8>, distance: nat, length: nat) -> Seq<u8>
+pub open spec fn repeated(history: Seq<u8>, distance: nat, length: nat) -> Seq<u8>
     recommends 0 < distance <= history.len(),
 {
     Seq::new(length, |i: int| history[history.len() - distance + i % (distance as int)])

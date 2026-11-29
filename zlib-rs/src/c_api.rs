@@ -1,22 +1,17 @@
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
 
-use core::ffi::{c_char, c_int, c_uchar, c_uint, c_ulong, c_void};
+use core::ffi::{c_char, c_int};
 
 use crate::allocate::Allocator;
 
-pub type alloc_func = unsafe extern "C" fn(voidpf, uInt, uInt) -> voidpf;
-pub type free_func = unsafe extern "C" fn(voidpf, voidpf);
-
-pub type Bytef = u8;
-pub type in_func = unsafe extern "C" fn(*mut c_void, *mut *const c_uchar) -> c_uint;
-pub type out_func = unsafe extern "C" fn(*mut c_void, *mut c_uchar, c_uint) -> c_int;
-pub type uInt = c_uint;
-pub type uLong = c_ulong;
-pub type uLongf = c_ulong;
-pub type voidp = *mut c_void;
-pub type voidpc = *const c_void;
-pub type voidpf = *mut c_void;
+mod header;
+mod types;
+pub use header::gz_header;
+pub use types::{
+    alloc_func, free_func, in_func, out_func, uInt, uLong, uLongf, voidp, voidpc, voidpf, Bytef,
+};
+pub(crate) use types::{z_checksum, z_size};
 
 /// The current stream state
 ///
@@ -122,10 +117,6 @@ impl z_stream {
     }
 }
 
-// // zlib stores Adler-32 and CRC-32 checksums in unsigned long; zlib-ng uses uint32_t.
-pub(crate) type z_size = c_ulong;
-pub(crate) type z_checksum = c_ulong;
-
 // opaque to the user
 pub enum internal_state {}
 
@@ -166,39 +157,6 @@ pub const Z_FIXED: c_int = 4;
 pub const Z_DEFAULT_STRATEGY: c_int = 0;
 
 pub type gz_headerp = *mut gz_header;
-
-/// gzip header information passed to and from zlib routines.
-/// See RFC 1952 for more details on the meanings of these fields.
-#[derive(Debug)]
-#[repr(C)]
-pub struct gz_header {
-    /// true if compressed data believed to be text
-    pub text: i32,
-    /// modification time
-    pub time: c_ulong,
-    /// extra flags (not used when writing a gzip file)
-    pub xflags: i32,
-    /// operating system
-    pub os: i32,
-    /// pointer to extra field or NULL if none
-    pub extra: *mut u8,
-    /// extra field length (valid if extra != NULL)
-    pub extra_len: u32,
-    /// space at extra (only when reading header)
-    pub extra_max: u32,
-    /// pointer to zero-terminated file name or NULL
-    pub name: *mut u8,
-    /// space at name (only when reading header)
-    pub name_max: u32,
-    /// pointer to zero-terminated comment or NULL
-    pub comment: *mut u8,
-    /// space at comment (only when reading header)
-    pub comm_max: u32,
-    /// true if there was or will be a header crc
-    pub hcrc: i32,
-    /// true when done reading gzip header (not used when writing a gzip file)
-    pub done: i32,
-}
 
 impl Default for gz_header {
     fn default() -> Self {

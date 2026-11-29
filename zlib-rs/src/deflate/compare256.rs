@@ -38,6 +38,7 @@ fn compare256(src0: &[u8; 256], src1: &[u8; 256]) -> usize {
     rust::compare256(src0, src1)
 }
 
+#[cfg(test)]
 pub fn compare256_rle_slice(byte: u8, src: &[u8]) -> usize {
     rust::compare256_rle(byte, src)
 }
@@ -56,33 +57,82 @@ pub const fn first_chunk<T, const N: usize>(slice: &[T]) -> Option<&[T; N]> {
 mod rust {
 
     pub fn compare256(src0: &[u8; 256], src1: &[u8; 256]) -> usize {
-        // only unrolls 4 iterations; zlib-ng unrolls 8
-        src0.iter().zip(src1).take_while(|(x, y)| x == y).count()
+        crate::deflate::match_prefix::compare(src0, src1)
     }
 
     // run-length encoding
+    #[cfg(test)]
     pub fn compare256_rle(byte: u8, src: &[u8]) -> usize {
         assert!(src.len() >= 256, "too short {}", src.len());
 
-        let sv = u64::from_ne_bytes([byte; 8]);
-        let mut len = 0;
+        crate::deflate::match_prefix::rle(byte, &src[..256])
+    }
 
-        // this optimizes well because we statically limit the slice to 256 bytes.
-        // the loop gets unrolled 4 times automatically.
-        for chunk in src[..256].chunks_exact(8) {
-            let mv = u64::from_le_bytes(chunk.try_into().unwrap());
-
-            let diff = sv ^ mv;
-
-            if diff > 0 {
-                let match_byte = diff.trailing_zeros() / 8;
-                return len + match_byte as usize;
-            }
-
-            len += 8
+    #[test]
+    fn test_zero_word_prefix() {
+        assert_eq!(crate::deflate::match_prefix::zero_bytes(0), 8);
+        for bit in 0..64 {
+            assert_eq!(
+                crate::deflate::match_prefix::zero_bytes(1u64 << bit),
+                bit / 8
+            );
+            assert_eq!(
+                crate::deflate::match_prefix::zero_bytes(u64::MAX << bit),
+                bit / 8
+            );
         }
+    }
 
-        256
+    #[test]
+    fn test_xor_word_matching_prefix() {
+        for left in [0u64, u64::MAX, 0x0123_4567_89ab_cdef, 0x8080_0101_ff00_55aa] {
+            for bit in 0..=64 {
+                let difference = if bit == 64 { 0 } else { u64::MAX << bit };
+                let right = left ^ difference;
+                let expected = left
+                    .to_le_bytes()
+                    .iter()
+                    .zip(right.to_le_bytes().iter())
+                    .take_while(|(a, b)| a == b)
+                    .count();
+                assert_eq!(
+                    crate::deflate::match_prefix::zero_bytes(left ^ right),
+                    expected
+                );
+                assert_eq!(
+                    crate::deflate::match_prefix::zero_bytes(right ^ left),
+                    expected
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_xor_word_reconstructs_overlapping_history() {
+        let position = 32;
+        for distance in [1, 2, 7, 8, 32] {
+            for mismatch in 0..=8 {
+                let mut input: Vec<u8> = (0..position + 8)
+                    .map(|index| (index % distance) as u8)
+                    .collect();
+                if mismatch < 8 {
+                    input[position + mismatch] ^= 0x80;
+                }
+                let left = u64::from_le_bytes(input[position..position + 8].try_into().unwrap());
+                let right = u64::from_le_bytes(
+                    input[position - distance..position - distance + 8]
+                        .try_into()
+                        .unwrap(),
+                );
+                let count = crate::deflate::match_prefix::zero_bytes(left ^ right);
+                assert_eq!(count, mismatch);
+                let mut decoded = input[..position].to_vec();
+                for _ in 0..count {
+                    decoded.push(decoded[decoded.len() - distance]);
+                }
+                assert_eq!(decoded, input[..position + count]);
+            }
+        }
     }
 
     #[test]
@@ -90,27 +140,433 @@ mod rust {
         let str1 = [b'a'; super::MAX_COMPARE_SIZE];
         let mut str2 = [b'a'; super::MAX_COMPARE_SIZE];
 
+        assert_eq!(compare256(&str1, &str2), super::MAX_COMPARE_SIZE);
         for i in 0..str1.len() {
             str2[i] = 0;
 
             let match_len = compare256(&str1, &str2);
             assert_eq!(match_len, i);
+            assert_eq!(compare256(&str2, &str1), i);
 
             str2[i] = b'a';
         }
     }
 
     #[test]
+    fn test_compare256_reconstructs_overlapping_history() {
+        let position = 512;
+        for distance in [1, 2, 7, 32, 256, 512] {
+            for mismatch in [0, 1, 7, 255, 256] {
+                let mut input: Vec<u8> = (0..position + 256)
+                    .map(|index| (index % distance) as u8)
+                    .collect();
+                if mismatch < 256 {
+                    input[position + mismatch] ^= 0x80;
+                }
+                let left: &[u8; 256] = input[position..position + 256].try_into().unwrap();
+                let right: &[u8; 256] = input[position - distance..position - distance + 256]
+                    .try_into()
+                    .unwrap();
+                let count = compare256(left, right);
+                assert_eq!(count, mismatch);
+                let mut decoded = input[..position].to_vec();
+                for _ in 0..count {
+                    decoded.push(decoded[decoded.len() - distance]);
+                }
+                assert_eq!(decoded, input[..position + count]);
+            }
+        }
+    }
+
+    #[test]
+    fn test_word8_matches_standard_little_endian() {
+        for value in [0u64, u64::MAX, 0x0123_4567_89ab_cdef, 0x8080_0101_ff00_55aa] {
+            for shift in 0..64 {
+                let bytes = value.rotate_left(shift).to_le_bytes();
+                assert_eq!(
+                    crate::deflate::match_prefix::word8(&bytes),
+                    u64::from_le_bytes(bytes)
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "too short 255")]
+    fn test_compare256_rle_rejects_short_input() {
+        compare256_rle(0, &[0; 255]);
+    }
+
+    #[test]
+    fn test_compare256_rle_reconstructs_distance_one_history() {
+        let position = 16;
+        for byte in [0, 1, 128, 255] {
+            for mismatch in [0, 1, 7, 8, 31, 255, 256] {
+                let mut input = vec![byte; position + 256];
+                for (index, value) in input[..position - 1].iter_mut().enumerate() {
+                    *value = index as u8;
+                }
+                if mismatch < 256 {
+                    input[position + mismatch] ^= 0x80;
+                }
+                let count = compare256_rle(byte, &input[position..]);
+                assert_eq!(count, mismatch);
+                let mut decoded = input[..position].to_vec();
+                for _ in 0..count {
+                    decoded.push(decoded[decoded.len() - 1]);
+                }
+                assert_eq!(decoded, input[..position + count]);
+            }
+        }
+    }
+
+    #[test]
+    fn test_rle_finish_reconstructs_checked_prefix_and_clipped_tail() {
+        let position = 16;
+        for byte in [0, 0x55, 0xff] {
+            for mismatch in 0..=256 {
+                let mut input = vec![byte; position + 258];
+                if mismatch < 256 {
+                    input[position + 2 + mismatch] ^= 0x80;
+                }
+                let tail = compare256_rle(byte, &input[position + 2..]);
+                let prefix = input[position..].iter().take_while(|&&b| b == byte).count();
+                for lookahead in [0, 1, 2, 3, 7, 8, 257, 258, 259, usize::MAX] {
+                    let length = crate::deflate::match_prefix::rle_finish(tail, lookahead);
+                    assert_eq!(
+                        crate::deflate::match_prefix::rle_probe(
+                            &input[position - 1..],
+                            lookahead,
+                            2,
+                        ),
+                        length
+                    );
+                    assert_eq!(length, prefix.min(lookahead));
+                    let mut decoded = input[..position].to_vec();
+                    for _ in 0..length {
+                        decoded.push(decoded[decoded.len() - 1]);
+                    }
+                    assert_eq!(decoded, input[..position + length]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_rle_probe_reconstructs_short_input_with_padding() {
+        let position = 16;
+        for byte in [0u8, 0x55, 0xff] {
+            for lookahead in 0..=260 {
+                let mut input = vec![byte; position + lookahead];
+                for (index, value) in input[..position - 1].iter_mut().enumerate() {
+                    *value = index as u8;
+                }
+                for padding in [byte, byte ^ 0x80] {
+                    let mut scan = [padding; 259];
+                    let readable = lookahead.min(258);
+                    scan[..=readable].copy_from_slice(&input[position - 1..position + readable]);
+                    let length = crate::deflate::match_prefix::rle_probe(&scan, lookahead, 2);
+                    let mut window = vec![padding; position + 258 + 7];
+                    window[..position + readable].copy_from_slice(&input[..position + readable]);
+                    assert_eq!(
+                        crate::deflate::match_prefix::rle_window_probe(
+                            &window, position, lookahead, 2,
+                        ),
+                        length
+                    );
+                    if length >= 3 {
+                        assert_eq!(length, readable);
+                        let mut decoded = input[..position].to_vec();
+                        for _ in 0..length {
+                            decoded.push(decoded[decoded.len() - 1]);
+                        }
+                        assert_eq!(decoded, input[..position + length]);
+                    } else if lookahead >= 3 {
+                        panic!("available repeated input must produce a match");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_rle_probe_reconstructs_after_window_slide() {
+        let wsize = 512;
+        let position = 16;
+        for lookahead in 0..=261 {
+            for spare in 0..=2 {
+                let start = 2 * wsize - lookahead - spare;
+                let mut input = vec![0x55; position + lookahead];
+                for (index, byte) in input[..position - 1].iter_mut().enumerate() {
+                    *byte = index as u8;
+                }
+                let mut window = vec![0x80; 2 * wsize + 7];
+                window[start - 1..start + lookahead].copy_from_slice(&input[position - 1..]);
+                let before = window.clone();
+                let mut cursor = start;
+                let mut match_start = (start - 1) as u16;
+                let mut prev_length = 258;
+                let mut block_start = 0;
+                let mut insert = usize::MAX;
+                let mut more = crate::deflate::window_slide::space(2 * wsize, lookahead, cursor);
+                assert_eq!(more, spare);
+                if crate::deflate::window_slide::needed(cursor, wsize) {
+                    crate::deflate::window_slide::shift(
+                        &mut window,
+                        wsize,
+                        &mut match_start,
+                        &mut prev_length,
+                        &mut cursor,
+                        &mut block_start,
+                        &mut insert,
+                    );
+                    assert_eq!(&window[..wsize], &before[wsize..2 * wsize]);
+                    assert_eq!(&window[wsize..], &before[wsize..]);
+                    crate::deflate::window_slide::reclaim(&mut more, wsize);
+                } else {
+                    assert_eq!(window, before);
+                    assert_eq!(cursor, start);
+                }
+                assert!(!crate::deflate::window_slide::needed(cursor, wsize));
+                assert!(cursor + crate::deflate::MIN_LOOKAHEAD <= 2 * wsize);
+                assert_eq!(more + lookahead + cursor, 2 * wsize);
+                assert!(more >= 2);
+                let length =
+                    crate::deflate::match_prefix::rle_window_probe(&window, cursor, lookahead, 2);
+                if lookahead >= 3 {
+                    assert_eq!(length, lookahead.min(258));
+                    let mut decoded = input[..position].to_vec();
+                    for _ in 0..length {
+                        decoded.push(decoded[decoded.len() - 1]);
+                    }
+                    assert_eq!(decoded, input[..position + length]);
+                } else {
+                    assert!(length < 3);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_window_read_preserves_capacity_and_progress() {
+        for lookahead in [0, 1, 2, 258, 261] {
+            for free in [0, 1, 2, 261, 512, 32768] {
+                for supplied in [0, 1, 2, 261, 32768, u32::MAX] {
+                    let start = 17;
+                    let size = start + lookahead + free;
+                    let mut available = supplied;
+                    let count = crate::deflate::window_read::take(&mut available, free);
+                    assert_eq!(count, (supplied as usize).min(free));
+                    assert_eq!(available as usize + count, supplied as usize);
+                    let mut after = lookahead;
+                    crate::deflate::window_read::extend(&mut after, count);
+                    assert_eq!(start + after + (free - count), size);
+                    if supplied > 0 && free > 0 {
+                        assert!(available < supplied);
+                        assert!(after > lookahead);
+                    } else {
+                        assert_eq!(available, supplied);
+                        assert_eq!(after, lookahead);
+                    }
+                }
+            }
+        }
+        let mut available = u32::MAX;
+        let count = crate::deflate::window_read::take(&mut available, usize::MAX);
+        assert_eq!(count, u32::MAX as usize);
+        assert_eq!(available, 0);
+        let mut lookahead = usize::MAX - count;
+        crate::deflate::window_read::extend(&mut lookahead, count);
+        assert_eq!(lookahead, usize::MAX);
+    }
+
+    #[test]
+    fn test_rle_consumption_preserves_remaining_input() {
+        for start in [0, 1, 17] {
+            for size in [1, 2, 3, 257, 258, 259, 261, 512] {
+                let mut input = vec![0x51; size];
+                input[size - 1] = 0x52;
+                let mut window = vec![0x80; start + size + 258];
+                window[start..start + size].copy_from_slice(&input);
+                let mut cursor = start;
+                let mut remaining = size;
+                let mut decoded = Vec::new();
+                let mut prior = 0;
+                while remaining > 0 {
+                    let length = crate::deflate::rle_token::discover(
+                        &window,
+                        window.len(),
+                        cursor,
+                        remaining,
+                        prior,
+                    );
+                    assert_eq!(
+                        length >= 3,
+                        cursor > 0
+                            && remaining >= 3
+                            && window[cursor - 1..cursor + 3]
+                                .windows(2)
+                                .all(|pair| pair[0] == pair[1])
+                    );
+                    let count = if length >= 3 {
+                        let (distance, offset) = crate::deflate::rle_token::matched(length);
+                        for _ in 0..offset + 3 {
+                            decoded.push(decoded[decoded.len() - distance]);
+                        }
+                        length
+                    } else {
+                        decoded.push(crate::deflate::rle_token::literal(&window, cursor));
+                        1
+                    };
+                    crate::deflate::window_cursor::consume(&mut remaining, &mut cursor, count);
+                    prior = if length >= 3 { 0 } else { length };
+                    assert_eq!(decoded, input[..cursor - start]);
+                    assert_eq!(
+                        &window[cursor..cursor + remaining],
+                        &input[cursor - start..]
+                    );
+                    assert_eq!(window[cursor - 1], input[cursor - start - 1]);
+                }
+                assert_eq!(decoded, input);
+            }
+        }
+        let mut start = usize::MAX - 258;
+        let mut remaining = 258;
+        crate::deflate::window_cursor::consume(&mut remaining, &mut start, 258);
+        assert_eq!((remaining, start), (0, usize::MAX));
+        crate::deflate::window_cursor::consume(&mut remaining, &mut start, 0);
+        assert_eq!((remaining, start), (0, usize::MAX));
+    }
+
+    #[test]
+    fn test_slide_then_consume_preserves_full_input() {
+        for wsize in [512, 32768] {
+            for size in [0, 1, 258, 259, wsize - 1] {
+                let position = 17;
+                let mut input = vec![0x51; position + size];
+                if size > 0 {
+                    input[position + size - 1] = 0x52;
+                }
+                let mut window = vec![0x80; 2 * wsize];
+                let mut cursor = wsize + 1;
+                window[cursor - 1..cursor + size].copy_from_slice(&input[position - 1..]);
+                let mut match_start = wsize as u16;
+                let mut prev_length = 258;
+                let mut block_start = 0;
+                let mut insert = 0;
+                crate::deflate::window_slide::shift(
+                    &mut window,
+                    wsize,
+                    &mut match_start,
+                    &mut prev_length,
+                    &mut cursor,
+                    &mut block_start,
+                    &mut insert,
+                );
+                let mut remaining = size;
+                let mut decoded = input[..position].to_vec();
+                let mut prior = 0;
+                assert_eq!(
+                    &window[cursor - 1..cursor + remaining],
+                    &input[position - 1..]
+                );
+                while remaining > 0 {
+                    let length = crate::deflate::rle_token::discover(
+                        &window,
+                        window.len(),
+                        cursor,
+                        remaining,
+                        prior,
+                    );
+                    let count = if length >= 3 {
+                        let (distance, offset) = crate::deflate::rle_token::matched(length);
+                        for _ in 0..offset + 3 {
+                            decoded.push(decoded[decoded.len() - distance]);
+                        }
+                        length
+                    } else {
+                        decoded.push(crate::deflate::rle_token::literal(&window, cursor));
+                        1
+                    };
+                    crate::deflate::window_cursor::consume(&mut remaining, &mut cursor, count);
+                    prior = if length >= 3 { 0 } else { length };
+                    assert_eq!(decoded, input[..decoded.len()]);
+                    assert_eq!(
+                        &window[cursor - 1..cursor + remaining],
+                        &input[decoded.len() - 1..]
+                    );
+                }
+                assert_eq!(decoded, input);
+            }
+        }
+    }
+
+    #[test]
+    fn test_window_shift_metadata_and_wrapped_block_origin() {
+        for wsize in [512, 32768] {
+            for start in [wsize + 1, 2 * wsize] {
+                for match_pos in [0, wsize as u16 - 1, wsize as u16, u16::MAX] {
+                    for block in [isize::MIN, isize::MIN + 511, -1, 0, 512, isize::MAX] {
+                        for pending in [0, usize::MAX] {
+                            let mut window = vec![0; 2 * wsize];
+                            let mut cursor = start;
+                            let mut match_start = match_pos;
+                            let mut prev_length = 258;
+                            let mut block_start = block;
+                            let mut insert = pending;
+                            crate::deflate::window_slide::shift(
+                                &mut window,
+                                wsize,
+                                &mut match_start,
+                                &mut prev_length,
+                                &mut cursor,
+                                &mut block_start,
+                                &mut insert,
+                            );
+                            assert_eq!(cursor, start - wsize);
+                            assert_eq!(match_start, match_pos.saturating_sub(wsize as u16));
+                            assert_eq!(
+                                prev_length,
+                                if match_pos >= wsize as u16 { 258 } else { 0 }
+                            );
+                            assert_eq!(block_start, block.wrapping_sub_unsigned(wsize));
+                            assert_eq!(insert, pending.min(cursor));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_rle_probe_preserves_failed_prefix() {
+        for mismatch in 0..3 {
+            let mut scan = [b'a'; 259];
+            scan[mismatch] = b'b';
+            for prior in [0, 1, 2, usize::MAX] {
+                for lookahead in [0, 1, 258, usize::MAX] {
+                    assert_eq!(
+                        crate::deflate::match_prefix::rle_probe(&scan, lookahead, prior),
+                        prior
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn test_compare256_rle() {
-        let mut string = [b'a'; super::MAX_COMPARE_SIZE];
-
-        for i in 0..string.len() {
-            string[i] = 0;
-
-            let match_len = compare256_rle(b'a', &string);
-            assert_eq!(match_len, i);
-
-            string[i] = b'a';
+        for byte in 0..=u8::MAX {
+            let mut string = [byte; super::MAX_COMPARE_SIZE];
+            assert_eq!(super::compare256_rle_slice(byte, &string), 256);
+            for i in 0..string.len() {
+                string[i] ^= 0x80;
+                assert_eq!(compare256_rle(byte, &string), i);
+                string[i] = byte;
+            }
+            let mut longer = [byte; 257];
+            longer[256] ^= 0x80;
+            assert_eq!(compare256_rle(byte, &longer), 256);
         }
     }
 }

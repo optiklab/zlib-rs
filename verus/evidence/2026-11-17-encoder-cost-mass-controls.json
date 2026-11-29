@@ -1,0 +1,103 @@
+[
+  {
+    "control": "equivalent-encoder-cost-mass-minimum",
+    "exit": 0,
+    "verified": 1482,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "178B6484167F2665309603C5F812BB7B2B5CD1C5A3562A3D43DA7B3147E0336C",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "178B6484167F2665309603C5F812BB7B2B5CD1C5A3562A3D43DA7B3147E0336C"
+    }
+  },
+  {
+    "control": "wrong-encoder-cost-mass-minimum",
+    "exit": 101,
+    "verified": 1481,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "821687AE6212EA2686DA41D9206D480CA1D36D7628F67AC482CE2E20D5A37975",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "821687AE6212EA2686DA41D9206D480CA1D36D7628F67AC482CE2E20D5A37975"
+    }
+  },
+  {
+    "control": "equivalent-encoder-cost-mass-extra",
+    "exit": 0,
+    "verified": 1482,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "22FF73AF76FE1F15FF8E71B6BF0937CA3DDD1522C881AA44D6B95A843948061E",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "22FF73AF76FE1F15FF8E71B6BF0937CA3DDD1522C881AA44D6B95A843948061E"
+    }
+  },
+  {
+    "control": "wrong-encoder-cost-mass-extra",
+    "exit": 101,
+    "verified": 1479,
+    "errors": 3,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "7EA6C95455B45B4F16E6CED5EEE51E5B454F5A6AAE6651906C7A9AB0C46FC6CF",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "7EA6C95455B45B4F16E6CED5EEE51E5B454F5A6AAE6651906C7A9AB0C46FC6CF"
+    }
+  },
+  {
+    "control": "wrong-encoder-cost-mass-zero",
+    "exit": 101,
+    "verified": 1479,
+    "errors": 3,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "E69562BFFCE83C4D198C7CE544C99D3D4A5E46036129E32BE4C75C2A6D2778DD",
+    "mutated_files_sha256": {
+      "specs\\encoder_length_encoded_cost.rs": "E69562BFFCE83C4D198C7CE544C99D3D4A5E46036129E32BE4C75C2A6D2778DD"
+    }
+  },
+  {
+    "control": "wrong-encoder-length-dynamic-cost",
+    "exit": 101,
+    "verified": 1481,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "B0D6AB0E038001A1CAE2AA417BDC5D408502F1C7F6F4A06B97EF1FA89BDDAE7C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\length_generate.rs": "B0D6AB0E038001A1CAE2AA417BDC5D408502F1C7F6F4A06B97EF1FA89BDDAE7C"
+    }
+  },
+  {
+    "control": "wrong-encoder-length-static-cost",
+    "exit": 101,
+    "verified": 1481,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "6E381A9EE8A9809D99E003DA45E7D5CC68BB106D9D12AB2E0221DE4554F05C62",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\length_generate.rs": "6E381A9EE8A9809D99E003DA45E7D5CC68BB106D9D12AB2E0221DE4554F05C62"
+    }
+  },
+  {
+    "control": "equivalent-encoder-length-paired-extra",
+    "exit": 0,
+    "verified": 1482,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "02B12C5FF4D00CBBAC5E6DF3D2BBD69FA6FC62F798A28AE68E0F3F4FA0BF2B7A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\length_generate.rs": "02B12C5FF4D00CBBAC5E6DF3D2BBD69FA6FC62F798A28AE68E0F3F4FA0BF2B7A",
+      "specs\\encoder_length_cost.rs": "F54DB38A43E9A7C7FBD02C9A63E7D1561D8F1E8746BDA60AEF2AAFB3920B43E4"
+    }
+  },
+  {
+    "control": "wrong-encoder-length-paired-extra",
+    "exit": 101,
+    "verified": 1481,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F72A905A983C085AFFD14B71756F618D2B2C7742B53851D1B5856193EB6AE2B6",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\length_generate.rs": "F72A905A983C085AFFD14B71756F618D2B2C7742B53851D1B5856193EB6AE2B6",
+      "specs\\encoder_length_cost.rs": "714E334BE83B28B7399578181A9C12ED81AE8EF9462D7023B799413036620A3A"
+    }
+  }
+]

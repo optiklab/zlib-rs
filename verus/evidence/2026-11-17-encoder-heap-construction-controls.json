@@ -1,0 +1,213 @@
+[
+  {
+    "control": "equivalent-heap-tree-root",
+    "exit": 0,
+    "verified": 1226,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "22815DA730DCB0B098D8B0F7E412BA495DEAA80045660DFD5526FDEB375AF931",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "22815DA730DCB0B098D8B0F7E412BA495DEAA80045660DFD5526FDEB375AF931"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-termination",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "DA7414E7E39AB991EA032635BD9CEE35D023E6CEDA01688E489997E4745A5D5A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "DA7414E7E39AB991EA032635BD9CEE35D023E6CEDA01688E489997E4745A5D5A"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-end",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "AF2B52FFBD5A355497C9104A5FEF770841265A89B1254661165B6DFAA26D34FF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "AF2B52FFBD5A355497C9104A5FEF770841265A89B1254661165B6DFAA26D34FF"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-root",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "39D60485E941DB35B3EE71EE575629FB153F075048883E6CEE813516FD8EAFBA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "39D60485E941DB35B3EE71EE575629FB153F075048883E6CEE813516FD8EAFBA"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-heap-frame",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "14B2CF8E43AC96BCEB699C6BD9CAB58FD582FF5CDD9A054C3F672045DD0BD9CB",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "14B2CF8E43AC96BCEB699C6BD9CAB58FD582FF5CDD9A054C3F672045DD0BD9CB"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-frequency-frame",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F3D3525D76C76E3E1BF8FCB85268DE9ACC4DBEEB0C9BE124C1D78353B57E1674",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "F3D3525D76C76E3E1BF8FCB85268DE9ACC4DBEEB0C9BE124C1D78353B57E1674"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-depth-frame",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9F9B404C231FCC8F2FCEB46EE9DF260C4BE622E35E10D4AA67B4331E5CD8BE99",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "9F9B404C231FCC8F2FCEB46EE9DF260C4BE622E35E10D4AA67B4331E5CD8BE99"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-root-frame",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "D206C8AAD70211E824847EADA75584E9C80F73BDB82FC25001BF38B05CC1FED3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "D206C8AAD70211E824847EADA75584E9C80F73BDB82FC25001BF38B05CC1FED3"
+    }
+  },
+  {
+    "control": "equivalent-heap-merge-node",
+    "exit": 0,
+    "verified": 1226,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D617035B9625F92653495E20D8692A97C478E3D20D118769A576E6E3F1960D5A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "D617035B9625F92653495E20D8692A97C478E3D20D118769A576E6E3F1960D5A"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-left-tail",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "4C926D9AE5095102DDCA5705851EC9FD92B4EA5DB92451F8D3B2508913F9DC0F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "4C926D9AE5095102DDCA5705851EC9FD92B4EA5DB92451F8D3B2508913F9DC0F"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-right-tail",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B2F6E67ACA8A3F1EC9E310E78560086A12346A87F0D990CA5AB316B0E94321DD",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "B2F6E67ACA8A3F1EC9E310E78560086A12346A87F0D990CA5AB316B0E94321DD"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-parent-alias",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "77BAD17B1FD23F78B8A36E7D5A9A154EA19F0A6DCF2A8D573ECB8EFF3177B8DA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "77BAD17B1FD23F78B8A36E7D5A9A154EA19F0A6DCF2A8D573ECB8EFF3177B8DA"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-root",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "B618BD05B40E3B2CBA9B1461094A9563E5CCB8B418A8DB308A1171A5B0519839",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "B618BD05B40E3B2CBA9B1461094A9563E5CCB8B418A8DB308A1171A5B0519839"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-node",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A522B6C4A275A5F4CF770CB8BC1429292C2C04FA1504D054BEDAAF65F826A0F3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "A522B6C4A275A5F4CF770CB8BC1429292C2C04FA1504D054BEDAAF65F826A0F3"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-sift",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "7B94ED487138D279EE7D79285D02BE9FBAABFFAEE0485C67E82C7C6B27CD1490",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "7B94ED487138D279EE7D79285D02BE9FBAABFFAEE0485C67E82C7C6B27CD1490"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-frame",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "6D5B7D939F13CD1FAC52C471030D7CAE2FA4317C6957FAF85FB7F0353C4DA521",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "6D5B7D939F13CD1FAC52C471030D7CAE2FA4317C6957FAF85FB7F0353C4DA521"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-projection-model",
+    "exit": 101,
+    "verified": 1225,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7510E3253D9D7682AC4CCD4F4091E46D3CF02484D7B050195CEAAAA6DCC254CA",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_projection.rs": "7510E3253D9D7682AC4CCD4F4091E46D3CF02484D7B050195CEAAAA6DCC254CA"
+    }
+  },
+  {
+    "control": "wrong-heap-merge-paired-model",
+    "exit": 101,
+    "verified": 1224,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B618BD05B40E3B2CBA9B1461094A9563E5CCB8B418A8DB308A1171A5B0519839",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "B618BD05B40E3B2CBA9B1461094A9563E5CCB8B418A8DB308A1171A5B0519839",
+      "specs\\encoder_heap_projection.rs": "7510E3253D9D7682AC4CCD4F4091E46D3CF02484D7B050195CEAAAA6DCC254CA"
+    }
+  },
+  {
+    "control": "equivalent-heap-merge-paired-model",
+    "exit": 0,
+    "verified": 1226,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "4EB80F3A8D13BAEBF1C8C69120A8283F1B4E9880DF226ED11F54B0D69451A865",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_merge.rs": "4EB80F3A8D13BAEBF1C8C69120A8283F1B4E9880DF226ED11F54B0D69451A865",
+      "specs\\encoder_heap_projection.rs": "849BA29CA6240F46D3EA0B3B8EA32ECE72FAE0304BB9531507167D553F55C802"
+    }
+  }
+]

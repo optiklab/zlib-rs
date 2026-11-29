@@ -276,6 +276,7 @@ pub(crate) fn apply_header_step(
                 *old(table), *old(next), old(lens)@, *old(have) as nat, old(codes)@),
             bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
         ensures result.0 <= input.len(), *final(count) <= 64,
+            *final(count) <= *old(count) || *final(count) <= 22,
             wire::native_result(
                 wire::metadata(*old(mode), (*old(nlen), *old(ndist), *old(ncode)), *old(table), *old(next)),
                 wire::metadata(*final(mode), (*final(nlen), *final(ndist), *final(ncode)), *final(table), *final(next)),

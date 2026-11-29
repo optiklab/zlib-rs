@@ -1,14 +1,20 @@
 #![allow(dead_code)]
 #![allow(unreachable_code)]
 
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
 pub struct CpuFeatures;
 
+#[cfg_attr(verus_keep_ghost, verus_verify)]
 impl CpuFeatures {
     pub const NONE: usize = 0;
     pub const AVX2: usize = 1;
 }
 
 #[inline(always)]
+#[cfg_attr(verus_keep_ghost, verus_verify)]
 pub fn is_enabled_sse() -> bool {
     #[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
     #[cfg(feature = "std")]
@@ -27,6 +33,7 @@ pub fn is_enabled_sse42() -> bool {
 }
 
 #[inline(always)]
+#[cfg_attr(verus_keep_ghost, verus_verify)]
 pub fn is_enabled_avx2_and_bmi2() -> bool {
     #[cfg(any(target_arch = "x86_64", target_arch = "x86"))]
     {

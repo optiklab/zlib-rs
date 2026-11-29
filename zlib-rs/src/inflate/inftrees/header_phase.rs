@@ -118,6 +118,7 @@ pub(crate) open spec fn step_follows(phase: HeaderPhase, step: HeaderStep) -> bo
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
         phase_valid(phase, old(lens)@, *old(have) as nat, old(table)@),
     ensures result.0 <= input.len(), *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         step_valid(result.1, final(lens)@, *final(have) as nat, final(table)@),
         step_follows(phase, result.1),
         header_transition_specs::phase_result(phase,

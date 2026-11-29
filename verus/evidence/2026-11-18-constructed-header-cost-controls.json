@@ -1,0 +1,158 @@
+[
+  {
+    "control": "equivalent-constructed-header-cost-sum-order",
+    "exit": 0,
+    "verified": 1691,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "121BB1162603AF4D1D2782AF5113CF0A0F9C96DDC9ABB503CFF3E991F69A89C9",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_runs.rs": "121BB1162603AF4D1D2782AF5113CF0A0F9C96DDC9ABB503CFF3E991F69A89C9"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-cost-literal-extra",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "7A8BD985499D01EDC83CF7A389B344C8C406BC07DBD323AF6E7D3EC29F4EADDF",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_runs.rs": "7A8BD985499D01EDC83CF7A389B344C8C406BC07DBD323AF6E7D3EC29F4EADDF"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-cost-omit-token",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E150C7AD3127D4D4825F7DD7CAB4D90445B72839F6D58B2D96366A1B26B979A7",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_runs.rs": "E150C7AD3127D4D4825F7DD7CAB4D90445B72839F6D58B2D96366A1B26B979A7"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-cost-frequency-domain",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "7B9D14A44584EEAACD992CF28CD7FA5F49285A30D8E2B1D3E27EAB1234025B92",
+    "mutated_files_sha256": {
+      "proofs\\encoder_tree_runs.rs": "7B9D14A44584EEAACD992CF28CD7FA5F49285A30D8E2B1D3E27EAB1234025B92"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-cost-extra-domain",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "73060206D00F9C635647BC7F6D7881197A007A0D37796F4972B91324D502E709",
+    "mutated_files_sha256": {
+      "proofs\\encoder_tree_runs.rs": "73060206D00F9C635647BC7F6D7881197A007A0D37796F4972B91324D502E709"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-cost-double-header",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "DBAE1D3F2E98587AF5BCB152E66B03D944AB868E84F5C876705AC84F3ED429D2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_sequence.rs": "DBAE1D3F2E98587AF5BCB152E66B03D944AB868E84F5C876705AC84F3ED429D2"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-cost-prefix-increment",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "65B850C5F79D1284A71E78911A1151E7FCB2BBCFE0815FC84FE66169AFF872E3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_sequence.rs": "65B850C5F79D1284A71E78911A1151E7FCB2BBCFE0815FC84FE66169AFF872E3"
+    }
+  },
+  {
+    "control": "equivalent-constructed-header-schedule-zero",
+    "exit": 0,
+    "verified": 1691,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "46CEC02D68E81D61D08B8E686F4CB8CDD76B22C2B50A879D94BA337A0CE21C32",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_cursor.rs": "46CEC02D68E81D61D08B8E686F4CB8CDD76B22C2B50A879D94BA337A0CE21C32"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-schedule-order",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "41370C782E6EC72B7E905ECB2AAB1057101920DF49DC07B4217F4F7530EFB1D2",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_cursor.rs": "41370C782E6EC72B7E905ECB2AAB1057101920DF49DC07B4217F4F7530EFB1D2"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-schedule-input-frequencies",
+    "exit": 101,
+    "verified": 1689,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "459ADE4EF1DDA31917E60E5FB7D35F4E9DD135C43E4BA8CD75539D9ABE20B31A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\tree_scan.rs": "459ADE4EF1DDA31917E60E5FB7D35F4E9DD135C43E4BA8CD75539D9ABE20B31A"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-readiness-code-width",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "325E11BD3D7FF562A258BD20BC16B7F565837F29E6911C08CB011F205FDB2DCB",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_runs.rs": "325E11BD3D7FF562A258BD20BC16B7F565837F29E6911C08CB011F205FDB2DCB"
+    }
+  },
+  {
+    "control": "wrong-constructed-header-readiness-extra-boundary",
+    "exit": 101,
+    "verified": 1690,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "CC08FD84096B707B7700B959D9E4848B126F7510E0C5C938C49362A92A9D45CD",
+    "mutated_files_sha256": {
+      "specs\\encoder_tree_runs.rs": "CC08FD84096B707B7700B959D9E4848B126F7510E0C5C938C49362A92A9D45CD"
+    }
+  },
+  {
+    "control": "equivalent-fixed-record-size-paired-weight",
+    "exit": 0,
+    "verified": 1691,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "81384A973E9DCDAFDDAD1D453600E499C585A9944B59D4628880A41652B0B292",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "81384A973E9DCDAFDDAD1D453600E499C585A9944B59D4628880A41652B0B292",
+      "zlib-rs\\src\\deflate\\match_words.rs": "56BCCA397E9C6125F914A25973FD5624831B39BF5379DB13D82AB15058CEB59D"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-size-paired-weight",
+    "exit": 101,
+    "verified": 1687,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F39158D4177DD3F24AFDBB98A309A7742B664A7E1EF330FF1F5F4761A2AF70CB",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "F39158D4177DD3F24AFDBB98A309A7742B664A7E1EF330FF1F5F4761A2AF70CB",
+      "zlib-rs\\src\\deflate\\match_words.rs": "C5BDDEBC99D3E5A8530B7D5CC033306105983E16A7EFF40AF1D771334D395FED"
+    }
+  }
+]

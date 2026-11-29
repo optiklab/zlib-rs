@@ -1,0 +1,226 @@
+[
+  {
+    "control": "equivalent-match-word-prefix-division",
+    "exit": 0,
+    "verified": 1744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0C97D855DCC877D84FD813E454DC2FC3B259F1D646FAAB1AA34FFD343B7DFD39",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "0C97D855DCC877D84FD813E454DC2FC3B259F1D646FAAB1AA34FFD343B7DFD39"
+    }
+  },
+  {
+    "control": "equivalent-match-word-prefix-operand",
+    "exit": 0,
+    "verified": 1744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0419EA4549FEC989843EB459FDD6C99DA0C5FE6208EA22CC6BCF438FEAEA19FB",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "0419EA4549FEC989843EB459FDD6C99DA0C5FE6208EA22CC6BCF438FEAEA19FB"
+    }
+  },
+  {
+    "control": "wrong-match-word-prefix-division",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "3B0C730EC5505E8780C9A9C85F9AB67A0CDA2B572422127E9B61AC300A2000AF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "3B0C730EC5505E8780C9A9C85F9AB67A0CDA2B572422127E9B61AC300A2000AF"
+    }
+  },
+  {
+    "control": "wrong-match-word-prefix-direction",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "4BDC16D69BE2C1CF524F050EC51A6C5D4934E3476EE0E76CD7B56E66D92D1728",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "4BDC16D69BE2C1CF524F050EC51A6C5D4934E3476EE0E76CD7B56E66D92D1728"
+    }
+  },
+  {
+    "control": "wrong-match-word-prefix-operand",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "BA020730E974408FC83FBCD47C1C43A312BA1572533AB2DA39AD3763017DA5A8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "BA020730E974408FC83FBCD47C1C43A312BA1572533AB2DA39AD3763017DA5A8"
+    }
+  },
+  {
+    "control": "wrong-match-word-prefix-rounding",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9D963FC439D6E90620C8EA7D57A40730848CC4D233F37D74BB1D82D6455335AE",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "9D963FC439D6E90620C8EA7D57A40730848CC4D233F37D74BB1D82D6455335AE"
+    }
+  },
+  {
+    "control": "equivalent-scalar-history-source",
+    "exit": 0,
+    "verified": 1744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "190EC484EA108B3395E208E3EDB8B00A55725FEF5F08738B5986E5B65E143DF8",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "190EC484EA108B3395E208E3EDB8B00A55725FEF5F08738B5986E5B65E143DF8"
+    }
+  },
+  {
+    "control": "wrong-scalar-history-source",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "C746AE4454D60441E93F405A1146879C4F8259A163FC6551909D23B845AC804D",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "C746AE4454D60441E93F405A1146879C4F8259A163FC6551909D23B845AC804D"
+    }
+  },
+  {
+    "control": "wrong-scalar-history-zero-distance",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "5D8B7611760101651C7DC5682509738AB9811F23808D165EC2FE357EB7A21EE4",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "5D8B7611760101651C7DC5682509738AB9811F23808D165EC2FE357EB7A21EE4"
+    }
+  },
+  {
+    "control": "wrong-scalar-history-target",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "3C730DCCDA3C3B4DDEAAE3677E75ACEDA0042E4993C5740475A39375DF279F43",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_prefix.rs": "3C730DCCDA3C3B4DDEAAE3677E75ACEDA0042E4993C5740475A39375DF279F43"
+    }
+  },
+  {
+    "control": "equivalent-match-prefix-comparison",
+    "exit": 0,
+    "verified": 1744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C2F2F5196926EA2C75955D1023E6E661085F5BDF8E515344DD6B366A3E631603",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "C2F2F5196926EA2C75955D1023E6E661085F5BDF8E515344DD6B366A3E631603"
+    }
+  },
+  {
+    "control": "equivalent-match-prefix-step",
+    "exit": 0,
+    "verified": 1744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "0D0AFD3646AB87F0FA58BF66EBB099F6502AF2D8D7590CC1979E74376F1AA372",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "0D0AFD3646AB87F0FA58BF66EBB099F6502AF2D8D7590CC1979E74376F1AA372"
+    }
+  },
+  {
+    "control": "wrong-match-prefix-comparison",
+    "exit": 101,
+    "verified": 1742,
+    "errors": 2,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "E337E06BC310FE5557AABF0C669576D8BEB18C6BF144A78D28BD1DA6FF356158",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "E337E06BC310FE5557AABF0C669576D8BEB18C6BF144A78D28BD1DA6FF356158"
+    }
+  },
+  {
+    "control": "wrong-match-prefix-step",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "D0298BCF4BAE85D8EF81921585C78C2F472510B163259EC99D3B384FCFDB4F61",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "D0298BCF4BAE85D8EF81921585C78C2F472510B163259EC99D3B384FCFDB4F61"
+    }
+  },
+  {
+    "control": "wrong-match-prefix-limit",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "95A9DF1379BC08F3F55BCEEBE8C0B8CADD20424CFF465024FE467AF1C12A89AE",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "95A9DF1379BC08F3F55BCEEBE8C0B8CADD20424CFF465024FE467AF1C12A89AE"
+    }
+  },
+  {
+    "control": "wrong-match-prefix-result",
+    "exit": 101,
+    "verified": 1743,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "691FE68F1DE33806D462A8C899031D87E01D372FD2835DE3B16E7EF25DF475CA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "691FE68F1DE33806D462A8C899031D87E01D372FD2835DE3B16E7EF25DF475CA"
+    }
+  },
+  {
+    "control": "equivalent-match-prefix-paired-comparison",
+    "exit": 0,
+    "verified": 1744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C2F2F5196926EA2C75955D1023E6E661085F5BDF8E515344DD6B366A3E631603",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "C2F2F5196926EA2C75955D1023E6E661085F5BDF8E515344DD6B366A3E631603",
+      "specs\\encoder_match_prefix.rs": "FD99539CBF6186C773C5A327DE57A41DF4525FC72300732FDC2B2234499E6745"
+    }
+  },
+  {
+    "control": "wrong-match-prefix-paired-comparison",
+    "exit": 101,
+    "verified": 1741,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E337E06BC310FE5557AABF0C669576D8BEB18C6BF144A78D28BD1DA6FF356158",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_prefix.rs": "E337E06BC310FE5557AABF0C669576D8BEB18C6BF144A78D28BD1DA6FF356158",
+      "specs\\encoder_match_prefix.rs": "22199F8D5647F303651A68E0FA45651D08330563512F6B13CE0C49E2AFBFB20A"
+    }
+  },
+  {
+    "control": "equivalent-bit-flush-paired-stride",
+    "exit": 0,
+    "verified": 1744,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "F47B1FF3FB9916DCBF53FC41DCE9EF6EAAF9EBD0CA77D27A3C1E4A8DBFF0D57D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_flush.rs": "F47B1FF3FB9916DCBF53FC41DCE9EF6EAAF9EBD0CA77D27A3C1E4A8DBFF0D57D",
+      "specs\\crc_word.rs": "4E93FFEF45831A7EC604C185652484E3EB0DF4534A8530A643EF3C671680BB8F"
+    }
+  },
+  {
+    "control": "wrong-bit-flush-paired-stride",
+    "exit": 101,
+    "verified": 1738,
+    "errors": 6,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "56BF313E5CB1BAFE092147EA94B3940EA71D9136A5F42864E5E1D9D7E6266A71",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\bit_flush.rs": "56BF313E5CB1BAFE092147EA94B3940EA71D9136A5F42864E5E1D9D7E6266A71",
+      "specs\\crc_word.rs": "3A7FB046A09CCE1247BE838360DB5DF23AF420CAF7B0851E33953CC0357A3C88"
+    }
+  }
+]

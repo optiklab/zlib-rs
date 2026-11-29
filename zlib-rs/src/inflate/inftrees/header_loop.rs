@@ -47,6 +47,7 @@ impl HeaderOutcome {
         *old(have) <= total <= lengths.len(), 257 <= total <= 320, *old(count) <= 64,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), *old(count) <= 64, *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *final(count) as int <= *old(count) as int + 8 * result.0 as int,
         *old(have) <= *final(have) <= total,
         bit_specs::cached_suffix(*old(word), *old(count), Seq::empty()) ==>
@@ -150,6 +151,7 @@ pub(crate) fn read_length_header(
         *old(have) <= total <= lengths.len(), total <= 320, *old(count) <= 64,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), *old(count) <= 64, *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *final(count) as int <= *old(count) as int + 8 * result.0 as int,
         *old(have) <= *final(have) <= total,
         result.1 == Some(true) <==> *final(have) == total,
@@ -222,6 +224,7 @@ pub(crate) fn read_length_symbols(
                 && (index < initial.have || *have <= index)
                     ==> #[trigger] lengths@[index] == initial.lengths[index],
             advanced <= input.len(), *count <= 64,
+            *count <= initial.count || *count <= 22,
             *count as int <= initial.count as int + 8 * advanced as int,
             pending == bit_specs::input_bits(input@),
             source == bit_specs::buffered_bits(initial.word, initial.count) + pending,

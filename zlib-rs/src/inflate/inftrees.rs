@@ -187,6 +187,7 @@ pub(crate) fn lookup_code_length(table: &[Code], root: usize, word: u64) -> Code
             ].bits <= *old(count) || input.len() > 0),
         *final(count) == *old(count) as int + 8 * result.0 as int,
         *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         result.0 == 0 ==> *final(word) == *old(word),
         bit_specs::filled_word(*old(word), *old(count), *final(word),
             bit_specs::input_bits(input@).take(8 * result.0 as int)),
@@ -319,6 +320,7 @@ pub(crate) fn read_code_length(
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(),
         *final(count) as int <= *old(count) as int + 8 * result.0 as int <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *old(count) as int + 8 * result.0 as int - *final(count) as int <= 14,
         *old(have) <= *final(have) <= total,
         dynamic_header_specs::decoded_prefix(final(lengths)@, *final(have) as nat),
@@ -511,6 +513,7 @@ pub(crate) fn finish_code_length_table(
         result.1.is_none() ==> *old(have) <= *final(have) < target
             && result.0 == input.len() && *final(count) < 3,
         *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         bit_specs::cached_suffix(*old(word), *old(count), Seq::empty()) ==>
             bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
         *final(count) as int == *old(count) as int + 8 * result.0 as int

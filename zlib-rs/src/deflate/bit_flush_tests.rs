@@ -2,6 +2,47 @@ use super::{BitWriter, Pending};
 use core::mem::MaybeUninit;
 
 #[test]
+fn owned_bit_writer_survives_return_flush_align_and_recovery() {
+    fn allocated() -> BitWriter<'static> {
+        let storage = vec![MaybeUninit::<u8>::uninit(); 32].into_boxed_slice();
+        let ptr = Box::into_raw(storage).cast::<MaybeUninit<u8>>();
+        let mut pending = unsafe { Pending::from_raw_parts(ptr, 32) };
+        pending.extend(&[0x10, 0x20, 0x30]);
+        pending.advance(1);
+        BitWriter::from_pending(pending)
+    }
+    fn resumed(mut writer: BitWriter<'static>, value: u64, count: u8) -> BitWriter<'static> {
+        writer.send_bits(0x0123_4567_89ab_cdef, 64);
+        writer.send_bits(value, count);
+        writer.flush_bits();
+        writer
+    }
+    for count in 0..=64u8 {
+        let value = 0xfedc_ba98_7654_3210 & u64::MAX.checked_shr(64 - count as u32).unwrap_or(0);
+        let mut writer = resumed(allocated(), value, count);
+        writer.emit_align();
+        let mut expected = vec![0x20, 0x30];
+        expected.extend(0x0123_4567_89ab_cdefu64.to_le_bytes());
+        expected.extend_from_slice(&value.to_le_bytes()[..(count as usize).div_ceil(8)]);
+        assert_eq!(writer.pending.pending(), expected);
+        assert_eq!((writer.bit_buffer, writer.bits_valid), (0, 0));
+        #[cfg(feature = "ZLIB_DEBUG")]
+        {
+            assert_eq!(writer.bits_sent, (64 + count as usize).next_multiple_of(8));
+            assert_eq!(writer.compressed_len, 0);
+        }
+        let pending = writer.into_pending();
+        assert_eq!(pending.pending(), expected);
+        let (ptr, capacity) = pending.into_owned_raw_parts();
+        unsafe {
+            drop(Box::from_raw(core::ptr::slice_from_raw_parts_mut(
+                ptr, capacity,
+            )));
+        }
+    }
+}
+
+#[test]
 fn bit_flush_preserves_partial_bits_and_pending_prefix() {
     for count in 0..=64u8 {
         for value in [0, u64::MAX, 0x0123_4567_89ab_cdef, 0xa55a_a55a_a55a_a55a] {

@@ -1,0 +1,92 @@
+[
+  {
+    "control": "equivalent-encoder-preparation-root",
+    "exit": 0,
+    "verified": 1379,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C4F885CC076271A3BD30A2C0ED863CB15BA5D52DE3606A6D11DC392A072EADB2",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_order.rs": "C4F885CC076271A3BD30A2C0ED863CB15BA5D52DE3606A6D11DC392A072EADB2"
+    }
+  },
+  {
+    "control": "wrong-encoder-preparation-root",
+    "exit": 101,
+    "verified": 1378,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "433D863216B9E770068F17108BDFEE8A9E16F34015F7927B1989E7F2B81C6240",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_order.rs": "433D863216B9E770068F17108BDFEE8A9E16F34015F7927B1989E7F2B81C6240"
+    }
+  },
+  {
+    "control": "wrong-encoder-preparation-dummy-frequency",
+    "exit": 101,
+    "verified": 1378,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F0CE688A99DA9753502CD8BD5B938B8B50A1BE626E1DBF85E7D82315E7F15553",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_dummy.rs": "F0CE688A99DA9753502CD8BD5B938B8B50A1BE626E1DBF85E7D82315E7F15553"
+    }
+  },
+  {
+    "control": "wrong-encoder-preparation-dummy-choice",
+    "exit": 101,
+    "verified": 1378,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "2A8EB9817E4E893C7E5FC7C11456AA951BA984C9070F8C7F1B1BD485D225D355",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_dummy.rs": "2A8EB9817E4E893C7E5FC7C11456AA951BA984C9070F8C7F1B1BD485D225D355"
+    }
+  },
+  {
+    "control": "wrong-encoder-preparation-static-debit",
+    "exit": 101,
+    "verified": 1378,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "ED5AAE72B66EAD4EF02A2A0F67179C7A6BE513B3AEEB7B3BC7946A781B9673F9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_padding.rs": "ED5AAE72B66EAD4EF02A2A0F67179C7A6BE513B3AEEB7B3BC7946A781B9673F9"
+    }
+  },
+  {
+    "control": "wrong-encoder-preparation-completion",
+    "exit": 101,
+    "verified": 1378,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "9B52D3FBA7FA6041ACE30CE7749F60024CCE877E7D7AD90521AF6344ACCD63C9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_prepare.rs": "9B52D3FBA7FA6041ACE30CE7749F60024CCE877E7D7AD90521AF6344ACCD63C9"
+    }
+  },
+  {
+    "control": "equivalent-encoder-preparation-paired-debit",
+    "exit": 0,
+    "verified": 1379,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "9F43FEE18108DB6B61F2A3C05AF70F5D606B23FED5EAA6BF3CCA2F56C7C2D4F5",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_padding.rs": "9F43FEE18108DB6B61F2A3C05AF70F5D606B23FED5EAA6BF3CCA2F56C7C2D4F5",
+      "specs\\encoder_heap_padding.rs": "DCAC90AE5077F55846805AF144754753002185184DDD173DF4B3B74A4A79D4F4"
+    }
+  },
+  {
+    "control": "wrong-encoder-preparation-paired-debit",
+    "exit": 101,
+    "verified": 1376,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B5B7D42504980AB1B860E7DB4FF06FDE7ED9B41E6C2EF2A648A1E7F798D58050",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_padding.rs": "B5B7D42504980AB1B860E7DB4FF06FDE7ED9B41E6C2EF2A648A1E7F798D58050",
+      "specs\\encoder_heap_padding.rs": "43A843DD2469FA3F749E39C8C4A6A55386E2C3D04A855437502D251CCFFE2999"
+    }
+  }
+]

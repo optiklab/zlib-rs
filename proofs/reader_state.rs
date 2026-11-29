@@ -42,6 +42,35 @@ pub(crate) proof fn clean_cache_retarget(word: u64, count: u8, pending: Seq<bool
     }
 }
 
+pub(crate) proof fn rewind_correspondence(
+    word: u64, count: u8, original: Seq<u8>, advanced: nat, prefix: Seq<bool>, used: nat,
+)
+    requires count <= 64, advanced <= original.len(), prefix.len() < 8,
+        used <= prefix.len() + 8 * original.len(),
+        bits::buffered_bits(word, count) + bits::input_bits(original.skip(advanced as int))
+            == (prefix + bits::input_bits(original)).skip(used as int),
+    ensures count as nat / 8 <= advanced,
+        bits::buffered_bits(word, count).skip(count as int % 8)
+            == bits::input_bits(original).subrange(
+                8 * (advanced as int - count as int / 8), 8 * advanced as int),
+{
+    let head = bits::buffered_bits(word, count);
+    let input = bits::input_bits(original);
+    let complete = prefix + input;
+    let remainder = count as int % 8;
+    let tail = bits::input_bits(original.skip(advanced as int));
+    assert(head.len() == count);
+    assert(tail.len() == 8 * (original.len() - advanced));
+    assert(complete.len() == prefix.len() + 8 * original.len());
+    assert((head + tail).len() == complete.skip(used as int).len());
+    assert(count as nat + used == prefix.len() + 8 * advanced);
+    unused_byte_rewind_budget(prefix.len(), advanced, used, count as nat);
+    vstd::arithmetic::div_mod::lemma_fundamental_div_mod(count as int, 8);
+    assert(head =~= complete.skip(used as int).take(count as int));
+    assert(head.skip(remainder) =~=
+        input.subrange(8 * (advanced as int - count as int / 8), 8 * advanced as int));
+}
+
 pub(crate) proof fn exact_fill_clean(before: u64, count: u8, after: u64, added: Seq<bool>)
     requires count <= 64, count as int + added.len() <= 64,
         bits::cached_suffix(before, count, Seq::empty()),

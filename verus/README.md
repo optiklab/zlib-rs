@@ -1,5 +1,1010 @@
 # Same-source Verus verification
 
+Latest audited experimental library-root tranche: **2514/0 on Windows x64 and x86**,
+with exact shared-slice candidate pins,497 inputs,17 controls per target and70 guarded
+native/quality records under `evidence\2026-11-28-stored-decoder-recycling`.
+The audit reconciles8449 control-input hashes per width; equivalent2514/0 and
+sixteen semantic negatives2513/1 pass. All62 test commands select nonzero tests.
+The snapshot includes B14's repair, the production controller's exact bit-level
+semantics, canonical whole-history decoding and shared raw terminal completion,
+alongside finite frame/history call schedules and paired cross-frame
+resupply across complete encoder histories under an explicit sufficient budget,
+full-u32 offers, actual empty reader/State construction with a supplied CRC-fold
+value, raw Head normalization, retained-State capability recovery and repeated
+output-buffer reuse with exact output observations and explicit progress premises.
+The preceding2505 and2496 snapshots remain intact. Whole-library verification remains open.
+
+Latest guarded **development** roots: **2530/0 on both Windows widths**,
+with499 source inputs and successful native harness execution under
+`evidence\2026-11-28-retained-io-development`. They add conditional allocator
+composition, initialized Window/arena recovery, exact final-buffer bytes and
+metadata-preserving I/O retirement. They do not replace the audited2514 snapshot
+or establish enclosing public API ownership.
+Six frozen-source focused controls per width also pass, including rejection
+of reads/writes through retired views and incorrect retained/final cursors.
+See `evidence\2026-11-28-retained-io-development\focused-controls-final-{x64,x86}`.
+
+Earlier stored-dispatch tranche: **2377/0 on Windows x64 and x86**
+with exact raw-copy candidate pins,6 controls per target and492 source inputs under
+`evidence\2026-11-27-stored-dispatch`. Forty-four guarded
+native/quality commands include16 allocator,165 inflater and16 selected C API
+tests per width,199 encoder tests on x64 and197 on x86 (also replayed with debug
+accounting), plus release-mode inflateBack configuration, hash-slide,
+output-accounting, BitWriter-output, schedule, input-settlement and direct-header
+regressions, full-library checks for the State/data extraction and release
+stored-history/Stream regressions. Controls reconcile2952 source hashes per width.
+
+A separate conditional raw-input copy/accounting root now passes5/0 on both
+widths, with one equivalent and three semantic controls, under
+`evidence\2026-11-27-raw-input-copy-composition`. It uses the isolated
+`Q:\src\verus-raw-copy` trusted-model candidate; independent review and State/API
+joins remain open. `focus-writer-owner.ps1 -RawInputCopy` selects its minimal
+root. These overlapping counts are not added to the2377 audited library root.
+The buffered Window successor qualifies75/0 per width, including dependencies,
+with one equivalent and six semantic controls under
+`evidence\2026-11-27-window-raw-input-composition`; use
+`check-raw-input-copy.ps1 -WindowInput` for its frozen qualification or
+`focus-writer-owner.ps1 -RawInputCopy -Module encoder_window` for development.
+State/stream joins remain open.
+The Window-to-output successor qualifies77/0 per width with one equivalent and
+nine semantic controls under `evidence\2026-11-27-window-raw-output-composition`;
+`check-raw-input-copy.ps1 -WindowOutput` selects that independent root.
+It proves modular stored-payload output accounting, not the remaining
+Pending/State/whole-stream joins.
+The consumed-input history-tail successor qualifies79/0 per width, with one
+equivalent and twelve semantic controls, under
+`evidence\2026-11-27-input-tail-composition`.
+`check-raw-input-copy.ps1 -InputTail` selects this root. Both actual stored
+history branches use the checked suffix-recovery/copy method; no further
+trusted API was added. Driver/State and end-to-end induction remain open.
+
+The actual State header/output successor qualifies2304/0 unrestricted roots per
+width, with exact pins, six controls and40 guarded native records under
+`evidence\2026-11-27-stored-state-output`. Development uses
+`focus-writer-owner.ps1 -Module stored_state_cases`; full qualification uses
+`verify-slice-writer.ps1 -StoredState`. It frames all non-writer State fields and
+joins canonical stored headers to physical output. Opaque untouched CRC data
+does not supply a SIMD/checksum contract. Actual State initialization, payload/
+history transitions, driver loops and repeated stream entry remain open.
+The subsequent actual State sliding/direct-copy history method now has focused
+all-byte/state-frame proofs and native boundary regressions. Use
+`focus-writer-owner.ps1 -Module stored_history_cases` with the isolated raw-copy
+candidate; `verify-slice-writer.ps1 -StoredHistory` selects its full successor
+root. Its roots/exact pins pass2310/0 per width and42 guarded native records pass;
+all six controls per width and the audit pass under
+`evidence\2026-11-27-stored-state-history`. Its native receipts select the x86
+acceptance explicitly with `audit-blocker-evidence.ps1 -NativeAcceptanceTarget x86`.
+
+Post-snapshot development joins actual State block selection/buffered emission
+and four actual Stream operations: pending flush, direct raw copy, Window
+payload output and raw refill. Use `focus-writer-owner.ps1 -Module
+stored_stream_cases` with the raw-copy candidate (18/0 combined x86), or
+`-Module stored_stream_cases::stream` (4/0 x64). Full successor qualification
+uses `verify-slice-writer.ps1 -StoredStream`; unrestricted roots pass2321/0
+per width under `evidence\2026-11-27-stored-stream-transitions`, with exact
+pins,44 guarded native records, six controls per width and the completed audit.
+The allocator proxy frames
+unchanged callback data only. Driver loops, entry/return resources, actual
+stored decoding and whole-stream/RFC induction remain open.
+Later live-source development joins actual buffered sliding/refill with exact
+queued-prefix preservation and full Window framing (combined x86 focus20/0),
+then actual Stream header serialization/physical output (Stream focus6/0 x64).
+Native encoder192/190 and the new sliding-boundary regression pass. These
+changes are not covered by the frozen2321 snapshot.
+The further actual direct-block composition joins header, Window/input payload,
+physical output and accounting into a canonical stored-block relation.
+Combined x86 focus passes23/0; native encoder193/191 and strict lint pass.
+The isolated block focuses1/0 on x64; three Stream release regressions pass per
+width. `verify-slice-writer.ps1 -StoredDirectStream` selects the new unrestricted
+roots, passing2327/0 per width under `evidence\2026-11-27-stored-direct-stream`;
+exact pins, six controls per width and44 guarded native records are audited.
+This remains a conditional single-block result, not a stream/entry-return proof.
+Post-freeze development extracts the production raw direct loop with a
+chronological canonical-block trace, FIFO source intervals, output guards,
+bounded accounting, final-selection correctness and an output-decreasing
+termination measure. The trace module focuses4/0 on x64; the composed Stream
+root focuses26/0 on x86. Native encoder194/192, four release Stream regressions
+per width and strict lint pass. Method-local solver isolation retains rlimit40.
+The new loop is outside the frozen2327 hashes. Its unrestricted roots pass2330/0
+per width under `evidence\2026-11-27-stored-direct-batch`, using
+`verify-slice-writer.ps1 -StoredDirectBatch`; exact pins and44 guarded native
+records pass. Control retries use first-error diagnostics at unchanged rlimit40;
+the original mixed semantic/resource-limit attempts remain unaccepted.
+Both retries pass (equivalent2330/0, five negatives2329/1 per width). The audit
+passes with `-ControlDirectoryPrefix controls-retry -ControlsUseInitialAcceptance
+-StoredDirectBatch`, reconciling2880 control-input hashes per width.
+The subsequent actual direct-loop/history composition focuses27/0 per width
+with exact chronological wire, retained Window contents and metadata frames.
+Native encoder195/193, five release Stream regressions per width and strict
+lint pass. This live-source join is outside the frozen2330 snapshot.
+Later buffered fallback proves physical output plus its Pending suffix and the
+remaining unencoded Window queue. A sequence lemma joins it to the direct trace,
+and the production raw level-zero `NoFlush`/`Finish` driver now composes both
+branches and their status results. The actual State/Stream focus passes30/0 per
+width; native encoder197/195, seven release Stream regressions per width and
+strict lint pass, including fragmented public-API roundtrips through inflate.
+Unrestricted roots pass2334/0 on both widths with483 frozen inputs.
+Exact pins pass2334/0 per width and all44 guarded native/quality records pass;
+both six-case control suites and the final audit pass under
+`evidence\2026-11-27-stored-raw-driver`
+with `-StoredRawStream`. This remains a resource-conditional per-call driver
+theorem, not public-controller, repeated-entry or decoder/fair-supply verification.
+
+Later actual raw-controller pending drain, status, rejection and return handling
+is checked against a repeatable State predicate and chronological Pending/new-wire
+relation. Controller focus5/0 and composed focus35/0 per width pass at rlimit40;
+native encoder199/197, nine release Stream regressions per width and strict lint
+pass. This is post2334 development. Common public validation/error-message handling,
+resource ingress, repeated-call history and decoder/fair-supply proofs remain.
+
+The conditional empty-State history base and a checked client invoking the actual
+controller now preserve global accepted/encoded/queued input and canonical
+emitted/Pending wire, including drains after Finish. The StreamEnd client theorem
+has no queued/pending suffix. Composed focus43/0 per width passes.
+Unrestricted roots and exact pins pass2347/0 per width with485 frozen inputs.
+All six controls per width and44 guarded native records pass; the final audit
+reconciles2910 control-input hashes per width under
+`evidence\2026-11-27-stored-controller-history` with `-StoredControllerHistory`.
+Actual State/resource acquisition, common public validation/message handling,
+environment resupply, decoder composition and fair-supply progress remain open.
+
+Post-freeze actual stored-header/cache-reset and payload-copy routines now compose
+with a complete-buffer executable decoder-method client. It follows BFINAL,
+terminates across canonical frames, preserves next-input/output tails, and joins
+completed encoder history to exact reconstruction of accepted input. Composed
+focus passes58/0 per width at rlimit40; native inflater165/165, two release decoder
+regressions per width, formatting and strict lint pass. Unrestricted roots and
+exact pins pass2362/0 per width with487 inputs; all44 guarded native records pass.
+All six controls per width pass (equivalent2362/0, five negatives2361/1);
+the completed audit reconciles2922 control-input hashes per width under
+`evidence\2026-11-27-stored-roundtrip` with `-StoredRoundtrip`. This conditional
+client is not the actual enclosing inflate State/public controller or arbitrary
+fragmented-call/resupply/fair-supply proof.
+
+The post2362 State extraction now frames real stored-start/copy and block-header
+operations, including BFINAL and the borrowed gzip header. Its canonical-frame
+client calls those actual methods without claiming the enclosing Mode dispatcher.
+Composed focus passes67/0 per width at rlimit40 (State/client focus9/0 on x64).
+Full native libraries410/407 (one x86 ignore),16 selected C API tests per width,
+no-std, formatting and strict lint pass. The later header extraction passes all165
+inflater tests per width and strict lint.
+Its unrestricted roots pass2372/0 per width with491 inputs under
+`evidence\2026-11-27-stored-decoder-state` with `-StoredDecoderState`.
+Exact pins pass2372/0 per width and all44 guarded native records pass. All six
+controls per width pass (equivalent2372/0, five negatives2371/1). The completed
+audit reconciles2946 control-input hashes per width.
+
+Post2372 actual BFINAL guard/alignment also joins the State frame client:
+composed focus70/0 per width and native inflater165/165, strict lint and formatting
+pass. It preserves following input and unrelated State/output; the remaining
+Mode/return/resource-resupply composition is still open.
+
+The actual Stored/CopyBlock dispatcher and its NoFlush/Finish State-frame client
+now compose72/0 per width (State/dispatch/client focus14/0 on x64). They preserve
+partial/invalid header distinctions, Trees/output yields and next-Mode choices.
+All165 existing inflater tests per width and two new dispatcher regressions in
+both debug/release per width pass; strict lint and formatting pass. These changes
+remain outside the2372 frozen snapshot; enclosing controller/resource joins remain.
+
+The dispatcher snapshot now passes unrestricted roots and exact pins2377/0 per
+width with492 inputs and44 native records under
+`evidence\2026-11-27-stored-dispatch`. All six controls per width pass
+(equivalent2377/0, five negatives2376/1); the completed audit reconciles2952
+control-input hashes per width.
+Subsequent complete-buffer State stream/history composition passes76/0 per
+width. The actual TypeDo dispatcher then joins that client, including final
+Check transition, all block kinds and fixed-table/Trees behavior, composing78/0
+per width (State/dispatch/client20/0 on x64). The client requires an initially
+clear BFINAL flag and supplied complete input/output. Native inflater167/167,
+two new debug/release TypeDo regressions per width, strict lint and formatting
+pass. These changes are outside2377; enclosing mode commits/returns, raw terminal
+steps and formal cross-call resource/suspension policy remain open.
+
+Actual return/error framing, Mode publication, Type flush policy and Length
+termination now compose83/0 per width. The raw completed-history client returns
+StreamEnd with published Done. Actual input resupply/output-owner replacement
+and an exhausted-input payload-resumption client then compose86/0 per width
+(State/client28/0 x64), preserving cached bits, retired output ownership and exact
+minimum-budget progress. Native inflater171/171, release resupply regressions
+and quality gates pass. Public capability acquisition, same-buffer recycling and
+arbitrary fragmented-call/fair-supply induction remain open. A new
+`-StoredDecoderControl` frozen qualification is complete under
+`evidence\2026-11-27-stored-decoder-control`: unrestricted roots2391/0 per width,
+495 inputs and verifier/runtime exits0. Exact pins2391/0 per width and all48
+native records pass. All six controls per width and the final audit pass,
+reconciling2970 control-input hashes per width;2391 is now latest audited.
+Post-freeze stored-header conservation/resupply composes87/0 on both widths.
+A byte-split/empty-offer valid/invalid-header regression passes in
+debug/release per width, with lint/format. Arbitrary scheduling remains open.
+Output-only resumption and positive-offer progress then compose88/0 per width
+(the new function alone passes1/0 each). Zero offers may stall; scheduler
+fairness is not assumed to be proved.
+Finite header schedule induction now composes91/0 per width, preserving exact
+cached prefixes and deciding LEN/NLEN after four positive offers, with arbitrary
+zero offers permitted. This remains a supplied-capability phase theorem rather
+than a complete public streaming theorem.
+Finite payload-input scheduling then composes93/0 per width, retaining a
+sufficiently large Writer and preserving exact output prefix/tail and ownership.
+It permits zero offers and completes after at least the initial payload length
+in positive offers. Body/frame/multi-frame and completed encoder-history clients
+then compose100/0 per width, reconstructing accepted input through finite
+per-phase schedules. The unchanged native checksum-selection predicate brings
+the composed focus to101/0 per width. Native inflater174/174 tests per width,
+two scheduling regressions in both profiles/widths, lint and formatting pass.
+Qualification with `-StoredDecoderSchedules` has roots/pins2406/0 per width,
+495 inputs and50 passing guarded native records. All six controls per width
+and the final audit pass, reconciling2970 control-input hashes per width;
+2406 is the audited input-schedule milestone.
+The post-freeze output-owner schedule and retained-output drain compose107/0
+per width, preserving retired/unused owners, exact input/output chronology and
+residual capacity. They allow zero output and absent/partial input; sufficient
+total capacity guarantees draining the available payload. The new native
+regression passes debug/release on both widths, lint and formatting.
+Simultaneous payload input/output scheduling then composes111/0 per width,
+including owner identities, output tails, chronological bytes and residual
+capacity. The body-level header/payload resource join passes1/0 in x64 function
+focus; its combined native regression passes all four profiles and lint/format.
+The frame, multi-frame IO induction and completed encoder-history wrapper then
+compose118/0 per width. The conditional raw stored roundtrip now covers finite
+phase-separated input offers and output-owner replacement, exact accepted bytes
+across retired/current Writers, unused owners, untouched tails, capacity
+conservation and Done/StreamEnd. Native multi-frame IO checks pass all four
+profiles and lint/format. New `-StoredDecoderIo` roots/pins pass2423/0 per width,
+with496 inputs and52 guarded native records. All corrected controls and the final
+audit pass, reconciling2976 control-input hashes per width;2423 is the IO milestone.
+Public cross-phase scheduling, resource acquisition
+and the enclosing production controller/accounting remain open.
+The post2423 actual public counter/pointer settlement helper composes121/0 per
+width; the State stored-copy/accounting client passes1/0 in x64 function focus.
+It preserves owners and derives exact copy deltas and native-width totals.
+The enclosing caller still must establish reader-origin, ownership and
+checkpoint premises. The equivalent extracted final-return policy uses explicit
+variant patterns; expanded focus passes123/0 per width and the exhaustive
+native comparison preserves the original predicate. Both new regressions pass
+all four profiles and lint/format. These changes are outside the frozen2423 source.
+Actual public call-entry setup and supplied CopyBlock resume composition then
+pass126/0 per width; native Window-update policy and checksum-disabled history
+composition pass128/0 per width. The client includes exact output/counters,
+typed partial-progress results, returned owners and bounded Window history under
+explicit valid supplied-resource premises. Actual data_type encoding passes
+control-module focus8/0 on x64; expanded composition passes130/0 per width. Native181
+inflater and11 selected C API tests per width plus new entry/history regressions
+and quality checks pass. These joins do not establish public resource acquisition
+or the enclosing dispatcher, and were developed after2423.
+New `-StoredDecoderCalls` roots/pins pass2435/0 per width and54 main plus2
+control-flow guarded native records pass. All six controls per width pass
+(equivalent2435/0, five negatives2434/1); the final audit reconciles2982 control-
+input hashes per width. This closes2435, superseded below. The later actual Stored/CopyBlock branch
+disposition is shared by production dispatch and the supplied CopyBlock client;
+module focus passes3/0 on x64, with182 inflater and11 selected C API tests per
+width, the branch regression in both profiles, lint and format passing.
+Branch composition passes131/0 per width; extending the supplied CopyBlock
+call through raw BFINAL completion raises composition to132/0 per width.
+The actual-dispatch completion regression passes both profiles per width,
+including empty completion, exhausted input/output, native modular totals and
+guards. These later changes remain outside the frozen call-helper qualification.
+Finite output resupply through the supplied call client subsequently composes
+134/0 per width, including zero-capacity calls, exact chronological output,
+unused owners and cumulative modular counts. Its repeated actual-dispatch
+regression passes both profiles per width, lint and format. It starts from
+supplied BFINAL CopyBlock State and offers the full remaining payload each call;
+arbitrary input offers and nonfinal call transitions are not claimed.
+The next generalization covers finite paired input/output offers, including
+zeros, under a sufficient sum of pairwise offer/capacity minima. It preserves
+retired tails and reoffers unconsumed input from the next unread position.
+Composition passes135/0 per width; the updated native regression passes all four
+profiles, lint and format. Header-crossing/nonfinal calls and public capability
+acquisition remain open. New `-StoredDecoderCallIo` unrestricted roots pass2440/0
+per width with497 inputs; all58 main plus2 control-flow guarded native records
+pass with nonempty test selections. Exact pins pass2440/0 per width; all six controls
+pass (equivalent2440/0, five negatives2439/1), and the final audit reconciles2982
+control-input hashes per width. This closes2440, superseded below.
+Post-freeze partial/invalid stored-header calls compose137/0 per width.
+The same-source Reader pointer producer focuses1/0 per width, and native
+cached-header/invalid-tail/accounting regressions pass all four profiles,
+lint and format. Window geometry and input/output capabilities are supplied;
+successful header-to-payload transitions remain a subsequent join.
+That next join handles nonempty successful headers ending at the offered input
+boundary under NoFlush/Finish; composition passes138/0 per width and the expanded
+native regression passes all four profiles, lint and format. Empty successful
+blocks and header-crossing input offers are not included.
+The canonical nonempty final-body header-plus-payload caller then composes139/0
+per width, preserving exact bytes, output owners/tails and native-width totals
+including the header input. It starts with supplied Stored State/BFINAL and
+backing permissions; block-tag ingress and the enclosing dispatcher are not proved.
+The subsequent final-tag caller removes the BFINAL premise by reading the actual
+canonical tag: Reader producer focuses1/0 per width and tag client3/0 on x64.
+Its complete nonempty tag/header/paired-payload composition passes143/0 per width,
+with exact modular accounting, decoded output and owner/tail preservation.
+The actual-dispatch regression passes all four target/profile combinations,
+strict lint and formatting. These developments remain outside frozen2440;
+public capability acquisition and the enclosing dispatcher are still open.
+Empty final bodies are subsequently included at144/0 per width: the header call
+reaches StreamEnd without a payload call, and all unused output owners remain.
+All13 stored-dispatch regressions pass all four profiles, lint and formatting.
+Generalized final/nonfinal tag/body/frame callers then compose145/0 per width.
+Nonfinal completion at an exact block boundary yields TypeDo starvation, while
+final completion yields Done; both empty and nonempty bodies preserve the
+output owners/tails and modular counts. All13 expanded native regressions pass
+all four profiles and quality checks. Use `-Module stored_stream_cases` for
+focused composition, with narrower tag/header/CopyBlock and schedule function
+selectors for development. New `-StoredDecoderFrames` unrestricted roots/exact pins
+pass2450/0 per width with497 inputs and whole-crate markers under
+`evidence\2026-11-28-stored-decoder-frame-calls`. All62 main plus2 control-flow
+guarded native records pass, with56 nonempty test commands. All six controls per
+width pass (equivalent2450/0, five negatives2449/1), and the final audit reconciles
+2982 control-input hashes per width.2450 is now latest fully audited. Replay adds
+`-NativeAcceptanceTarget x86` to select the native receipts. Multi-frame call induction, cross-phase chunks, public
+acquisition and the enclosing dispatcher remain open.
+After freezing2450, body/frame contracts also expose the whole retired-output
+prefix, including the empty header Writer. Schedule-module focus passes22/0
+per width; this induction prerequisite is outside frozen2450 and changes no
+runtime behavior or trusted contracts.
+The completed-history caller subsequently composes finite phase-separated frame
+calls, proving reconstruction of accepted encoder input, Done, exact cumulative
+modular input/output totals, valid retired Writers and exact unused output
+prefixes. Schedule focus passes25/0 on x64; full stored composition passes148/0
+on both widths. A checked wire-interval lemma keeps the loop within rlimit40.
+All14 stored-dispatch regressions pass all four profiles and quality checks.
+This is post2450 development; actual enclosing dispatch, arbitrary cross-phase
+chunks, public capability ingress/recycling and global indexed owner/tail framing
+remain open.
+Successful cached-header calls now cross into payload while counting only newly
+consumed bytes, preserving output tails and allowing final input tails. Nonfinal
+offers remain bounded at their body end. Parent focus passes148/0 per width;
+all15 stored-dispatch tests pass all four profiles and quality checks. Production
+TypeDo dispatch and proof clients subsequently share checked `finish_type_action`
+for continuation/starvation/fixed-tree yield/invalid-type publication. Parent
+composition passes149/0 per width;188 inflater,2 release type and11 selected C API
+tests pass per width, with lint/format. Both extensions remain outside frozen2450.
+Header/payload crossing subsequently composes through body/frame/history calls:
+remaining paired capacity excludes already copied bytes, resumption reoffers
+unconsumed input, and completed bodies leave later outputs unused. Body focus1/0
+on x64 and schedule focus25/0 per width pass; all15 stored-dispatch regressions
+pass four profiles and quality checks. Tag boundaries and arbitrary partial-header
+schedules remain open in this call-level composition.
+New history-call roots and exact pins pass2454/0 per width,497 inputs and70
+guarded native/quality records. Six controls per width and the final audit pass,
+reconciling2982 control-input hashes per width;2454 is latest fully audited.
+Replay uses `-StoredDecoderHistory -ControlDirectoryPrefix controls
+-ControlsUseInitialAcceptance -NativeAcceptanceTarget x86`.
+
+The subsequent cross-phase frame composition passes174/0 per width. Supplied
+calls now preserve a canonical frame cursor across arbitrary tag/header/payload
+splits and output starvation. A finite paired schedule proves exact payload,
+output owners/tails and public totals, and completion under
+`sum(min(input_offer, output_capacity)) >= frame_wire_length`. This sufficient
+budget is conservative; pairs are consumed from the end of the vectors.
+Both widths pass18 traced-release stored regressions. Completed qualification uses
+`-StoredDecoderCrossPhase` under `evidence\2026-11-28-stored-decoder-cross-phase`;
+roots and exact pins pass2479/0 per width. All11 controls per width and70
+guarded native records pass; the audit reconciles5467 control-input hashes per
+width.2479 is now latest audited. Cross-frame arbitrary calls and public resource ingress
+are not covered by this new within-frame join.
+
+The subsequent complete-history composition passes176/0 per width. It joins
+arbitrary within-frame paired schedules to the actual encoder-history relation,
+preserving exact accepted bytes, retired/unused output resources and modular
+totals through raw Done. Expanded multi-frame regressions pass within the18
+stored tests per width. Offers remain capped at frame boundaries.
+`-StoredDecoderCrossPhaseHistory` qualification is audited under
+`evidence\2026-11-28-stored-decoder-cross-phase-history`:2481/0 roots and exact
+pins per width,12 controls per width,70 guarded native records and5964
+reconciled control-input hashes per width.2481 is latest audited.
+
+Post-audit development proves initial calls spanning arbitrary prefixes of
+multiple frames: composition179/0 per width and19 stored native tests per
+width. Checked cached-header/payload normalization and exact cursor/progress/
+suffix lemmas now support actual resumed calls and `supplied_cross_frame_calls`.
+Full stored composition passes191/0 per width, with20 stored native regressions
+per width. Finite paired offers/output capacities may cross frame boundaries,
+with byte-sized offers and sufficient budget `sum(min(offer, capacity)) >= wire_length`; exact decoded
+bytes, raw completion, modular counters and output-owner framing are preserved.
+This newer source is not covered by frozen2481; `-StoredDecoderCrossFrame`
+qualification is now audited. Public capability acquisition/recycling remains open.
+CrossFrame unrestricted roots/exact pins pass2496/0 per width;70 guarded native
+records pass with62 nonempty test selections. Thirteen controls per width pass
+and the audit reconciles6461 hashes per width; this is the preceding2496 audit.
+Post-freeze development widens offers to the full `u32`
+range (schedule2/0 per width) and joins actual borrowed output construction to
+resumed control (1/0 per width). These changes are outside frozen2496.
+The two extensions compose193/0 per width. Terminal State teardown and output
+capability recovery then compose195/0 per width; recovery of the unchanged
+input capability also passes1/0 on both widths. These clients do not
+establish retained-State recycling or C allocator acquisition. The separate
+empty-slice constructor gap is addressed in an isolated shared-slice candidate:
+shared `as_ptr` gains only non-null/aligned pointer shape, no contents,
+permission or stable identity. Both vstd builds pass2354/0 and nine pointer
+regressions pass; independent model approval remains pending. Current live
+development uses `Q:\src\verus-shared-slice` and its
+`source\target-verus\shared-slice-candidate\target-verus` build.
+The actual empty reader constructor focuses1/0 and the reader module38/0 per
+width. Actual State initialization frames a supplied CRC-fold value (1/0 x64);
+shared raw Head normalization then connects construction to terminal input/
+output recovery (2/0 x64), removing the supplied-State premise. Native194
+inflater tests per width, lint and formatting pass. The new
+`-StoredDecoderConstruction` roots and exact pins pass2505/0 per width with497
+source inputs, and70 guarded native/quality records pass. Fifteen controls per
+width match expectations and the final audit reconciles7455 hashes per width;
+The2505 Construction snapshot is retained. All62 test commands select nonzero tests.
+A post-freeze proof-only client derives physical wire equality from completed
+encoder history and composes construction/recovery (1/0 per width), without a
+supplied decoder State. The recovery chain also exports the actual returned
+`StreamEnd`; full stored composition passes200/0 per width. These changes
+are outside frozen2505.
+The following detached-reader client focuses2/0 per width and its strengthened
+actual priming contract1/0 per width. It preserves cached word/count while
+removing the input loan under clean-cache/count<64 premises, without a
+lifetime cast. State reconstruction then returns its retired Writer separately
+to settle the loan in the caller's scope. The resumed-call client focuses1/0
+per width, retaining State while recovering both input/output capabilities,
+with exact bytes, cursor, return code and counters. Owned-empty-Window and
+no-header premises remain. A fixed-buffer reuse loop then focuses2/0 on x64,
+proving termination and exact logical output observations while preserving
+the physical suffix beyond its high-water mark. All remaining input and
+nonzero output capacity provide its progress policy. Including the constructor
+wrapper, full stored composition passes208/0 on both widths; public heap/API
+integration remains open.
+
+The recycling snapshot now has2514/0 unrestricted roots and exact pins per
+width, plus70 passing native/quality records (62 nonempty test commands).
+All17 controls per width pass (equivalent2514/0, sixteen negatives2513/1), and
+the final audit reconciles8449 hashes per width.2514 is the latest audited snapshot.
+Subsequent live `Window::rebind_owned`
+focuses1/0 per width and preserves nonempty storage, history and metadata.
+The Window module composes23/0 on both widths; generalized State/call clients pass on
+x64. The repeated-call nonempty-history extension focuses2/0 on x64 after
+isolating suffix algebra and hiding `frame_cursor`, without raising rlimit40.
+Including actual nonempty initialization, full stored composition passes211/0
+on both widths. These live extensions are outside the frozen2514 snapshot.
+The subsequent owned-arena client composes213/0 per width, including actual
+partitioning and State-slot write/read before and after decoding, followed by
+whole-arena recovery using the original base/size retained in completed State.
+It requires supplied arena ownership and valid layout; it does not bind C
+allocator callbacks or prove public buffer-loan retirement.
+The next conditional allocator client composes217/0 on both widths: the
+existing Rust callable contracts now bracket arena initialization, repeated
+decoding and full reclamation. Allocation failure returns `MemError` without
+changing buffer owners; success observes exactly the accepted bytes and
+passes original allocator base/size/authority to the release callback.
+Guaranteed successful allocation implies `StreamEnd`. This is post2514
+development, with no new trust or library runtime changes; actual C callback
+binding, independent model approval and public retained-I/O retirement remain
+open.
+Fresh guarded development roots pass2525/0 per width with499 inputs and
+successful native harness execution under
+`verus\evidence\2026-11-28-stored-allocator-development`; these are not a new
+full pinned/control/native audit. The audited headline remains2514/0.
+Four focused controls per width pass on frozen copies: equivalent4/0 and
+three3/1 rejections for false allocation success, wrong release base and
+lost input totals. See `focused-controls-final-{x64,x86}\results.json`
+beneath the development evidence directory.
+The next live continuation proves the final reused output prefix is the
+accepted-payload suffix of length `last_written`. Metadata-preserving
+Reader/Writer/State retirement then composes218/0 on both widths: access
+permissions are released while raw pointers, cached bits and output cursors
+remain intact, and the next call reactivates I/O through checked replacement.
+The native public-call setup tests pass3 per width with lint/format. These
+helpers are not yet integrated into the enclosing public API; dormant views
+must never be used for storage access before replacement. This is live work
+beyond the frozen2525 development receipts, not a new audited headline.
+A later correction fixes pre-existing B14: Stored/Yield
+after a Trees header must publish CopyBlock, not Stored. The corrected helper
+focuses1/0, and native189 inflater/16 release stored plus4 C API tests per
+profile/width pass. This fix is not included in the frozen2454 receipts.
+Its parent composition passes149/0 per width. The next production shared
+Type/TypeDo/Stored/CopyBlock loop focuses2/0 on x64 for termination and exact
+reader/output-owner framing; parent composition passes151/0 on both widths.
+Native189 inflater,16 traced-release stored and12
+selected C API tests pass per width, plus lint/format. The subsequent functional
+join passes162/0 per width: the actual loop refines a terminating bit-level
+interpreter with exact output/remainder, BFINAL, remaining length, exit and
+diagnostic. Supplied tag, header/payload and payload calls now invoke that loop,
+so existing frame/history schedules compose through production control flow.
+Explicit cache exits, flag framing and zero-copy owner identity retain their
+previous physical accounting/resource contracts. No trust or solver-limit
+increase was needed. This development join is outside2454 and is not
+independent normative/model approval.
+Frozen controller roots and exact-pin replays pass2467/0 per width,497 inputs
+and70 guarded native records. Both eight-control runs are unaccepted: the
+stored-Yield/B14 negative also exhausts the controller-loop rlimit40 (2465/2).
+The other seven cases have expected counts. An isolated x86 prover-context
+probe rejects only the intended defect2466/1 at unchanged rlimit40. The live
+controller uses per-function isolation and focuses12/0. Fresh terminal/history
+roots and exact pins pass2469/0 per width with497 inputs. All9 controls per
+width and70 guarded native records pass; the completed audit reconciles4473
+control-input hashes per width.2469 is now latest fully audited. Replay uses
+`-StoredDecoderTerminal -ControlDirectoryPrefix controls
+-ControlsUseInitialAcceptance -NativeAcceptanceTarget x86`.
+The subsequent complete-buffer history join passes163/0 per width. Canonical
+frame/history induction lets the State stream client use one real controller
+call for all frames, preserving exact accepted bytes, arbitrary retained input
+tails and non-fixed table descriptors. This contract/proof-only continuation
+is outside the2467 frozen snapshot.
+Sharing raw terminal completion between the outer dispatcher and these clients
+then passes164/0 per width, with189 inflater,16 traced-release stored and12
+selected C API tests per width plus quality checks. Wrapped/non-Check exits
+are unchanged. This later join is also outside frozen2467.
+Finite phase-separated input/output schedules are checked with supplied
+capabilities and sufficient aggregate output. Arbitrary public cross-phase
+chunks, complete outer dispatch/accounting induction and ownership acquisition
+remain open.
+
+The encoder's actual Window constructor and accessors now carry canonical
+storage permissions in verification builds. Their allocated client proves
+exact writes, interior frames and scoped permission recovery; the preceding
+2092/0 owner snapshot has8 audited controls per width. The native fill_window
+sliding adapter now preserves ownership, exact bytes and metadata, and generic
+input/RLE history relations. Its allocated client recovers the slid contents
+and deallocates with the original capability. SymBuf initialization now carries
+the same canonical ownership, clears uninitialized storage through `MaybeUninit`,
+and exposes only its initialized prefix. Literal-write ownership and an arbitrary
+bounded literal-block client are audited at2106/0. Match tally is audited at2108/0.
+Clone ownership qualifies2110/0 after explicit proof steps address a failed
+equivalent control. Owned Huffman and RLE batch adapters and their composed
+Window/SymBuf clients qualify2114/0 and2117/0, respectively, each with six
+audited controls per width. Exact RLE match-counter accounting is now also
+audited at2117/0, with its own six controls per width and arbitrary initial
+counter client. The unchanged check count does not mean unchanged source.
+Native generic hash sliding subsequently qualifies2120/0 roots/pins on both
+widths with26 guarded native/quality checks and5 audited controls per width.
+The following typed `State.prev` owner and allocated hash-slide/release client
+qualify2129/0 roots/pins on both widths with26 guarded native checks and6
+audited controls per width.
+The fixed `State.head` owner, checked clear and allocated release client then
+qualify2139/0 with26 guarded native checks and6 audited controls per width.
+Its audit uses `-HashHead -ControlsUseInitialAcceptance`, because the mutation
+receipts reference the initial accepted full roots rather than their pin replays.
+The paired head/previous-link insertion adapter and repeated-insertion client
+qualify2141/0 with6 controls per width. Native hash arithmetic and its conditional
+owned-insertion client then qualify2154/0 with5 controls per width.
+That arithmetic audit uses `-HashValue -ControlDirectoryPrefix controls-corrected`;
+the initial wrong-factor control exhausted the resource limit, while a concrete
+input1 corruption gives an actual semantic rejection.
+An actual hash-dispatch probe passes2/0 on x86 but hits Verus's unsupported
+unsafe `force_target_feature` attribute on x64. Frozen diagnostic evidence is
+under `evidence\2026-11-26-hash-dispatch-boundary`; probe edits were removed,
+without suppressing the attribute or adding trust.
+Actual standard/rolling insertion producers subsequently qualify2158/0, and
+their physical Window input readers qualify2161/0, each with5 controls per
+width and26 guarded native checks. The latter audit uses
+`-HashInput -ControlsUseInitialAcceptance -ControlDirectoryPrefix controls-corrected`.
+Its original missing-contract control rejected correctly, but needed the
+runtime-assertion panic diagnostic rather than a proof-assertion diagnostic.
+Both actual batch loops and arbitrary two-batch composition clients now pass
+focused proofs and2171/0 unrestricted roots/pins. The rolling snapshot has5
+audited controls per width. The standard-only counter mutations exposed solver
+resource exhaustion; locally revealing opaque recurrence models resolves the
+focused count-control failure. The strengthened eight-control joint qualification
+passes under `evidence\2026-11-26-hash-batches-final`: two equivalents and six
+semantic rejections per width, with3672 control-input hashes per width.
+The allocated three-owner batch/recovery client then passes2176/0 unrestricted
+roots and exact pins, plus26 guarded native checks. Its six-control qualification
+passes under `evidence\2026-11-26-hash-batch-release`: two equivalents, three
+semantic rejections and one borrow rejection, with2754 control-input hashes
+per width. Its audit corrects a source-location matcher, not the frozen controls.
+Both batch contracts now additionally preserve zero-or-earlier table positions,
+propagated through split calls and the allocated client. This ghost-only
+continuation qualifies2183/0 roots/pins, six controls per width and26 guarded
+native checks under `evidence\2026-11-26-hash-history`. Its audit reconciles459
+inputs and2754 control-input hashes per width.
+The actual encoder Window now additionally supports owned nonempty canonical
+storage and consuming recovery. A client returns it from allocation, resumes
+arbitrary finite write sequences and frees with the original capability.
+Storage/Window/client focuses pass15/0,14/0 and7/0 on both widths. Initial
+2199/0 roots pass, but strict Clippy required explicitly recording the two
+not-yet-wired native State entry points with scoped non-test dead-code
+expectations. Corrected roots/pins qualify2199/0 with seven controls per width
+and26 guarded native checks under
+`evidence\2026-11-26-persistent-encoder-window-corrected`. The audit reconciles
+459 inputs and3213 control-input hashes per width; the original failed native
+attempt is retained.
+This does not yet prove the actual combined State or C interface.
+The following qualified continuation uses that same ownership model in
+the existing production Window constructor and both typed hash table owners.
+It removes the duplicate owned Window constructor, preserves ownership kind
+through actual insertion/batches, and checks return/resume/free across arbitrary
+finite batch request lists. All affected module focuses, the78/0 ownership-client
+focus and native lifecycle regressions pass on both widths. Full roots/pins
+qualify2208/0 with9 controls per width,4131 reconciled control-input hashes per
+width and26 guarded native checks under
+`evidence\2026-11-26-persistent-tables-corrected`.
+The witness retains three separate canonical allocations and does not
+bind external callbacks or publish the native combined State.
+The decoder Window now also supports owned storage through its existing native
+constructor/clone/recovery entry points. Checked recovery settles borrowed
+futures or moves out the owned permission. Arbitrary chunk/take/restore clients
+retain chronological history and padding, then clone and free independent
+allocations. Storage/Window/all-client focuses pass16/0,21/0 and87/0 on both
+widths; native lifecycle regressions and strict lint pass. The original2218/0
+roots/pins under `evidence\2026-11-26-persistent-decoder-window` are unaccepted:
+native C API compilation found that narrowing the public Window constructor
+broke libz-rs-sys. Restoring public native APIs and exposing only their ghost
+contract model fixes that regression; C API tests pass on both widths.
+Corrected qualification is audited under
+`evidence\2026-11-26-persistent-decoder-window-corrected`.
+Its corrected roots/pins now pass2218/0 on both widths and all26 guarded native
+checks pass; eight controls and3672 control-input hashes per width are audited.
+That audit uses `-PersistentDecoder -ControlsUseInitialAcceptance
+-ControlDirectoryPrefix controls`, preserving the existing frozen receipt paths.
+The actual SymBuf now also supports persistent owned storage and independent
+clone/recovery. All producer contracts preserve ownership kind. Allocating
+literal-schedule clients preserve exact records and histograms, free the source
+before using its clone, and recover the original deallocation authorities.
+Owner/client focuses pass13/0 and93/0 on both widths; native lifetime tests and
+strict lint pass. Unrestricted roots/pins pass2225/0 with26 guarded native checks
+under `evidence\2026-11-26-persistent-symbols`. Eight controls per width are
+audited, with3672 reconciled control-input hashes per width. Missing tally
+ownership rejects both producer and client queries; the other semantic mutations
+reject one query each. The audit requires the intended diagnostics and locations.
+Persistent encoder State, raw external-input copying, general LZ-search and
+complete streaming remain open. These tranches add no trusted primitive.
+The next Pending owner tranche checks the actual constructor, initialized read,
+reset/advance/rewind/extend, clone and consuming capability recovery. Allocated
+queue schedules preserve exact cursor/bytes; borrowed recovery preserves extent
+as well as contents and pointer. Owner/client focuses pass11/0 and100/0 on both
+widths, with six native Pending tests per width and strict lint passing.
+Both roots under `evidence\2026-11-26-pending-owner` hit resource limit40 in
+`dynamic_stream::emit`. Opaque sequence representations resolve it without
+changing contracts or limit40. Corrected roots/pins pass2243/0 per width under
+`evidence\2026-11-26-pending-owner-corrected`; all26 native checks and nine controls
+per width pass. Its audit reconciles460 inputs and4140 control-input hashes per width.
+The following send/flush/align ownership join
+focus-checks14/0 for the owner and2/0 for a finite-field schedule on both widths;
+seven Pending tests per width and strict lint pass. Roots/pins pass2248/0 per
+width with26 guarded native checks under `evidence\2026-11-26-pending-bits`;
+all eight controls pass per width and the audit reconciles3680 control-input hashes.
+Header/payload/frame methods
+and the combined BitWriter/State are not yet joined.
+The following combined BitWriter core (constructor/send/flush/align/recovery)
+passes2261/0 roots/pins per width and28 guarded native checks under
+`evidence\2026-11-26-bit-writer-owner`; all nine controls per width and the audit pass.
+The audit reconciles4149 control-input hashes per width. It includes persistent
+allocated and borrowed-lender clients, not the remaining BitWriter methods or State.
+The subsequent stored-frame owner and actual Window-to-output client pass2263/0
+unrestricted roots/pins per width and28 guarded native checks under
+`evidence\2026-11-26-stored-frame-owner`; all eight controls per width and the audit pass. The following fixed-frame
+adapter and actual input-to-symbol-to-wire client pass2265/0 unrestricted roots/pins
+per width and28 guarded native checks; all eight controls per width and the audit
+pass (461 inputs/3688 control-input hashes per width). Dynamic-frame ownership
+passes2267/0 roots/pins and28 native checks. Its initial ownership-removal control
+has a genuine assertion rejection plus resource exhaustion. First-error
+reporting alone does not fix unrestricted replay; an unchanged-source x86
+probe at rlimit120 rejects2266/1 without exhaustion. The final budget120 suites
+and2267/0 audit pass eight controls per width, with461 inputs and3688 reconciled
+control-input hashes per width. The ownership and wire negatives each use their
+calibrated120 budget; other cases retain40. Actual BitWriter
+code/EOB/empty-block methods pass2278/0 unrestricted roots/pins per width and28
+guarded native checks; all eight controls per width and the2278/0 audit now
+pass, with461 inputs and3688 control-input hashes per width. Actual fixed/dynamic
+BitWriter frame wrappers now focus20/0 as a module, with each allocated frame
+client1/0 per width and native173/171; their separate roots/pins pass2280/0 per
+width with28 guarded native checks under `evidence\2026-11-26-bit-writer-frames`.
+All eight reviewed wrapper controls per width and the2280/0 audit now pass,
+with461 inputs and3688 reconciled control-input hashes per width.
+The stored-block State helper also now uses a canonical BitWriter wrapper;
+module/client focus21/0 and1/0 per width, native173/171 and lint/format pass.
+Its unrestricted roots/pins pass2281/0 per width with28 guarded native checks
+under `evidence\2026-11-26-bit-writer-stored`. The eight reviewed controls per
+width and cross-width audit now pass, with3688 reconciled control-input hashes
+per width; the wire negative requires both producer and client rejections.
+The actual complete block reset now also resets the match counter within a
+checked owner operation. Owner and allocated recovery client each focus1/0 per
+width, with native173/171 and lint/format passing. Initial full roots exposed an
+implicit zlib-header consumer bitstream argument; its explicit proved bridge
+now focuses1/0 per width. Corrected roots/pins pass2282/0 per width with28
+guarded native checks under
+`evidence\2026-11-26-state-block-reset\qualified-{x64,x86}`.
+All six controls and the audit pass per width, reconciling2766 control-input
+hashes. This does not accept the separate resource-limited serializer controls.
+Actual Pending output copying now initializes
+exactly the bounded prefix of a `MaybeUninit<u8>` slice and frames its suffix.
+Owner and allocated copy/drain/free client each focus1/0 per width; native174/172,
+format/lint and four strict output-frame modes pass. Roots/pins pass2284/0 per
+width with28 guarded native checks under `evidence\2026-11-26-pending-output`.
+Use `-NativeControlFlowDirectory native-control-flow-corrected` for its audit:
+the initial control-flow invocation repeated the default checks and is retained.
+All eight focused mutation cases pass. Both reviewed unrestricted suites and
+the audit now pass, reconciling461 inputs and3688 control-input hashes per width.
+Actual post-copy accounting/drain composition is now in development.
+Owner and allocated handoff each focus1/0 per width; roots/pins pass2285/0 per
+width with30 guarded native checks under
+`evidence\2026-11-27-pending-output-accounting`. Nine focused mutations pass;
+full controls hit unrelated dynamic-client exhaustion at missing total contract.
+The calibrated reviewed suites and2285/0 audit now pass nine controls per width,
+with461 inputs and4149 reconciled control-input hashes per width. The original
+resource-limited attempts remain unaccepted.
+The actual raw slice/copy/account/drain
+operation now also focuses1/0 per width with an independent allocation-recovery
+client1/0. It requires a canonical mutable output capability and preserves all
+untouched output cells. Four shifted-canary/overflow-order native modes and
+format/lint pass. Original and query-isolated roots/pins pass2287/0 per width
+with30 guarded native records. All8 raw-output controls per width and the
+cross-width audit pass under `evidence\2026-11-27-pending-raw-output-isolated`.
+The actual outer BitWriter cache/length/zero-return/copy/account/drain path now
+also focuses1/0 per width, with allocated/recovery client1/0 and exact emitted
+plus retained bitstream conservation. Native encoder176/174, release boundary
+regressions on both widths, format and strict lint pass.
+`-BitWriterOutput` selects its new qualification profile: nine controls per
+width and32 guarded native records under `evidence\2026-11-27-bit-writer-output`.
+All nine controls per width and the2289/0 audit pass, with4149 reconciled
+control-input hashes per width.
+The subsequent repeated-output client focuses2/0 per width for up to4096 offers,
+preserving cumulative output-prefix plus retained-stream bits, accounting and
+recoverable ownership. Both native target/profile pairs pass its schedule and
+boundary regressions. `-BitWriterOutputSchedules` selects the next profile under
+`evidence\2026-11-27-bit-writer-output-schedules`: eight controls per width and34
+guarded native records pass, along with2291/0 roots/pins per width. All eight
+focused controls, both full suites and the2291/0 audit pass, with3688 reconciled
+control-input hashes per width.
+The following `-BitWriterOutputProgress` profile removes the4096-offer bound
+and proves written bytes equal the minimum of queued bytes and total supplied
+offers. Sufficient supply drains every queued whole byte, retaining fewer than
+eight cache bits. Focus passes2/0 per width; native regressions include4097
+zero-output calls before sufficient supply, and pass in both debug/release targets.
+Ten controls and34 guarded native records are required under
+`evidence\2026-11-27-bit-writer-output-progress`; roots/pins pass2292/0 per
+width, all34 guarded native records pass and all ten focused controls pass.
+All ten unrestricted controls per width and the2292/0 audit pass, with4610
+reconciled control-input hashes per width.
+The initialized-source capability probe confirms unsupported raw
+`core::ptr::copy_nonoverlapping` on both widths. Its evidence is under
+`evidence\2026-11-27-raw-input-copy-boundary`; no new assumed contract or
+external-input Rust slice was introduced.
+The actual post-copy/post-checksum pointer and wrapping total update now uses
+`window_read::advance`; it preserves native update order and grants no input
+memory capability. Its module/client focus3/0 and1/0 per width, native178/176,
+release regressions and quality checks pass. `-InputAccounting` selects six
+controls and36 guarded native records under `evidence\2026-11-27-input-accounting`.
+Unrestricted roots and exact pins pass2294/0 per width, all36 guarded native
+records pass and all six focused controls pass. Both six-case unrestricted
+suites and the2294/0 audit pass, with2766 reconciled control-input hashes per width.
+External C capability acquisition and enclosing State/accounting premises remain unproved;
+latest audited is2294/0. The prioritized next theorem is the conditional raw
+stored-stream path described in `..\docs\verification-plan.md`; wrappers,
+general LZ, SIMD and other profiles are deferred, not declared verified.
+The subsequent direct stored-copy counter fix passes native179/177 and four
+boundary modes, but is not part of the frozen2294 snapshot.
+One existing large-stream C API test remains ignored per width. The actual
+adapter geometry, reset/configuration fragments and chronological dictionary
+extraction, physical input borrow/fill, gzip string-prefix and bounded header
+storage helpers and the persistent reader's selected methods are proved under
+explicit permission/cache premises; enclosing State/reset, the slice constructor,
+the standard-I/O wrapper and callback/header ownership are not.
+The wide-refill/advance continuation proves bitstream conservation through
+arbitrary repeated refills and clamps advancement before pointer arithmetic.
+Retained-input rewind, sync draining and framed byte reads now verify too.
+Rewind requires exact correspondence with consumed initialized input; it is
+derived for a resource-backed repeated-refill client, not all State returns.
+Block/stored headers, zlib identifiers and gzip lengths now use that same owner;
+their exact outcomes, partial state and bounded input consumption are checked.
+Identifier and gzip-length clients now traverse arbitrary finite chunk-budget
+schedules, including empty chunks, oversized requests and finite starvation.
+They prove the exact offered-prefix outcome and four-byte consumption on
+completion, retaining the full-input result under sufficient supply. A checked
+lemma subsumes the previous positive-budget premise. This is not a theorem
+for all public-call schedules or infinite-schedule fairness.
+The typed literal/distance and extra-field adapters now preserve the same
+resource-backed input frame, exact suspension status and metadata, using the
+actual shared `ReturnCode` enum. Zlib-header and dynamic-table successors
+are now audited too: header outcomes preserve exact metadata, and the actual
+dynamic-table reader exports the wire relation and payload-table readiness
+to a resource-backed literal-reader client. These are conditional owner-method
+proofs, not an actual State/public-call streaming theorem.
+The subsequent reset-keep helper composes checked resets, header detachment
+and the back sentinel. Dictionary installation now checks exact outcomes for
+a supplied checksum identifier, rejection frames and successful retained
+history/padding. Its resource-backed scalar-Adler client checks acceptance
+and rejection against the scalar checksum specification. The native checksum
+dispatch is unchanged and remains unproved; checksum equality is not a
+collision-free dictionary-identity theorem. No new trusted primitive was added.
+The next checked configuration helper rejects invalid inflateBack widths
+before shifting, fixing a reproduced Rust-entry panic. Its exact8..15
+acceptance and256..32768 size calculation are verified; the existing C guard,
+callback boundary and aliased back-stream ownership remain separate.
+This follows the2048/0 retained-input snapshot with9 audited controls per width
+under `evidence\2026-11-25-reader-retained`. See `..\docs\verification-results.md`.
+
+Conditional allocator contracts are checked separately under
+`experiments\external-allocator`:22/0 standalone on both widths, with15 audited
+cases per target (three positives, ten semantic and two borrow/move rejections).
+They require explicit resources and owner/context-specific release authority;
+they do not grant ownership from a returned address or bind arbitrary C callbacks.
+See `evidence\2026-11-24-external-allocator\audit.json` and the review/assumption
+ledger in `..\docs\verification-results.md`. Independent review remains pending.
+Unsupported callbacks limit the current allocator/API theorem, not unrelated
+verification work; these standalone counts are not added to library-root counts.
+
+The preceding Window ownership tranche includes checksum-free append, exact
+history/padding frames, consuming release, cloning, empty construction and take;
+native inflater tests at that snapshot pass142 per width. The empty-owner tranche also
+checks zero-capacity Writer creation, exact zero-output accounting and release.
+Its exact sixteen-file pins and six controls per width are audited under
+`evidence\2026-11-24-empty-owner` (437 inputs/2622 control-input hashes).
+The isolated slice-pointer shape specification grants no nonempty permission;
+nonempty Writer ingress, actual State/API composition and independent
+trusted-model review remain open. See `..\docs\verification-results.md`.
+The following actual slow/fast decoder Writer handoff uses checked take/restore
+operations without changing the trusted candidate. Its1969/0 roots, exact pins
+and six controls per width are audited under `evidence\2026-11-24-writer-handoff`.
+That two-handoff snapshot used distinct empty ghost slots because reusing one
+slot was rejected. The following checked `SlicePermission` representation
+owns empty permissions by value while retaining borrowed external storage.
+Actual Writer take/restore now verifies for any `usize` repetition count,
+without external empty slots. Its1974/0 roots and exact pins have seven audited
+controls per width under `evidence\2026-11-24-owned-empty-reuse`
+(437 inputs/3059 control-input hashes). This adds no trust and does not prove
+the enclosing State or nonempty Rust/C ingress. Supplementary mark/sync/prime
+C API tests pass on both widths; the
+pre-existing greater-than8GiB sync test remains ignored.
+
+The latest Window continuation uses the same canonical owned-empty permission
+and checks arbitrary-count handoffs and allocation-permission recovery.
+Actual `inflate::end` uses checked take/release leaves; the enclosing function
+is not yet proved. Its1976/0 roots and exact sixteen-file pins have seven
+audited controls per width under `evidence\2026-11-24-window-owned-empty`
+(437 inputs/3059 control-input hashes), with unchanged candidate source/tool
+hashes. Fourteen distinct guarded native/quality commands pass; control-flow
+records are in `native-control-flow-only`. Nonempty Window storage still
+borrows its caller's permission: ownership of a published State/Window
+allocation and the complete State/API theorem remain open.
+
+The preceding1923/0 Window snapshot has seven audited controls per
+width (one equivalent, four semantic rejections, two borrowing rejections),
+436 input hashes and3052 control-input hashes reconciled. The1926/0 release
+snapshot has five audited controls per width and2180 reconciled control hashes.
+The prefix-setter proof passes15/0 owner and1/0 caller focus checks; its1928/0
+roots have four audited controls per width and1744 reconciled hashes in
+`evidence\2026-11-23-window-set-have`. The isolated pointer-cursor candidate
+qualifies1930/0 on both widths, including exact eleven-file pin replays and five
+audited controls per width (436 inputs and2180 reconciled control-input hashes),
+under `evidence\2026-11-23-pointer-cursor-final`.
+The next native Window initialization repair qualifies1931/0 with pin replays
+and five audited controls per target under `evidence\2026-11-23-window-initialize`
+(436 inputs and2180 control-input hashes per width).
+It replaces proof-fixture-only initialization with the actual method called
+before publishing native State;131 native inflater tests pass per width.
+These results do not promote the trusted
+extension or establish the whole-library theorem.
+
+The nonaliasing Window-to-Writer fallback continuation uses the checked
+`copy_stored` owner contract with an explicit full-capacity check. Focus passes
+1/0 for the actual helper and2/0 for its two-allocation caller;133 native
+inflater tests pass per target. Unrestricted roots and exact pin replays pass
+1934/0 under `evidence\2026-11-23-window-writer`; all six controls per target
+are audited (437 inputs and2622 control-input hashes).
+The superseded `output_copy` and
+`output_append` kernels are retained as test/proof support, not current
+production bindings (current registry379 production/761 required identities).
+At that snapshot, the padded and aliased paths remained open.
+
+A public-API probe then exposed a mismatch with the plan's strict unused-output
+frame: padded writes changed five bytes beyond the returned prefix, within
+the supplied buffer. Partial chunks now store only their logical bytes;
+the strict probe passes in debug/release on both widths. Actual partial-store
+and allocated-caller focus checks pass1/0 each,134 native inflater tests and
+three C API match tests pass per width. Unrestricted roots and exact pin replays
+pass1936/0 under `evidence\2026-11-23-padded-output-frame`; five controls per
+target are audited (437 inputs and2185 control-input hashes). The following
+full-width-store continuation reuses the same checked adapter at `count = N`;
+it also qualifies1936/0 with the same five audited controls under
+`evidence\2026-11-23-full-width-store`. No new trusted primitive was added
+for either store change, and the frame target was not weakened.
+
+The next shared-load join uses a separate `shared-candidate` library build
+with one additional trusted borrow, `slice_uninit_ref`. Both-width libraries
+build2354/0;17 raw-slice,18 raw-pointer and57 iterator fixtures pass, as do
+both-width API replays. The actual loader and allocated caller each
+focus-verify1/0;135 native inflater and three C API tests pass per width.
+Unrestricted roots and exact pin replays pass1937/0 with five audited controls
+per target (437 inputs and2185 control-input hashes) under
+`evidence\2026-11-23-shared-chunk-read`. The actual raw-loop continuation
+qualifies1942/0 with exact pin replays and six audited controls per width
+(437 inputs and2622 control-input hashes) under
+`evidence\2026-11-23-raw-chunk-loop`.
+The following native match-owner join passes23/0 owner and2/0 allocated-caller
+focus checks,136 native inflater tests per width and1944/0 unrestricted roots.
+Exact pins and six controls per target are audited under
+`evidence\2026-11-23-padded-match-owner` (437 inputs/2622 control-input hashes).
+The padded Window-to-Writer helper then passes1/0 focus, with17/0 Window owner,
+3/0 allocated caller,137 native inflater tests per width, and1946/0 roots/pins.
+Its checked shared-permission accessor adds no trust. Its paired control also
+exposed an unrelated brittle pointer proof; that mixed failure is not accepted.
+Explicit scaling/address equalities pass3/0 under the mutation and26/0
+for the Writer owner. Fresh unrestricted roots and exact pins qualify1948/0,
+with six audited controls per target (437 inputs/2622 control-input hashes),
+under `evidence\2026-11-23-padded-window-final`. Ten final native/quality commands
+guard437 proof inputs and21 additional frozen native harness files.
+The subsequent isolated detector candidate resolves the unsupported SSE
+call with four unconstrained boolean contracts, not feature/ISA guarantees.
+The actual cached CPU functions/constants focus-verify5/0 on both widths.
+Native Writer match/Window dispatch, exact byte/frame contracts and allocated
+callers qualify1959/0 with fourteen-file exact pins and six audited controls
+per target (437 inputs/2622 control-input hashes), under
+`evidence\2026-11-23-writer-dispatch`. Twelve hash-guarded native/quality runs
+include137 inflater and three C API tests per width, no-std builds and four
+strict frame runs. Complete State/other dispatch joins
+and independent review of the additional trusted contracts remain open. See
+`docs\verification-results.md` for the older unpadded tranche's supplementary
+log-retention correction; its frozen roots/controls are unaffected.
+
+Window cloning subsequently qualifies1961/0 on both widths with exact pins
+and six audited controls each (437 inputs/2622 control-input hashes), under
+`evidence\2026-11-23-window-clone`. It preserves storage initialization,
+padding and metadata while keeping source and destination permissions separate.
+Owner/caller focus checks pass18/0 and1/0 on both widths;139 native inflater
+tests per width and all12 source-guarded native/quality commands pass.
+The existing shared uninitialized borrow is reused without adding trust.
+Empty-owner construction, actual State/API ownership and full stream induction
+remain unjoined.
+
+Latest original-pin qualified kernel snapshot (2026-11-21): **1882 verified,0 errors,
+381 production bindings,759 required proof identities,413 registered inputs**,
+on both Windows x64 and x86. All6 selected full-context controls per target
+pass (1 equivalent and5 intended semantic rejections); each target's2478
+case-input hashes reconcile. Records are under
+`evidence\2026-11-21-output-settlement-{x64,x86}-*`.
+The preceding wrapper-reader snapshot qualified1876/0 with38 selected controls;
+the output-counter snapshot qualified1880/0 with12 controls on each width.
+This includes actual wrapper-field readers, modular input/output accounting
+and the native-used trailer/return settlement producers. Their ledger proves
+no recount with an unchanged writer after checkpoint, conditional on the
+documented capacity/accounted-prefix premises; full State establishment remains open.
+It is not whole-library verification:
+State/ownership, complete streaming and encoder correspondence, public/API/
+platform joins and independent human review remain open.
+The subsequent ownership capability probes identify a concrete pinned-tool
+boundary: raw-slice constructors and direct raw dereferencing are unsupported;
+the official permissioned fixed-array control passes, but dynamic
+`PointsTo<[u8]>` fails its `Sized` requirement. The probes do not count as
+production coverage and add no trust declarations. Replay records are under
+`evidence\2026-11-21-ownership-capability`; the production1882 snapshot is unchanged.
+The November22 candidate in `Q:\src\verus` adds an experimental trusted dynamic
+slice API. The follow-up bounded `Iterator::count` specification and inductive
+length-table proof resolve the initial unrestricted failures. The complete proof
+root plus experimental consumer now passes **1888/0 on both widths**, with
+`--no-cheating`, recorded `--rlimit 40` and native execution. Each target's
+selected controls accept the equivalent range condition and reject incorrect
+length-base/count results. The57 iterator tests and12 slice fixtures pass;
+the latter also replay against both target libraries.
+The original production pin is unchanged. Initial failures remain in
+`evidence\2026-11-22-permissioned-slices`; follow-up source/tool identities,
+full-root results and controls are in `evidence\2026-11-22-local-blocker-fixes`.
+`experiments\verify-slice-writer.ps1 -CandidatePin` checks an accepted
+target-specific `full-x64\results.json` or `full-x86\results.json` before replay.
+This is experimental acceptance, not whole-library verification or production
+promotion: independent review of the new trusted specifications, actual owner
+integration, full stream/API/platform joins and final qualification remain open.
+The November23 continuation proves the actual extracted Writer constructors,
+prefix borrow, literal push and stored copy using lifetime-bound permissions,
+including an allocated two-chunk caller and permission recovery. Experimental
+unrestricted acceptance is **1908/0 on both widths**, with native execution.
+Each target passes six controls: one equivalent, three semantic rejections
+and two Rust borrowing/lifetime rejections. Audits reconcile434 source inputs
+and2604 control-input hashes per target; native inflater tests pass128 each.
+Records are under `evidence\2026-11-23-writer-owner`.
+The subsequent1912/0 match-owner snapshot above supersedes this1908/0
+experimental continuation, not the original-pin qualification.
+
+Use `experiments\focus-writer-owner.ps1` for `cargo verus focus` development;
+`-Module writer_owner_cases -Function copy_in_two_chunks` verifies only that
+caller (2/0). Function focus uses `--verify-only-module`. The local driver
+repairs a reproduced cache invalidation defect between verification and
+ghost-erased compilation. Never reuse pre-fix caches as evidence: the harness
+includes selector/driver/solver hashes in its target-directory identity.
+Module/function changes and ghost-only source edits are regression-tested.
+For the isolated pointer-cursor candidate, supply
+`-BuildDirectory Q:\src\verus\source\target-verus\pointer-candidate\target-verus`;
+the focus cache also includes the imported vstd hash. Full experimental replay
+uses the same build directory and `-PointerCursor` to pin all eleven candidate
+source files. Earlier nine-file pins do not identify this extension.
+Actual C ingress, State/Window ownership, the remaining Writer methods,
+complete streaming/API/platform composition and independent trust review remain
+open. See `..\docs\verus-upstream-fixes.md` for the technical contribution record.
+
+See `..\docs\verification-results.md` for the current result; the chronological
+entries below describe earlier, separately qualified snapshots.
+
 This isolated, non-publishable package imports **actual production modules**
 from `..\zlib-rs\src\adler32`, `..\zlib-rs\src\crc32`, and selected
 `..\zlib-rs\src\inflate` and `..\zlib-rs\src\deflate` kernels.
@@ -9,17 +1014,996 @@ Rust builds. The runtime package has no Verus/vstd dependency and its declared
 Rust 1.75 MSRV is unchanged. Reproduction requires a repository checkout,
 not the published runtime crate alone.
 
-## Pending metadata checkpoint (focused only)
+Qualified1470/0 with226 bindings: actual symbol storage reset/literal
+append and frequency tally producers pass joint12/0, including the composed
+`symbol_tally::literal` called by State through SymBuf. It preserves the
+record-count/frequency-mass ledger and derives headroom from buffer capacity,
+with exact storage/tree frames and flush/reserved-slot facts. Fourteen preceding
+focused controls pass5 equivalents11/0 and9 rejections10/1; five new composition
+controls pass1 equivalent12/0 and4 rejections11/1. Eleven full controls pass4
+equivalents1470/0,6 incorrect1469/1 and1 paired1468/2. All318 identities,
+3498 case hashes and190 unchanged independent proof hashes across2 pairs reconcile;
+three genuine records are retained under `evidence\2026-11-17-encoder-symbols-*`.
+Native91 encoder tests both configurations, four
+release storage tests, reference comparisons and lint pass. At that snapshot,
+the raw match store remained unproved; the subsequent typed-store qualification
+below closes that operation without assuming unsupported pointer operations.
+Owner/iterator correspondence and enclosing State induction remain open.
 
-The five actual Pending metadata helpers and three independent byte-segment
-lemmas pass focused8/0. Nine focused controls pass:2 equivalent5/0,
-6 direct4/1 and1 paired transition-model7/1 rejection. Native44 encoder tests
-pass in normal/debug-counter builds, with public reset regressions passing in
-debug/release. The registered root now has203 inputs and182 production
-bindings, but is not yet a new qualified snapshot: frozen-source acceptance,
-selected full-kernel controls and provenance reconciliation remain pending.
-Latest qualified evidence is still1144/0 with177 bindings below. Physical
-copy/initialization, raw ownership and whole-caller induction remain open.
+The subsequent frequency-derived constructor-cost continuation passes23/0 in
+the live root. Actual length completion, canonical finishing and raw-frequency
+tree construction compose normalized encoded costs and padded mass. The latter
+exports a net optimal-cost increase of at least the input frequency mass, plus
+upper bounds, without changing executable statements or strengthening entry
+premises. Targeted native constructor tests and lint pass; nine focused controls
+pass across the cost and minimum-length scopes. Actual constructors also export
+a minimum-static-length fixed-cost lower bound including exact dummy debit.
+This continuation now qualifies1482/0 with226 bindings and320 inputs. Nine
+full controls pass3 equivalents1482/0,4 incorrect1481/1 and2 incorrect1479/3;
+2880 case hashes and192 unchanged independent proof hashes reconcile.
+It does not yet close concrete static-table specialization or enclosing
+State/caller budgets.
+
+The actual encoder fixed-table constant constructors subsequently pass27/0
+with the independent literal wire theorem: exact288/30 cells, clean stored
+codes, RFC MSB-first Huffman correspondence, minimum lengths7/5 and dummy
+debits8/5. Native encoder/debug-counter and reference checks plus Clippy pass.
+Twelve focused controls pass3 equivalents27/0 and9 rejections26/1. Fresh
+unrestricted acceptance qualifies1509/0 with248 bindings:12 full controls
+pass3 equivalents1509/0 and9 rejections1508/1. All325 source identities,
+3900 case hashes and194 unchanged independent proof hashes reconcile.
+Three genuine records are retained under `evidence\2026-11-17-encoder-static-tables-*`.
+This does not close the sequential-tree caller or State budget induction.
+
+Next, actual `tree_extra` producers, the shared execution-mode `ORDER`
+initializer and `tree_header::finish` pass7/0. The header consumer discharges
+wire-order premises from that initializer and proves exact trimming/cost
+accounting. Nine focused controls pass2 equivalents7/0 and7 rejections6/1;
+native92 encoder/debug-counter tests, release boundary regressions, references
+and lint/formats pass. Fresh unrestricted acceptance qualifies1516/0 with254
+bindings: nine full controls pass2 equivalents1516/0 and7 rejections1515/1;
+327 identities and2943 case hashes reconcile. Genuine records are retained
+under `evidence\2026-11-17-encoder-tree-metadata-*`. The total helper's
+original rank2 fallback is preserved; the real-tree minimum-four-code fact
+and State headroom remain enclosing caller obligations.
+
+Subsequent contracts preserve positive-frequency symbols through actual tree
+construction and export configured maximum lengths. An expansion induction
+connects positive lengths to positive BL literal frequencies in the actual
+scanner; the header consumer then exports its minimum retained rank.
+Constructor and scan scopes pass14/0 and19/0; the combined control scope
+passes35/0. Nine focused controls pass4 equivalents and5 intended rejections.
+Native92 debug-counter encoder tests, three release constructor tests and
+lint/formats pass. Fresh unrestricted acceptance qualifies1518/0 with254 bindings;
+nine full controls pass4 equivalents and5 intended rejections. All327 identities,
+2943 case hashes and194 unchanged independent proof hashes across2 paired controls
+reconcile. Records are under `evidence\2026-11-17-encoder-tree-domain-*`.
+Enclosing State composition remains open.
+
+The next same-source continuation imports actual fixed encoder constants,
+shared tree parameters and `StaticTreeDesc` initializers. Fixed constants and
+factories pass25/0; descriptor/constant/parameter/metadata scope passes22/0.
+The pinned constant proxy needs `cfg_eval` on the annotated literal factory
+before erasing loop annotations for Rust CTFE. Exact associated-constant
+bindings use observed `static_tree_desc::impl&%0::*` identities. Native encoder,
+release constructor/reference and lint/format checks pass. Ten focused controls
+pass2 equivalents22/0 and8 incorrect21/1. Fresh unrestricted qualification reaches
+1535/0 with271 bindings:2 equivalents1535/0 and8 incorrect1534/1,330 identities
+and3300 case hashes reconciled. Records are under
+`evidence\2026-11-17-encoder-static-descriptors-*`. No State-level completion is claimed.
+
+The subsequent actual `tree_desc::build` and initialization factories pass20/0
+with the final-tree canonical/histogram bridge. Native93 encoder/debug-counter
+tests, four release constructor tests, three release references and quality
+checks pass. Eight focused controls pass2 equivalents20/0,5 incorrect19/1 and
+1 incorrect18/2. Full qualification reaches1542/0 with275 bindings: two
+equivalents1542/0, five incorrect1541/1 and one incorrect1540/2, with332 identities
+and2656 case hashes reconciled. Genuine records are retained under
+`evidence\2026-11-17-encoder-descriptor-build-*`.
+An initial unrestricted acceptance passes1542/0 with275 bindings. Full controls
+were replayed after correcting the harness's classification of the exact known
+missing-Clone-spec warning; the retained maximum-width mutation has the intended
+failed precondition1541/1, not a translation failure. Other unsupported diagnostics
+remain disqualifying. No warning or coverage gap is suppressed.
+`TreeDesc::EMPTY` remains a Rust-only generic constant alias of the verified
+const factory: the pinned verifier rejects its self-referential exec-constant
+contract. It is not a production binding. Derived non-Copy Clone specifications
+are also unavailable; warnings remain unsuppressed. No admission or external-body
+adapter replaces either missing proof, and State/copy composition stays open.
+
+The next native-used `tree_sequence::build` composes actual L/D/BL construction
+from raw frequencies and zero counters; focus12/0 proves intermediate funding,
+scanner bounds, headroom, final canonical/histogram properties and header
+rank4..18. The shared unchanged native `trace!` macro preserves debug printing;
+formal runs select the ordinary non-debug profile, not verified printing.
+Native94 encoder/debug-counter tests, five release constructor tests, three
+release references and quality gates pass. Eight focused controls pass2
+equivalents12/0,5 incorrect11/1 and1 incorrect10/2. Fresh full qualification
+at3c6f/7b02 reaches1546/0 with276 bindings: two equivalents1546/0, five
+incorrect1545/1 and one incorrect1544/2;335 identities and2680 case hashes
+reconcile, with genuine acceptance/control/source records retained.
+State/SymBuf production of the raw entry premises,
+exact emitted accounting and the existing alias/Clone/ownership gaps remain open.
+
+The next `symbol_tally::initialize` is used by actual State/SymBuf initialization.
+Its checked tree/counter/storage reset establishes exact literal-history counts;
+`symbol_tally::literal` preserves those counts via a per-byte discrepancy
+conservation law, without narrowing its existing entry domain. The model
+distinguishes distance-zero literals from match length bytes. Focus13/0,
+native95 encoder/debug tests, five release storage tests, three reference
+comparisons and quality gates pass. Fifteen focused controls pass4 equivalents13/0,
+8 incorrect12/1 and3 incorrect11/2. Full qualification reaches1550/0 with277
+bindings at a0b4/eff9:15 full controls,335 identities,5025 case hashes and196
+unchanged paired proof hashes reconcile. The recursive occurrence specification
+adds its own termination check (separate focus1/0); the initial session audit's
+1549 expectation was corrected without changing any registered source/evidence.
+Match symbol mapping and its
+frequency ledger, raw store, owner/iterator and State induction remain open.
+
+The next actual `match_tables` constants/factories and `match_codes` lookups
+pass25/0 with independent RFC endpoint obligations. All827 original table cells
+are unchanged. Native97 encoder/debug tests, exhaustive256-length/32768-distance
+release checks, reference comparisons and quality gates pass. Thirteen focused
+controls pass4 equivalents25/0,8 incorrect24/1 and1 incorrect23/2, including
+four paired controls. Full qualification reaches1568/0 with290 bindings at
+718f/4f33;340 identities,4420 case hashes and396 unchanged paired proof hashes
+reconcile. The session audit count was corrected after reviewing actual
+identities; genuine logs/source/evidence were unchanged.
+Actual match-frequency composition now qualifies1575/0 with291 bindings at
+4e4c/dfb5. Six interval uniqueness/order lemmas connect both native increments
+to exact RFC-selected symbols and preserve every other field and EOB.
+Fresh combined focus35/0, native98 encoder/debug tests,3 release tally tests,
+3 reference comparisons and quality gates pass. Twelve full controls pass4
+equivalents1575/0,6 incorrect1574/1 and2 paired1573/2;340 identities,4080 case
+hashes and396 unchanged paired proof hashes reconcile. The cached widened
+focus without a fresh summary is excluded. Raw store/owner, complete record
+history and State/stream induction remain open.
+
+The next actual initialized/literal/match histogram contracts qualify1579/0
+with291 bindings at4839/1903. Recursive length/distance occurrence counters,
+their append lemma and an independent mixed-record RFC fixture connect these
+producers without changing executable bodies or entry domains. Combined focus
+passes48/0. Eight full controls pass4 equivalents1579/0,2 model1577/2 and2
+paired1576/3;340 identities,2720 case hashes and396 unchanged paired proof hashes
+reconcile. Logical history preservation still does not verify the raw match
+store, complete record validity, ownership/iteration or whole-State induction.
+
+The actual post-store match-tally/flush suffix qualifies1580/0 with292 bindings
+atb41d/713f. It derives tally headroom and alphabet/padded-distance bounds from
+the record-count ledger and reserved-slot capacity, preserving histogram/frame
+properties. Focus18/0,99 native encoder/debug tests,6 release storage tests,
+3 reference comparisons and quality gates pass. Six full controls pass2
+equivalents1580/0 and4 incorrect1579/1;340 identities and2040 case hashes
+reconcile. The raw store and State must still establish its ledger premises.
+
+The actual stored-record decoder qualifies1581/0 with293 bindings at a520/087b.
+It exports exact little-endian distance/byte and stored-record-model identity.
+The pinned unsupported `u16::from_le_bytes` is replaced by equivalent checked
+arithmetic, not a trusted shim; raw storage is unchanged. Focus12/0,100 native
+encoder/debug tests,7 release storage tests (all65536 distance values),3 reference
+comparisons and quality gates pass. Four full controls pass2 equivalents1581/0
+and2 incorrect1580/1;340 identities and1360 case hashes reconcile.
+Iterator traversal/ownership and whole emission remain open.
+
+Actual const length/distance word builders and dynamic match concatenation now
+qualify1595/0 with298 bindings at2cd3/97bb. Their same-source contracts prove
+exact supplied-tree prefixes, numeric RFC extras, clean high bits and
+length-before-distance composition of at most48 bits. Readiness is required
+only for selected nodes. Independent prefix/order requirements reject
+coordinated code/model corruption. Combined focus60/0, native101 encoder/debug
+tests, exhaustive field regressions, references and quality gates pass.
+Twenty-three full controls pass9 equivalents and14 semantic rejections;
+343 identities,7889 case hashes and600 unchanged proof hashes across6 pairs
+reconcile. Records are under `evidence\2026-11-18-encoder-match-words-*`.
+Static precomputation, constructed-tree readiness, actual bitwriter output,
+State and ownership composition remain open.
+
+The actual fixed-length precomputation factory/constant and optimized fixed
+match caller subsequently qualify1604/0 with301 bindings at f99b/5795.
+The constant's256 words retain checked `u16` narrowing; fixed-table readiness
+is derived rather than required from callers. Full producer focus98/0,
+native102 encoder/debug tests,4 release field/packing tests, references and
+quality gates pass. Thirteen full controls pass5 equivalents1604/0,7
+incorrect1603/1 and1 paired1602/2;343 identities,4459 case hashes and200
+unchanged independent proof hashes reconcile. Records are under
+`evidence\2026-11-18-encoder-fixed-words-*`. Actual physical emission and
+dynamic constructed-tree readiness/State/ownership remain separate joins.
+
+Constructed-tree readiness subsequently qualifies1607/0 with301 bindings at
+17af/ee50. Actual build/descriptor/sequential contracts export clean, nonzero
+codewords for positive original frequencies; logical-record occurrence and
+histogram bridges derive selected-node readiness for dynamic match packing.
+Ten full controls pass5 equivalents1607/0,2 incorrect1605/2,2
+incorrect1604/3 and1 paired1606/1. All343 identities,3430 case hashes and200
+unchanged independent proof hashes reconcile; retained records are under
+`evidence\2026-11-18-encoder-readiness-*`. The exact history, physical output,
+State and ownership joins remain open.
+
+## Qualified Pending and encoder codeword foundations
+
+The actual typed storage producers subsequently qualify1612/0 with303 bindings
+at eab6/ff7c. `pending_storage::write`/`append` establish initialized byte
+identity, the outside-range frame and logical prefix append. The existing
+raw adapter uses these functions; its ownership/lifetime correspondence is
+not verified. Official pinned vstd `MaybeUninit::write` specifications are
+part of the standard-library TCB; no local trust adapter is added.
+Eleven full controls pass5 equivalents1612/0 and6 incorrect1611/1, with344
+identities,3784 case hashes and200 unchanged independent proof hashes.
+Retained records are under `evidence\2026-11-18-pending-storage-*`.
+Lifecycle/composed extension subsequently qualifies1615/0 with304 bindings.
+Actual reset/drain/rewind preserve initialized views, while extension composes
+capacity preparation, writing and metadata commit. Twelve full controls pass4
+equivalents1615/0,6 incorrect1614/1,1 incorrect1611/4 and1 paired1613/2;
+344 identities,4128 case hashes and200 unchanged proof hashes reconcile.
+Records are under `evidence\2026-11-18-pending-lifecycle-*`.
+Physical bit-writer composition and raw ownership remain separate.
+
+The following actual flush/alignment producers pass30/0 in focused verification
+and13 targeted controls. They compose the byte serializer, typed Pending
+extension and post-emission register updates. Fresh qualification reaches1617/0
+with306 bindings and13 full controls:5 equivalents1617/0,7 incorrect1616/1
+and1 paired1612/5. All344 identities,4472 case hashes and400 unchanged
+independent proof hashes reconcile; records are under
+`evidence\2026-11-18-physical-output-*`.
+Valid raw-to-borrow correspondence, sufficient
+capacity and incoming register invariants remain explicit caller obligations.
+
+The following actual overflow-emission join passes21/0 with preparation and
+Pending dependencies, plus9 focused controls. Six bit-writer native regressions
+pass in debug-counter and release configurations, with references and quality
+gates. Fresh unrestricted qualification reaches1618/0 with307 bindings.
+Nine full controls pass4 equivalents1618/0 and5 intended rejections1617/1;
+344 source identities,3096 case hashes and200 unchanged independent proof
+hashes across2 paired controls reconcile. Records are under
+`evidence\2026-11-18-physical-overflow-*`.
+
+The next integrated continuation passes50/0: actual fixed match words have
+width at most31, and actual constructors export descriptor-specific weighted
+cost bounds with dummy debits. Actual L/D descriptors establish maxima13/18;
+the sequential caller exports a conditional `fixed <= 31 * literal_mass + 8`
+without strengthening its entry domain. Eleven focused controls and targeted
+constructor/match native regressions pass. Fresh qualification reaches1623/0
+with307 bindings:11 controls pass4 equivalents1623/0 and7 intended rejections
+1622/1;344 identities and3784 case hashes reconcile. Records are under
+`evidence\2026-11-18-fixed-budget-*`. Record-slot, block-choice, incoming Pending-state and ownership joins
+remain open, so this is not yet a physical capacity theorem.
+
+The subsequent actual block-choice caller now uses shared `block_cost`
+rounding, selection and stored/window-guard helpers. Combined with independent
+rounding/capacity lemmas and the constructor's conditional record-budget
+export, live focus passes10/0. Nine focused controls pass, including paired
+rounding corruption rejected independently. Native debug-counter/release,
+reference and quality gates pass. Fresh qualification reaches1631/0 with310
+bindings:11 controls pass4 equivalents and7 intended rejections, with348
+identities,3828 case hashes and202 unchanged independent proof hashes
+reconciled. Records are under `evidence\2026-11-18-block-cost-*`. The arithmetic
+bound does not establish available Pending space or emitted-stream length.
+
+The actual match-record append now uses a typed two-byte `copy_from_slice`
+under the pinned official vstd contract, without a local trust adapter.
+Live focus passes13/0 with independent record proofs: exact three cells,
+record append, count/frame and conditional zero-tail preservation. Nine
+focused controls, eight native storage tests in both configurations,
+reference comparisons and quality gates pass. Actual live/frozen-original
+adapters retain the unaligned16-bit distance store on the observed optimized
+Windows x86-64 build. Fresh6b7f/ec4f qualification passes1633/0 with311 bindings:
+9 controls pass3 equivalents,5 incorrect1632/1 and1 paired1629/4. All348 source
+identities,3132 case hashes and202 unchanged independent proof hashes reconcile.
+Records are under `evidence\2026-11-18-match-storage-*`. Raw-to-borrow ownership,
+initialization and full State induction are not established by this result.
+
+The actual match-tally caller now composes storage, saturating counter,
+original wide-input validation and frequency updates in their original order.
+The literal contract also preserves unchanged distance histograms, completing
+the three histogram-preservation steps for initialized typed storage. Live
+focus passes28/0 with the lookahead constant producer;12 focused controls,
+9 native storage regressions in both configurations, reference comparisons
+and quality gates pass. Fresh97d5/ccfa qualification passes1635/0 with313 bindings:
+14 controls pass4 equivalents,9 incorrect1634/1 and1 paired1631/4. All348
+identities,4872 case hashes and202 unchanged independent proof hashes reconcile.
+Records are under `evidence\2026-11-18-match-transition-*`. These are
+normal-return contracts; panic ordering is covered by native regression,
+not a formal unwind theorem.
+
+The subsequent exact fixed-cost projection passes live19/0 through selected
+leaves, archive permutation, canonical finishing and raw-tree construction,
+retaining the dummy debit. Ten focused controls, five native constructor
+regressions in both configurations and quality gates pass. Freshe2ca/bc36
+qualification passes1638/0 with313 bindings:12 controls pass5 equivalents,
+5 incorrect1637/1,1 incorrect1636/2 and1 paired1633/5. All348 identities,
+4176 case hashes and202 unchanged independent proof hashes reconcile.
+Records are under `evidence\2026-11-18-fixed-cost-prefix-*`. That result concerns constructed frequencies, not
+yet the unpadded input histogram or emitted-stream bit length.
+
+The subsequent dummy-cancellation continuation passes live36/0, forwarding exact
+fixed cost from original unpadded L/D frequencies through the sequential caller.
+Actual descriptors establish zero extra bits for every possible dummy symbol;
+generic entry domains remain unchanged. Nine focused controls, five constructor
+regressions in both configurations and quality gates pass. Fresh8710/54af
+qualification passes1642/0 with313 bindings:11 controls pass4 equivalents,
+3 incorrect1641/1,3 incorrect1640/2 and1 paired1637/5. All348 identities,
+3828 case hashes and202 unchanged independent proof hashes reconcile.
+Records are under `evidence\2026-11-18-fixed-padding-*`.
+Record-word/emitted-bit equality and full State
+ownership/capacity remain open.
+
+An isolated exact fixed-match-size continuation passes34/0 using descending RFC
+interval coverage, existing uniqueness and the actual word producer. Eleven
+focused controls pass; promoted live34/0, four native packing regressions in both
+configurations and quality gates pass. A fresh1647/0 run passes11 semantic
+controls but fails the strict audit because paired definitions mutate a proof
+contract. It is not qualified. The audit is unchanged; corrected pairs mutate
+only model/producer contracts and preserve every independent proof file.
+It is outside1642. Exact record
+histogram/word-sum correspondence is the next cost join.
+
+An independent continuation passes20/0 for predecessor histograms and exact
+record-sum cost plus7-bit EOB, including actual descriptor and sequential
+constructor contracts. Ten focused controls pass2 equivalents20/0,
+5 incorrect19/1 and3 incorrect18/2. Promoted live54/0, six native constructor
+regressions in both configurations and quality gates pass. Corrected paired
+focus passes54/0 and51/3 without modifying proofs; fresh combined21-control
+qualification passes. A separate check confirms202 unchanged independent
+proof hashes across the corrected pair.
+Fresh acceptance passes1651/0 with313 bindings;21 controls and the final source
+audit pass. All348 identities,7308 case hashes and202 independent proof hashes
+reconcile. Evidence is under `evidence\2026-11-18-fixed-record-cost-*`.
+Entry domains and executable operations are unchanged; full State histories,
+iterator correspondence and physical output/capacity are not established.
+
+An isolated history-validity and record-budget continuation passes25/0.
+Actual initialization and storage/tally preserve valid distances conditionally;
+the sequential caller exports8*n+7..31*n+7 from normative record widths.
+Ten focused controls pass2 equivalents25/0 and8 incorrect24/1. Promoted live25/0,
+nine storage and six constructor tests in both configurations, and quality
+gates pass. Fresh49a6/29fa qualifies1654/0 with313 bindings. Twelve controls
+pass3 equivalents1654/0,8 incorrect1653/1 and1 incorrect1650/4.
+All348 live/frozen identities,4176 case hashes and202 independent proof hashes
+reconcile; records are retained under `evidence\2026-11-18-record-history-budget-*`.
+Generic storage inputs
+remain unchanged; full State/physical output ownership is still open.
+
+Pinned compiler probes confirm unsupported `chunks_exact`; a separate custom
+record iterator passes3/0 against official vstd iteration laws, including exact
+size/count behavior. No local assumptions were added. This is unregistered
+capability evidence, not a verified production iterator or raw ownership proof.
+
+The isolated same-source iterator continuation now passes10/0 and ten native
+adapter tests in debug and optimized builds. The private byte view, actual
+decoder, precise size/count and official iterator laws are checked; four new
+production bindings are now promoted. Ten focused controls pass2
+equivalents10/0 and8 semantic rejections before promotion. Live10/0, ten storage
+tests in both configurations, three reference-compression tests and lint/formats
+pass. Fresh688c/4fa8 qualifies1658/0 with317 bindings. Twelve controls,
+348 live/frozen identities,4176 case hashes and202 unchanged independent proof
+hashes reconcile. Records are under `evidence\2026-11-18-record-iterator-*`.
+Raw SymBuf ownership and whole
+State emission remain open.
+
+An isolated physical-send composition initially passes2/0 using actual checked
+prepare/overflow-write operations. It exports initialized prefix/frame and
+exact emitted/cache bit concatenation with overflow-only capacity premises.
+Two helper regressions pass debug/optimized. The tuple-equivalent passes2/0;
+an undischarged bitwise-identity equivalent was replaced by an arithmetic
+identity, which passes2/0; eight negative controls reject1/1.
+Eight actual BitWriter/helper regressions pass in the isolated native snapshot
+in both configurations, with lint/formats. After the iterator audit, promotion
+passes live2/0, eight BitWriter/helper tests in both configurations, three
+reference-compression tests and quality gates. Freshb211/b38d qualifies1659/0
+with318 bindings/349 inputs:12 controls,4188 case hashes and202 unchanged
+independent proof hashes reconcile with live source. Records are under
+`evidence\2026-11-18-bit-send-pending-*`; raw ownership is not covered.
+
+The next isolated unified fixed-record producer passes5/0, exporting exact
+record width, clean bits and RFC literal/match fields. Six native packing and
+BitWriter regressions pass in both configurations, with lint/formats.
+Twelve focused controls pass3 equivalents5/0 and9 incorrect4/1 after narrowing
+two inherited ambiguous width anchors without changing their mutations.
+All five promoted files match the candidate; live5/0, six packing/emission
+tests in both configurations, three reference-compression tests and quality
+gates pass. Fresh54a7/4f72 qualifies1660/0 with319 bindings/349 inputs:
+14 controls,4886 case hashes and202 unchanged independent proof hashes
+reconcile with live source. Records are under
+`evidence\2026-11-18-fixed-record-word-*`. Raw State ownership and complete
+record-loop induction remain separate.
+
+The isolated record-cursor cost continuation passes26/0 for concatenation,
+sum/head induction and actual `next` cost consumption and exhaustion.
+Closed ghost validity/cost views preserve private model/storage boundaries,
+without stronger entry premises or execution changes. Ten native storage/
+iterator tests in both configurations and quality gates pass. Ten focused
+controls pass2 equivalents26/0,4 incorrect25/1 and4 incorrect24/2.
+All three promoted files match the candidate; live26/0 and native/quality gates
+pass. Fresh acceptancebb1f passes1663/0 with319 bindings/349 inputs;
+12 controls3394 pass3 equivalents1663/0,4 incorrect1662/1,4 incorrect1661/2
+and1 paired incorrect1659/4. The completed audit reconciles349 live identities,
+4188 case hashes and202 unchanged independent proof hashes. Qualified baseline
+is1663; retained records are under `evidence\2026-11-18-record-cursor-cost-*`.
+The isolated typed fixed-block loop now passes40/0 with its dependencies:
+budget/count/frame, initialized output/prefix and exact RFC record-field/EOB
+bit-sequence induction. Its actual candidate adapters pass seven packing/
+emission tests in debug-counter and release, three reference comparisons and
+quality gates. Thirteen focused controls pass2 equivalents40/0,
+10 incorrect39/1 and1 incorrect37/3. Promotion passes live40/0 and native/quality
+gates. Freshaa46/3ea4 qualifies1671/0 with320 bindings/350 inputs:8 controls,
+2800 case hashes and404 unchanged independent proof hashes across4 multi-edit
+controls reconcile with live source. Retained records are under
+`evidence\2026-11-18-fixed-block-loop-*`.
+The dynamic-record producer passes23/0, fourteen focused controls and nine
+native tests in both configurations. Promotion passes live/native/quality
+gates. Fresh31b8/3b0e qualifies1673/0 with321 bindings/350 inputs:8 controls,
+2800 case hashes and202 unchanged independent proof hashes reconcile with live
+source. Retained records are under `evidence\2026-11-18-dynamic-record-word-*`.
+The isolated dynamic-block loop passes43/0 for budget/count/frame,
+initialized-prefix and supplied-tree field/EOB correspondence; its actual
+candidate adapters pass native/quality gates. Twelve focused controls pass;
+promotion passes live43/0 and native/quality gates. Fresh acceptancee4fb
+qualifies1679/0 with322 bindings/351 inputs: eight controls8f14 pass;351 source
+identities,2808 case hashes and202 unchanged independent proof hashes reconcile.
+Records are retained under `evidence\2026-11-18-dynamic-block-loop-*`.
+The field theorems do not establish available
+LZ history, original-input correspondence or dynamic header/codebook identity.
+An isolated constructor-to-record-readiness join passes26/0, six native
+constructor tests in both configurations and quality gates; eight focused
+controls pass. Four exact files were promoted; live26/0 and native/quality gates
+pass. Freshdc9c/1a51 qualifies1681/0 with322 bindings/351 inputs: ten controls,
+3510 case hashes and202 unchanged independent proof hashes reconcile with live.
+The next isolated constructor payload-cost join passes28/0, without promotion:
+frequency-weighted final code lengths/extras equal EOB plus record cost.
+Native gates and nine focused controls pass. Its dependent budget join passes57/0
+and native gates; twelve focused controls pass. Actual constructor
+`optimal` covers payload plus the14-bit/count-dependent header prefix, using
+positive dummy lengths rather than assuming exact cancellation. Eight files
+were promoted together; live57/0 and native/quality gates pass. Fresh62d3
+and6c20 qualify1686/0 with322 bindings/351 inputs: twelve controls,4212 case
+hashes and202 unchanged independent proof hashes reconcile with live source.
+The isolated header-readiness13/0 candidate passes native gates/eight controls.
+Its dependent deterministic-schedule join passes27/0, native gates and eleven
+controls. Actual scans and schedule uniqueness derive nonvacuous
+constructed-codeword readiness for every complete literal/distance schedule.
+The dependent28/0 candidate derives complete scheduled header cost from the
+BL histogram and includes it in the actual constructor budget. Native gates
+pass; eleven focused controls pass2 equivalents28/0 and9 incorrect27/1.
+Eight files were promoted; live28/0/native gates pass. Fresh51b9 acceptance
+passes1691/0 with322 bindings; fourteen full controls and351-input live audit
+pass at73d9, reconciling4914 case hashes and202 unchanged independent proof
+hashes across2 multi-edit cases. This qualifies1691.
+The next isolated actual header-token fields pass13/0 and twelve focused
+controls, including paired producer/model corruption. Dependent physical
+two-field emission passes2/0: exact initialized bytes/cache concatenation,
+pending/count changes, capacity boundary and prefix/tail frames. Five native
+scan tests both builds, three release references and quality gates pass;
+nine focused emission controls pass2 equivalents2/0 and7 incorrect1/1.
+Eight exact grouped files were promoted; live14/0/native gates pass.
+Fresh2ac6/58e4 qualifies1693/0 with324 bindings/353 inputs: fourteen controls,
+4942 case hashes and202 unchanged independent proof hashes reconcile.
+The next isolated actual run planner passes17/0, eleven focused controls and
+native gates. Its dependent physical RLE-run loop passes18/0 and six native
+scan tests both builds, references and quality gates; ten focused controls
+pass2 equivalents18/0,7 incorrect17/1 and1 bit-order16/2. Initial nested-item
+placement was caught by native compilation; the corrected module-level sender
+and test were rerun. Ten exact files were promoted; live18/0/native gates pass.
+Fresh396d/735b qualifies1699/0 with326 bindings/354 inputs: fourteen controls,
+4956 case hashes and202 unchanged independent proof hashes reconcile.
+The next isolated actual whole-tree sender passes8/0 and ten focused controls:
+cursor-boundary uniqueness composes physical run emission over a complete
+schedule, with exact cumulative bytes/cache/capacity and RFC length expansion.
+The dependent actual HLIT/HDIST/HCLEN field producer passes24/0 against existing
+decoder-side header semantics. Seven native scan tests both builds, references
+and quality gates pass. Ten count controls pass3 equivalents24/0,6 incorrect23/1
+and1 paired22/2. Eight exact grouped files were promoted; live32/0/native gates
+pass. Fresha9cc/8e28 qualifies1702/0 with328 bindings/356 inputs: fourteen
+controls,4984 case hashes and202 unchanged independent proof hashes reconcile.
+The physical prefix now qualifiesc08d/12ab at1710/0 with330 bindings/359
+inputs. Its actual bounded sender emits separate count and BL fields and
+exports exact initialized bytes/cache/count/frame/capacity plus decoder-side
+count and padded-length reconstruction. Focus7/0, eight native header tests
+both builds, references and quality gates pass. Fourteen full controls pass3
+equivalents1710/0,9 incorrect1709/1 and2 incorrect1708/2;5026 case hashes and204
+unchanged independent proof hashes reconcile. Retained records are under
+`evidence\2026-11-18-header-prefix-*`.
+The subsequent constructor/codebook chain passes59/0 and ten focused controls:
+unused leaf frames and zero-suffix invariance extend actual canonical
+assignment to the complete alphabet, tying stored BL codewords to decoded
+prefix lengths. Twelve files are promoted; live/native gates pass and fresh
+c98d/f6ff qualifies1715/0 with330 bindings/359 inputs. Ten full controls pass3
+equivalents1715/0 and7 incorrect1714/1;3590 case hashes and204 unchanged
+independent proof hashes reconcile. Records are under
+`evidence\2026-11-18-header-codebook-*`. The next isolated canonical
+length-stream refinement and exact prefix-field witness pass22/0; preceding
+canonical-stream controls and native gates pass. The actual complete physical
+header composer and constructor readiness now pass isolated25/0, with nine
+native header tests in both configurations, three references and quality
+gates. Fifteen focused controls pass;14 files are promoted and fresh acceptance
+reports1718/0 with331 bindings/361 inputs. Fresh862f/e5f0 qualification passes
+all15 controls, reconciling5415 case hashes and204 unchanged proof hashes.
+Records are under `evidence\2026-11-19-header-stream-*`. The next
+header/payload composer and constructor budget pass13/0, ten focused controls
+and native gates;11 files are promoted and live gates pass. Its qualification
+passes0997/8d9c at1720/0 with332 bindings/363 inputs: ten full controls,3630
+case hashes and204 unchanged proof hashes reconcile. Records are under
+`evidence\2026-11-19-dynamic-stream-*`. The next isolated canonical payload
+identity and constructor-derived symbol domains pass9/0, ten focused controls
+and native gates. Seven files are promoted; freshb1d5/8d60 qualifies1726/0
+with332 bindings/365 inputs, ten full controls,3650 case hashes and206 unchanged
+proof hashes. Records are under `evidence\2026-11-19-canonical-payload-*`.
+The next decoder-prefix bridge passes13/0 and ten focused controls; three
+proof/model/control files are promoted and live focus/formats pass.
+Fresh3dfb/1faa qualifies1730/0 with332 bindings/365 inputs, ten full controls,
+3650 case hashes and206 unchanged independent proof hashes. Records are under
+`evidence\2026-11-19-payload-decoder-prefix-*`.
+The next dynamic-frame composer passes14/0 and ten focused controls;
+seven files are promoted and live native/quality gates pass, with ten
+header tests in both configurations. Freshfec8/9b65 qualifies1731/0 with333
+bindings/366 inputs, ten full controls,3660 case hashes and206 unchanged proof
+hashes; records are under `evidence\2026-11-19-dynamic-frame-*`.
+The next actual cost-selection capacity guarantee passes24/0,13 focused
+controls and native gates; five files are promoted. Fresh8062/882c qualifies
+1733/0 with333 bindings/366 inputs,13 full controls,4758 case hashes and206
+unchanged proof hashes; records are under `evidence\2026-11-19-compressed-capacity-*`.
+The isolated final-octet history composition passes39/0, ten focused controls
+and native gates. Four files are promoted; live39/0 and native gates pass,
+and fresh5c73/6f0c qualifies1734/0 with ten full controls,3660 case hashes and206
+unchanged proof hashes; records are under `evidence\2026-11-19-alignment-history-*`.
+The next isolated scalar match-prefix producer passes3/0,
+eight focused controls and native gates; it is included in the joint promotion below.
+The isolated fixed-frame composer passes13/0, combined45/0 and native gates;
+ten controls pass. Scalar prefix and fixed framing share one guarded
+promotion/qualification: eleven files are promoted against1734, live45/0 and
+native gates pass. Freshba7a/8c42 qualifies1738/0 with335 bindings/371 inputs,
+18 full controls,6678 case hashes and416 unchanged proof hashes; records are
+under `evidence\2026-11-19-match-and-fixed-frame-*`.
+The next isolated scalar-to-input-history bridge passes10/0 with decoder-copy
+dependencies, twelve focused controls and native gates. It exports
+conditional RFC overlap reproduction, not real State/window correspondence.
+The next actual zero-byte-prefix helper used by match-search/RLE passes9/0,
+coupled29/0 and native gates; all twenty word/history controls pass.
+Seven guarded files are promoted, with live29/0 and native gates passing;
+grouped unrestricted qualification passes1744/0 with336 bindings/372 inputs,
+20 full controls,7440 case hashes and416 unchanged independent proof hashes.
+Retained records are under `evidence\2026-11-19-match-word-history-*`.
+The next isolated XOR-word-to-matching-prefix contract passes coupled33/0
+and nine focused controls. Its additional original-input reproduction contract
+passes33/0 and native gates; thirteen expanded focused controls pass.
+Five exact files are promoted against qualified1744; live33/0 and native gates
+pass. Unrestricted qualification passes1748/0 with13 full controls,372 source
+identities,4836 case-input hashes and416 unchanged independent proof hashes.
+The next isolated capacity extension covers fixed winners, ties and forced-fixed
+selection with unchanged runtime code. Focus26/0 and native gates pass; fifteen
+focused controls pass5 equivalents26/0 and10 incorrect25/1.
+Four exact files are promoted against qualified1748; live26/0 and native gates
+pass. Unrestricted qualification passes1749/0 with15 full controls,372 source
+identities,5580 case-input hashes and208 unchanged independent proof hashes.
+The complete scalar256-byte RLE search passes26/0 with exact maximal-prefix and
+conditional distance-one input reproduction. Sixteen focused controls pass;
+six guarded files are promoted, with live26/0 and all native gates passing.
+Unrestricted qualification passes1757/0 with338 bindings, sixteen full controls,
+372 source identities,5952 case-input hashes and208 unchanged independent proof hashes.
+The next actual RLE prefix/tail/clipping path passes isolated28/0 and native gates;
+thirteen focused controls pass. Seven guarded files are promoted; live28/0
+and native gates pass. Unrestricted qualification passes1759/0 with339 bindings,
+thirteen full controls,373 source identities,4849 case-input hashes and208
+unchanged independent proof hashes.
+Its exact original-input theorem remains
+conditional on checked window correspondence; the State loop is not proved.
+The next isolated composed probe removes the separate checked-prefix premise:
+actual prefix comparison, tail production, clipping and retained failure result
+pass29/0 and native gates. Fourteen focused controls pass; six guarded files
+are promoted, with live29/0 and native gates passing. Unrestricted qualification
+passes1760/0 with340 bindings, fourteen full controls,373 source identities,
+5222 case-input hashes and208 unchanged independent proof hashes. The real State/window
+correspondence and full loop remain open.
+An isolated partial-input continuation passes30/0: the probe reconstructs
+original input when only the preceding byte and `min(lookahead,258)` scan
+bytes correspond to it, without treating scan padding as input. Thirteen
+native tests per configuration and reference/quality gates pass; thirteen
+focused controls pass. Five guarded files are promoted; live30/0 and native
+gates pass. Unrestricted qualification passes1761/0 with340 bindings, thirteen
+full controls,373 source identities,4849 case-input hashes and208 unchanged
+independent proof hashes. Actual window
+correspondence and ownership remain open.
+The subsequent isolated physical-window caller passes32/0 and native gates;
+its independent slice lemma bridges pointwise window/input equality to the
+partial scan contract. Thirteen focused controls pass; seven guarded files are
+promoted, with live32/0 and native gates passing. Unrestricted qualification
+passes1763/0 with341 bindings, thirteen full controls,373 source identities,
+4849 case-input hashes and416 unchanged independent proof hashes across four
+paired controls. State must still establish bounds, initialized ownership
+and the window/input relation.
+An isolated actual window-copy producer now passes34/0 and native gates.
+Exact copied-half/suffix frames bridge pre-slide input correspondence to
+post-slide RLE scanning; twelve focused controls pass. Eight guarded files are
+promoted; live34/0 and native gates pass. Unrestricted qualification passes1765/0
+with342 bindings, twelve full controls,374 source identities,4488 case-input
+hashes and416 unchanged independent proof hashes. Pinned official mutable
+split/copy contracts are TCB dependencies. State cursor updates and ownership
+remain open.
+An isolated copy-plus-metadata caller passes35/0 and native boundary gates;
+it ties post-slide input correspondence to the actual updated cursor.
+Fourteen focused controls pass; five guarded files are promoted, with live35/0
+and native gates passing. Unrestricted qualification passes1766/0 with343
+bindings, fourteen full controls,374 source identities,5236 case-input hashes
+and416 unchanged independent proof hashes. The unsupported `wrapping_sub_unsigned` call
+uses the specified signed wrapping operation with an exactly representable
+bounded offset instead; native tests compare against the original operation.
+State premises, hash sliding and the complete fill loop remain open.
+The next isolated sliding guard passes36/0 and native gates, deriving
+branch-entry and unshifted input headroom from the exact threshold.
+Ten focused controls pass, including paired threshold/contract corruption
+rejected by the unchanged headroom guarantee. Five guarded files are promoted;
+live36/0 and established native/quality gates pass. Fresh unrestricted
+qualification passes1767/0 with344 bindings, ten full controls,374 source
+identities,3740 case-input hashes and416 unchanged paired proof hashes.
+State/reader progress remains open.
+Isolated actual free-space subtraction/increment passes38/0 and native gates,
+with ten focused controls passing, including paired numeric-contract
+corruption rejected by capacity conservation. Six guarded files are promoted;
+live38/0 and native/quality gates pass. Its unrestricted qualification passes
+1769/0 with346 bindings, twelve full controls,374 source identities,4488
+case-input hashes and416 unchanged proof hashes across four paired cases.
+The next isolated actual reader-count/lookahead continuation passes40/0 and
+native gates, with ten focused controls passing. Six guarded files are promoted;
+live40/0 and native gates pass. Fresh unrestricted qualification passes1771/0
+with348 bindings, twelve controls,375 source identities,4500 case-input hashes
+and624 unchanged proof hashes across six paired cases. Raw-copy input identity and enclosing
+State-loop progress remain open.
+Isolated actual RLE consumption and full remaining-input preservation pass43/0
+and native gates. Eleven focused controls pass; ten guarded files are promoted,
+with live43/0 and native gates. Qualification passes1774/0 with349 bindings,
+thirteen full controls,376 source identities,4888 case-input hashes and624
+unchanged independent proof hashes across six paired controls.
+Isolated full-input preservation through actual slide/shift passes44/0 and
+native gates; thirteen focused controls pass. Three guarded files are promoted;
+live44/0 and native gates pass. Qualification passes1775/0 with349 bindings,
+thirteen controls,376 source identities,4888 case hashes and416 unchanged proof
+hashes across four paired cases. Raw-reader/State producers remain open.
+Isolated actual tally-to-input history composition passes49/0 and native gates;
+twelve focused controls pass after a neutral XOR equivalent required explicit
+byte-identity facts; promoted live focus passes51/0 and native gates pass.
+Missing full-run source registrations were repaired; all378 candidate/live
+identities match. Corrected qualification passes1782/0 with349 bindings, twelve
+controls,378 source identities,4536 case hashes and420 unchanged paired proof
+hashes. State and physical stream
+composition remain open.
+Isolated actual RLE literal and normalized-match producers pass85/0 with their
+history/probe/consumer/tally dependencies and native gates. Eleven semantic
+controls pass; seven guarded files are promoted, with live85/0 and native
+gates. Qualification passes1784/0 with351 bindings, eleven controls,
+379 source identities,4169 case hashes and630 unchanged independent proof
+hashes across six paired cases. The next isolated actual discovery branch
+passes86/0: exact minimum-run decision, retained prior on skipped probing,
+bounded matches and original-input reconstruction. Explicit longest-tail
+witness reasoning repaired the initial85/1 proof failure. Eleven focused
+controls and live/native gates pass; five guarded files are promoted.
+Qualification passes1785/0 with352 bindings, eleven controls,379 source
+identities,4169 case hashes and420 unchanged proof hashes across four paired
+controls. The next actual discovery/tally/consumption step passes
+1/0 alone and87/0 with dependencies, preserving original-input history,
+positive progress, prior<3, histograms and exact flush status. Native gates
+pass; thirteen focused controls pass. Six guarded files are promoted;
+live87/0 and native gates pass. Unrestricted step qualification runs.
+Qualification passes1786/0 with353 bindings, thirteen controls,379 source
+identities,4927 case hashes and630 unchanged proof hashes across six paired
+controls. The next actual batching loop passes6/0 and combined89/0,
+proving termination and repeated input-history preservation through the next
+fill/flush boundary. Thirteen focused controls pass; six guarded files are
+promoted. Live89/0 and native gates pass; unrestricted batch qualification runs.
+Batch qualification passes1788/0 with354 bindings, thirteen controls,
+379 source identities,4927 case hashes and630 unchanged proof hashes across
+six paired controls. The next isolated decoder-backed payload-history join passes
+combined25/0, connecting the actual dynamic stream's emitted field witness
+to the original input prefix. A checked copy-output bridge and opaque history
+predicates resolve resource-only failures without budget changes. All thirteen
+focused controls pass. Six files are promoted against qualified1788; live25/0
+and native gates pass. Payload-history qualification passes1798/0 with354
+bindings, thirteen controls and381 source identities. Dynamic-frame propagation
+passes fourteen focused controls after isolating its schedule/capacity assertion;
+two guarded files are promoted. Live26/0 and native gates pass. Framed-history
+qualification passes1798/0 with354 bindings, fourteen controls and381 source
+identities. The fixed-code history bridge and actual fixed block/frame emitters
+pass35/0, native gates and all fifteen focused controls. Six guarded files are
+promoted; live35/0 and native gates pass. Fixed-history qualification passes1804/0
+with354 bindings, fifteen controls and382 source identities;5730 case hashes
+and214 unchanged independent proof hashes across two paired cases reconcile.
+The next Huffman-only producer now composes literal loading, tallying
+and cursor consumption through the next fill/flush boundary. Combined focus19/0
+and native gates pass; all seventeen focused controls pass. Eight guarded files
+are promoted; live19/0 and fresh native gates pass. An initial live run reused a
+stale12-test package artifact; package-only cleanup reran all13 symbol-buffer
+tests in each mode. Unrestricted Huffman-history qualification runs with384
+inputs and356 production bindings. The first acceptance1807/0 stopped in controls
+on a paired XOR-zero equivalent in the payload-history bridge; a checked scalar
+normalization repairs it, with14/0 focus and paired14/0 versus12/2. Fresh exact-source
+qualification now passes1808/0 with356 bindings, seventeen full controls and384
+source identities;6528 case hashes and642 unchanged independent proof hashes
+across six paired cases reconcile. This is the latest qualified snapshot.
+An isolated stored-block/body/decoder-length join passes9/0; its physical
+BFINAL/BTYPE/alignment composition passes combined11/0. Nine native unit-library
+tests per mode, nineteen references and Clippy pass; all22 focused controls pass
+(six equivalents11/0, sixteen incorrect10/1). The actual stored alignment/refill/
+peek/parser caller and independent emitted-body bridge pass combined16/0 and
+all11 controls, with eleven native tests per mode. A successor actual bounded
+stored transfer passes combined20/0, thirteen native tests per mode, nineteen
+references and Clippy; all ten controls pass. It joins input/output/block budgets,
+typed initialized writes, exact output/tail and remaining length without a new
+raw input cast. The original input-advance/remaining-assignment order is retained.
+The final reader also proves count32/no surplus after a successful aligned header
+under entry count at most32; the State caller must establish that bound.
+Twenty-three guarded files are promoted. Live20/0, native13 per mode,2 public
+integration tests (including48 mixed-block streaming schedules),19 references
+and quality gates pass. Unrestricted acceptance passes1828/0 with364 bindings
+and395 inputs. The initial45-control run stops because the stronger count32
+assertion rejects the wrong refill width before the old expected precondition
+diagnostic. After guarding every live identity for the registry-only correction
+to the exact failed assertion, fresh qualification passes1828/0 with364 bindings
+and395 inputs:11 equivalents1828/0,33 incorrect1827/1 and one incorrect1824/4.
+All395 identities,17775 case-input hashes and218 unchanged independent proof
+hashes across two pairs reconcile. Genuine records are retained under
+`evidence\2026-11-19-stored-stream-repaired-*`. This boundary is now qualified;
+raw ownership and whole stored-stream induction remain open. The typed copy loop
+has no performance qualification.
+The next isolated actual three-bit block reader and independent encoder-tag
+bridge pass25/0 and all12 focused controls, including a paired BFINAL/model
+change rejected by the unchanged independent proof. A successor's actual
+scalar payload/dynamic-header cache-return induction passes joint111/0, with
+the Huffman reader scope separately passing4/0 under function filtering.
+Bulk alphabet refill may reach64 transient bits; the draining loop proves a
+return bound of the entry count or7, while other new reader/caller contracts
+bound it by the entry count or22. Native60 tests per mode, six public tests,
+20 references, Clippy and formats pass. An off-by-one negative is inconclusive
+at the unchanged solver limit; only the negative mutation claims are simplified
+to false no-growth bounds. All eleven controls pass on unchanged proofs:
+four equivalents111/0 and seven incorrect110/1.
+The next actual public-priming guard/reset/append producer passes1/0 and
+joint112/0. It preserves zero/error state, negative clearing, signed low-bit
+semantics, request/capacity limits and the entry-count32 bound. The callback
+decoder's separate general priming method is retained. Native62 tests per mode,
+three public sync/priming tests,21 references and quality gates pass. All nine
+function-focused priming controls pass (two equivalents1/0, seven incorrect0/1);
+both context-reanchored existing fill controls pass2/0 versus0/2.
+The exact26-file candidate delta is audited read-only. The later30-file promotion
+below includes these successors; global State/fast-backend/raw ownership stays open.
+An isolated successor extracts the actual RFC1950 header interpretation and
+routes `Mode::Head` through its typed BitReader adapter. Parser plus independent
+all-CMF/FLG byte theorem pass6/0; joint decoder/header/cache/priming focus passes
+118/0, with four Huffman reader checks separately passing under function filtering.
+FCHECK31, CM8, CINFO/window bounds, FDICT, legacy errors/window mutation and exact
+zero/four-bit consumption are checked. Compatibility for arbitrary raw cached
+words is preserved; only the separate RFC bridge uses an exactly two-octet word.
+Header-prefix provenance and the following whole-cache reset are not proved.
+Native64 tests per mode, twelve public tests across four suites,21 references,
+Clippy and formats pass; standard zlib independently decodes the eight new empty
+fixtures and preserves their sentinel. Fourteen controls pass three equivalents
+6/0 and eleven incorrect5/1, including independent-proof rejection of paired
+FDICT corruption;402 identities,5628 case hashes and222 unchanged independent
+proof hashes reconcile. Thirty exact files are guarded against qualified1828
+and promoted. Live118/0 plus four Huffman reader checks, native64 per mode,
+public12, references21 and quality gates pass. Fresh unrestricted acceptance
+passes1840/0 with367 bindings and402 inputs. Its48-control qualification fails
+on an equivalent fill contract perturbing a downstream repeat-reader witness.
+A ghost-only concrete-witness repair passes44/0; equivalent44/0 and false41/3
+controls reconcile402 identities and804 case hashes. All402 live identities
+guard its one-file promotion; exact unrestricted control replay runs before
+fresh full qualification. Latest fully qualified remains1828.
+The next isolated actual gzip marker/method/flag producer and independent
+RFC1952 byte theorem pass4/0; joint decoder/header scope passes122/0. Full cached
+magic equality and raw i32 flags on success/error are retained. Native65 tests
+per mode, fourteen public tests (including318 valid gzip schedules and48 error
+schedules),58 references, Clippy and formats pass. Seven fixtures are independently
+decoded by standard zlib. Fifteen controls pass three equivalents4/0 and twelve
+incorrect3/1;406 identities,6090 case hashes and336 unchanged independent proof
+hashes across three pairs reconcile. Both paired corruptions fail in the
+unchanged independent RFC proof.
+This source is unpromoted; exact header provenance, subsequent resets, optional
+field/checksum induction and complete wrapper/State/FFI ownership stay open.
+
+The isolated actual const `zswap32` implementation now uses checked byte
+operations because the pinned verifier rejects the original standard endian
+conversions. No assumption wrapper is added. Actual implementation plus the
+independent all-four-octet RFC1950 theorem pass3/0; joint scope125/0, native66
+per mode, fifteen registered public tests,63 references and quality gates pass.
+Eleven controls pass three equivalents3/0 and eight incorrect2/1;409 identities,
+4499 case hashes and226 unchanged independent proof hashes across two pairs
+reconcile. Coupled outer-octet corruption fails in the independent RFC theorem.
+
+The subsequent actual header-state producer passes8/0, joining parsing,
+distance/family/checksum initialization and reset with exact error frames.
+Joint scope127/0, native67 per mode, public15, references63 and quality gates
+pass. Twelve controls pass three equivalents8/0 and nine incorrect7/1;
+409 identities and4908 case-input hashes reconcile. The successor is unpromoted.
+An initial Windows linker path-length failure is not semantic evidence. The payload
+frame requires exactly16 counted bits; exact header provenance, supplied
+checksum-constant binding and full State ownership remain caller obligations.
+The next actual dictionary-ID reader passes header/word scope13/0 and joint129/0;
+a general counted-cache prefix theorem passes separate function focus1/0.
+Native68 per mode, public15, references63 and quality gates pass. Twelve controls
+pass three equivalents5/0 and nine incorrect4/1;409 identities and4908 case
+hashes reconcile. Exact32-bit field provenance, dictionary validation
+and full State ownership remain open; this successor is also unpromoted.
+The next isolated actual trailer-word selector and independent RFC1950/RFC1952
+bridges pass8/0, native69 per mode, public16, references63 and quality gates.
+Signed nonzero family flags retain legacy gzip selection. The new independent
+nonzero-CRC fixture covers212 streaming schedules. Controls/qualification remain open.
+Whole State/window and
+outer streaming induction remain open.
+This is not yet a whole-decoder progress/accounting theorem.
+State free-capacity and ownership remain open.
+It uses the pinned official vstd `u64::trailing_zeros` contract; the native
+standard/compiler implementation remains in the TCB. No local trust shim
+or solver-budget increase was added.
+State free-capacity/ownership and the
+cross-call alignment join remain open.
+Raw-ownership and complete State/stream obligations remain open.
+
+Fresh05e4/d28d qualifies1165/0 with184 production bindings: actual Pending
+metadata, canonical first-code recurrence and MSB-first Huffman reversal.
+Eighteen controls pass5 equivalent1165/0,12 incorrect1164/1 and1 model1163/2.
+All209 source identities,3762 case-input hashes and122 unchanged proof hashes
+across2 paired cases reconcile. Three genuine records are retained as
+`evidence\2026-11-17-encoder-codes-*`. Native47 encoder tests pass normally
+and with debug counters; public reset/prime regressions pass debug/release.
+Physical storage, raw ownership and whole-caller induction remain open.
+
+The actual canonical assignment loop now qualifies2216/5d39 at1171/0 with185
+bindings. Nine controls pass2 equivalent1171/0,6 incorrect1170/1 and1 model1169/2;
+214 source identities/1926 case hashes/124 unchanged proof hashes across2
+paired cases reconcile. Three genuine records are retained. Dependency
+focus19/0,48 native encoder tests and lint pass. Its independent numeric
+interpretation and frame theorem cover valid complete RFC alphabets;
+tree construction remains unproved. Diagnostic logging is outside the
+functional proof; no complete encoder or roundtrip theorem is claimed.
+
+Actual active-symbol initialization and priority-heap sifting pass combined
+focus22/0, including membership/maximum, lexicographic minimum, active multiset,
+frame and termination. Native52 encoder tests, public reset/prime regressions,
+three corpus comparisons against zlib-ng and lint pass. Joint222-input/
+188-binding qualification35d7/e146 passes1192/0:21 controls pass4 equivalent
+1192/0,15 incorrect1191/1 and2 incorrect1190/2. All222 identities/4662 case hashes
+and256 unchanged independent proof hashes across4 paired cases reconcile;
+three genuine records are retained. Whole Heap/State ownership,
+forced leaves, merging, histogram production and encoder roundtrip remain open.
+
+The subsequent actual minimum-removal and parent-write helpers are integrated:
+dependency focus39/0 and54 native encoder tests pass, normally/with debug
+counters, alongside lint and three corpus comparisons. Their228-input/
+190-binding root qualifies06fc/e080 at1210/0;15 full-kernel controls pass3
+equivalent1210/0,11 incorrect1209/1 and1 model1208/2. All228 identities,
+3420 case hashes and132 unchanged independent proof hashes across2 pairs
+reconcile; three genuine records are retained.
+Conditional forest/mass/depth lemmas do not establish the real constructor's
+incoming invariants. That tranche qualifies1210/0.
+
+The subsequent actual merge and whole heap-collapse loop pass dependency
+focus56/0, preserving exact root/count/archive position, conserved frequency,
+depth bound, termination and frames under explicit entry premises. Native57
+encoder tests, three zlib-ng corpus comparisons, public reset/prime regressions
+and lint pass. The234-input/192-binding root qualifies1db0/f051 at1226/0:
+19 controls pass3 equivalent1226/0,15 incorrect1225/1 and1 paired1224/2.
+All234 identities/4446 case hashes/136 unchanged proof hashes across2 pairs
+reconcile; three genuine records are retained. Initial/forced-leaf accounting, archived parent topology,
+length balancing and full encoder correctness remain open.
+
+The next live constructor/archive scope passes20/0, connecting archived parent
+ordering, binary child counts, exact original-leaf/generated-parent inventory,
+the final root store and independent concrete-child/path witnesses.
+All57 encoder tests pass in ordinary/debug-counter configurations with stronger
+graph assertions. All22 focused controls pass at1730; fresh acceptance293f is
+1245/0 with193 bindings on239 inputs. Full controls/audit436f now qualify it:
+4 equivalent1245/0,13 incorrect1244/1,3 incorrect1243/2 and2 incorrect1242/3,
+with239 source identities/5258 case hashes/140 unchanged proof hashes across2
+pairs reconciled and three genuine records retained. Frozen edit reconstruction
+also checks same-file paired mutations. Preparation candidates remain unregistered
+and pass9/0 with actual initialization/dummy forest and mass postconditions.
+Unregistered root/length-assignment and field-reuse candidates pass11/0 and2
+native tests in debug/optimized configurations. Padding-cost candidates pass2/0
+and1 native test; conditional balancing candidates pass20/0 and2 native tests.
+Tree-weight/histogram/increment candidates pass35/0 separately. They derive
+overflow/weight and shorter-prefix bounds from actual binary links and exact
+inventory under an exact leaf-histogram premise. The whole first-pass caller,
+costs and final length reassignment remain open; the new increment is not yet
+native-called. Archive traversal now proves that skipping internal nodes yields
+the exact original-leaf histogram. Two standalone native integration tests pass
+debug/optimized, with Clippy; all19 current candidate modules pass combined77/0.
+Six focused histogram controls pass2 equivalent35/0,2 incorrect34/1 and2
+incorrect33/2 with246 frozen inputs and unchanged proofs per case.
+The subsequent executing first-pass candidate produces the exact histogram,
+overflow and both cost totals under explicit graph/table/counter premises.
+Its increment bound is derived from archive uniqueness. All24 candidate modules
+pass combined86/0; the native integration tests also cover the first pass and
+its cost totals. All seven first-pass controls pass atf54c, preserving251 frozen
+inputs per case. The real `gen_bitlen` now calls the first pass and balancing
+loop; live focus75/0,63 native encoder tests normally/with debug counters, corpus
+comparisons, public regressions and lint pass. The expanded258-input/199-binding
+root qualifies dd1c/7fd0 at1320/0. All20 full controls pass6 equivalent1320/0,
+11 incorrect1319/1,1 incorrect1318/2 and2 incorrect1317/3. The audit reconciles
+258 identities/5160 case hashes/304 unchanged proof hashes across4 pairs;
+three genuine records are retained.
+Unregistered readiness/pipeline/reassignment/cost-readiness candidates pass30/0.
+They derive complete prefix counts and the reassignment flag from the first
+pass, then prove reverse scanning, exact final assigned histogram, cost
+conservation and node/frequency frames. Three pipeline/dispatch and seven
+scan/reassignment native tests pass debug/optimized. The actual first-pass
+cost derives the subtraction lower bound; native reassignment products and
+State counter addition headroom remain explicit entry premises.
+Those candidates have now been integrated into the real `gen_bitlen`.
+Live dependency focus105/0,73 native encoder tests in both configurations,
+lint, corpus comparisons and public regressions pass. All12 integrated
+focused controls pass at7f68. Fresh9b31/6c81 qualifies1350/0 with204
+production bindings on271 inputs. All12 full controls pass3 equivalent1350/0,
+7 incorrect1349/1 and2 incorrect1347/3;271 identities/3252 case hashes/158
+unchanged proof hashes across2 pairs reconcile and three genuine records
+are retained. Nine unregistered canonical-readiness and nine frequency-order/
+sibling-mass/product lemmas pass26/0 with the preparation dependency and local
+arithmetic checks. Four frozen candidate controls pass; strengthened native
+merge tests pass normally/with debug counters. Conditional original/clamped/
+non-increasing length products now fit `u16`; increasing lengths remain open.
+These candidates are outside
+the1350 total. The frequency part is subsequently integrated into the actual
+merge/constructor, with no stronger entry premises: initialization, transition,
+descending archive order, sibling sums and root-distance products now pass
+focus16/0. Fresh86be/3727 qualifies1364/0 with204 bindings on273 inputs.
+All six full controls pass2 equivalent1364/0,1 incorrect1363/1,1
+incorrect1361/3 and2 incorrect1362/2;1638 case-input hashes reconcile.
+Three genuine frequency evidence records are retained. Native merge tests
+pass in both configurations, with lint/formats. State/preparation budgets,
+increasing-length products, canonical caller composition and whole-encoder
+correctness remain open.
+
+Actual preparation now qualifies35a2/2bf0 at1379/0 with209 bindings:
+five same-source helpers compose initial selection, exact dummy-leaf/counter
+updates and priority ordering. Focus31/0,76 native encoder tests in both
+configurations, lint, corpus comparisons and public regressions pass.
+Eight full controls pass2 equivalent1379/0,5 incorrect1378/1 and1 paired1376/3;
+284 identities/2272 case hashes/164 unchanged proof hashes across2 pairs
+reconcile. Three genuine preparation records are retained. Raw-tree composition
+and canonical readiness remain unregistered candidates. The integrated15-bit
+product continuation now produces strict-prefix/low-bucket/rank premises in
+the actual pipeline; its combined dependency focus passes52/0 and five focused
+semantic controls pass. Two native pipeline tests pass in normal/debug-counter
+builds, with lint/formats. Freshf71a/ee3c qualifies1401/0 with209 bindings;
+five controls and288 identities/1440 case hashes/172 unchanged paired proof
+hashes reconcile. Three genuine product records are retained. State entry budgets,7-bit
+frequency bounds and canonical caller composition remain open at that snapshot.
+
+Raw-frequency heap construction subsequently qualifies8ba8/1ce4 at1406/0 with210
+bindings. Its five full controls and291 identities/1455 case hashes/174 unchanged
+paired proof hashes reconcile. The actual `build_tree` uses the composition.
+Next, `length_complete` and `tree_finish` now integrate generation, reassignment
+and canonical assignment. Live focus72/0,80 native encoder tests in both
+configurations, reference/public regressions and lint/formats pass.
+Fresh326b/7804 qualifies1424/0 with212 bindings; seven full controls and295
+identities/2065 case hashes/178 unchanged paired proof hashes reconcile.
+Three genuine completion records are retained. The next raw-tree caller and
+entry-readiness candidate pass5/0 outside1424;7-bit scan frequency limits and
+State budgets remain explicit unresolved joins.
+
+Raw-tree composition now qualifies9829/8181 at1429/0 with213 bindings.
+Five full controls and297 identities/1485 case hashes/180 unchanged paired
+proof hashes reconcile. The actual `build_tree` calls this checked composition.
+Zero-frequency reset and the two real code-length scans now pass focus10/0,
+82 native encoder tests both configurations, reference/public and lint/formats.
+They establish a316 total-frequency bound and safe products, not complete
+run-length wire correspondence. Fresh a8bc/b1fe qualifies1439/0 with217 bindings:
+six full controls pass2 equivalent1439/0 and4 incorrect1438/1. All301 identities
+and1806 case hashes reconcile; no paired controls in this bounds-only tranche.
+Enclosing State joins remain pending. The next integrated shared classifier,
+exact scan expansion/histogram and two-alphabet composition pass23/0 focused
+checks. Six controls pass2 equivalent23/0,3 incorrect22/1 and1 paired21/2;
+84 native encoder tests both configurations and direct wire regressions pass.
+Fresh3782/c71d qualifies1452/0 with219 bindings: ten full controls pass3
+equivalent1452/0,6 incorrect1451/1 and1 paired1450/2;305 identities/3050 case
+hashes/184 unchanged paired proof hashes reconcile. The actual emitter shares
+the classifier, but complete emitter/bitstream correspondence remains open.
+The next cursor/schedule producer now drives both actual loops; combined
+focus32/0,85 native encoder tests both configs, seven release tree tests,
+reference/lint/formats pass. Twelve focused controls pass4 equivalents32/0,
+5 incorrect31/1 and3 incorrect30/2. Fresh f247/3a97 qualifies1461/0 with220
+bindings: twelve full controls pass4 equivalents1461/0,5 incorrect1460/1 and3
+incorrect1459/2. All309 identities/3708 case hashes/372 unchanged paired proof
+hashes reconcile. The next actual tally/initial-EOB producer passes focus7/0
+and87 native encoder tests both configs, with reference/lint/format gates.
+Six focused controls passed2 equivalents7/0 and4 rejections6/1; these newer
+sources are outside1461.
 
 ## Qualified encoder field dispatch
 
@@ -1899,8 +3883,8 @@ cargo +1.99.1 verus verify --manifest-path verus\Cargo.toml --locked
 `verify.ps1` freezes and hashes the complete listed source layout, then calls
 the **real Cargo-Verus command** on that snapshot with an unused target
 directory, unrestricted `--no-cheating --output-json`, and lifetime/erasure
-checks enabled. It requires a positive whole-root summary and all 59
-expected executable identities plus sixty-five explicit proof/requirement identities,
+checks enabled. It requires a positive whole-root summary and all375
+expected executable identities plus753 explicit proof/requirement identities,
 and retains stdout/stderr plus tool identities
 and source/lockfile hashes in `verus\target\acceptance-<unique>\evidence.json`.
 The exact sources are retained under `source`; changed live inputs cause

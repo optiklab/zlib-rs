@@ -1,0 +1,38 @@
+{
+  "scope": "Experimental candidate evidence audit; not trusted-model soundness or whole-library verification",
+  "runner_sha256": "2B9CBC8A471A40EF1EBEF72EAEBE1A11A403A6378107B63155048C74FD344B19",
+  "targets": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "source_inputs": 497,
+      "unrestricted_acceptances": 2,
+      "verified_per_acceptance": 2514,
+      "equivalent_controls": 1,
+      "semantic_rejections": 16,
+      "borrow_rejections": 0,
+      "reconciled_control_input_hashes": 8449
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "source_inputs": 497,
+      "unrestricted_acceptances": 2,
+      "verified_per_acceptance": 2514,
+      "equivalent_controls": 1,
+      "semantic_rejections": 16,
+      "borrow_rejections": 0,
+      "reconciled_control_input_hashes": 8449
+    }
+  ],
+  "native_checks": [
+    {
+      "directory": "native",
+      "acceptance_target": "x86",
+      "successful_command_records": 68
+    },
+    {
+      "directory": "native-control-flow",
+      "acceptance_target": "x86",
+      "successful_command_records": 2
+    }
+  ]
+}

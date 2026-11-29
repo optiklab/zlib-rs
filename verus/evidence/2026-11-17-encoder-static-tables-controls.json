@@ -1,0 +1,136 @@
+[
+  {
+    "control": "equivalent-encoder-static-literal-cursor",
+    "exit": 0,
+    "verified": 1509,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "5BA1D56D7F7AA73887C6B8E0246EC3194FF6AA8FECCF350749DD4C75EA566C6E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_literal.rs": "5BA1D56D7F7AA73887C6B8E0246EC3194FF6AA8FECCF350749DD4C75EA566C6E"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-literal-first",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "CBDF58B1AB8DB50DDFE383797A619D6A065972FE3481A2AE5E6117D57718194B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_literal.rs": "CBDF58B1AB8DB50DDFE383797A619D6A065972FE3481A2AE5E6117D57718194B"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-literal-nine-bit",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "949CEF23EF1AB0BB489CDC53EED045BCA78DF802C216B85F7192D26C3AE198BC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_literal.rs": "949CEF23EF1AB0BB489CDC53EED045BCA78DF802C216B85F7192D26C3AE198BC"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-literal-eob",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "CC6D02CC99B4DECC826EB3563A36856E1C68309530142D2ED22DA305D858366D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_literal.rs": "CC6D02CC99B4DECC826EB3563A36856E1C68309530142D2ED22DA305D858366D"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-literal-last",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "FD63C5C6BFA57448446BDE6AA32E35D59D93B19A63CC2DD8D0A02E653324638F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_literal.rs": "FD63C5C6BFA57448446BDE6AA32E35D59D93B19A63CC2DD8D0A02E653324638F"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-literal-assembly",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "0CAAD5A628AB7B3E57FF34CF0BE83B8F80E87A7F977385DADE768D41FFC220F3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_literal.rs": "0CAAD5A628AB7B3E57FF34CF0BE83B8F80E87A7F977385DADE768D41FFC220F3"
+    }
+  },
+  {
+    "control": "equivalent-encoder-static-literal-paired-code",
+    "exit": 0,
+    "verified": 1509,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "FBA789DD6DCD8CE0DB9044A96D476D624F3A7AF2C83BBE4D5E089A343A0BCDDC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_literal.rs": "FBA789DD6DCD8CE0DB9044A96D476D624F3A7AF2C83BBE4D5E089A343A0BCDDC",
+      "specs\\encoder_fixed.rs": "1F0895B5AE9633F7435C4F212B2C5F5A7D3B4FB0F7C7C2106BDF02E0D9EEFC3B"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-literal-paired-code",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "CC95FFF2FCAEFDF3B8C1448A92A48B471FBE782FC497C4B0504140FA513D4171",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_literal.rs": "CC95FFF2FCAEFDF3B8C1448A92A48B471FBE782FC497C4B0504140FA513D4171",
+      "specs\\encoder_fixed.rs": "A4DF873C7DBD0F756259CE617CA676D02F5CF1E030705E156AEDE9D54B83F60D"
+    }
+  },
+  {
+    "control": "equivalent-encoder-static-distance-cell",
+    "exit": 0,
+    "verified": 1509,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "728371518521920B234B4C2C47F3C63278E6EE0EACB0B28076054B0C2570EF62",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_distance.rs": "728371518521920B234B4C2C47F3C63278E6EE0EACB0B28076054B0C2570EF62"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-distance-cell",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "5BFD06EA9B7273F08551AA49BA776D062290D71D534CB1E6B36167DE342AB187",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_distance.rs": "5BFD06EA9B7273F08551AA49BA776D062290D71D534CB1E6B36167DE342AB187"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-distance-last",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "7BE0BF2B74E94313474747703E0AD7A4ABEE0E407323D3388C28C4BA5F17CBA0",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_distance.rs": "7BE0BF2B74E94313474747703E0AD7A4ABEE0E407323D3388C28C4BA5F17CBA0"
+    }
+  },
+  {
+    "control": "wrong-encoder-static-distance-length",
+    "exit": 101,
+    "verified": 1508,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "DA67A521DBD2C7B83F498F02B7215262F7468BBA71406ABC190C48F4D3F4638E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\static_distance.rs": "DA67A521DBD2C7B83F498F02B7215262F7468BBA71406ABC190C48F4D3F4638E"
+    }
+  }
+]

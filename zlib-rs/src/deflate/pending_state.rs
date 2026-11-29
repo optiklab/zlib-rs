@@ -1,11 +1,16 @@
 #[cfg(verus_keep_ghost)]
 use crate::{pending_proofs, pending_specs};
 #[cfg(verus_keep_ghost)]
+use core::mem::MaybeUninit;
+#[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(
     ensures *final(out) == 0, *final(pending) == 0,
+        forall|storage: Seq<MaybeUninit<u8>>|
+            #[trigger] pending_specs::initialized_contents(
+                storage, *final(out) as int, Seq::empty()),
 ))]
 pub(super) fn reset(out: &mut usize, pending: &mut usize) {
     *pending = 0;
@@ -27,8 +32,8 @@ pub(super) fn remaining(out: usize, pending: usize, capacity: usize) -> usize {
         *old(out) as int + *old(pending) as int <= usize::MAX as int,
     ensures
         *final(pending) as int == *old(pending) as int - amount as int,
-        *final(out) as int == if amount == *old(pending) { 0 }
-            else { *old(out) as int + amount as int },
+        *final(out) as int == pending_specs::advanced_out(
+            *old(out) as int, *old(pending) as int, amount as int),
         *final(out) as int + *final(pending) as int
             <= *old(out) as int + *old(pending) as int,
         *final(pending) == 0 ==> *final(out) == 0,
@@ -38,6 +43,11 @@ pub(super) fn remaining(out: usize, pending: usize, capacity: usize) -> usize {
                     storage, *final(out) as int, *final(pending) as int)
                 == pending_specs::contents(storage, *old(out) as int, *old(pending) as int)
                     .skip(amount as int),
+        forall|storage: Seq<MaybeUninit<u8>>, bytes: Seq<u8>|
+            bytes.len() == *old(pending)
+                && pending_specs::initialized_contents(storage, *old(out) as int, bytes)
+            ==> #[trigger] pending_specs::initialized_contents(
+                storage, *final(out) as int, bytes.skip(amount as int)),
 ))]
 pub(super) fn advance(out: &mut usize, pending: &mut usize, amount: usize) {
     #[cfg(verus_keep_ghost)]
@@ -60,6 +70,14 @@ pub(super) fn advance(out: &mut usize, pending: &mut usize, amount: usize) {
             pending_proofs::advance_contents(storage, before_out as int, before_pending as int,
                 amount as int, *out as int, *pending as int);
         }
+        assert forall|storage: Seq<MaybeUninit<u8>>, bytes: Seq<u8>|
+            bytes.len() == before_pending
+                && pending_specs::initialized_contents(storage, before_out as int, bytes)
+            implies #[trigger] pending_specs::initialized_contents(
+                storage, *out as int, bytes.skip(amount as int)) by {
+            pending_proofs::initialized_advance(
+                storage, before_out as int, bytes, amount as int, *out as int);
+        }
     }
 }
 
@@ -78,6 +96,11 @@ pub(super) fn advance(out: &mut usize, pending: &mut usize, amount: usize) {
                     storage, *final(out) as int, *final(pending) as int)
                 == pending_specs::contents(storage, *old(out) as int, *old(pending) as int)
                     .take(*old(pending) as int - amount as int),
+        forall|storage: Seq<MaybeUninit<u8>>, bytes: Seq<u8>|
+            bytes.len() == *old(pending)
+                && pending_specs::initialized_contents(storage, *old(out) as int, bytes)
+            ==> #[trigger] pending_specs::initialized_contents(
+                storage, *final(out) as int, bytes.take(*final(pending) as int)),
 ))]
 pub(super) fn rewind(out: &mut usize, pending: &mut usize, amount: usize) {
     #[cfg(verus_keep_ghost)]
@@ -98,6 +121,14 @@ pub(super) fn rewind(out: &mut usize, pending: &mut usize, amount: usize) {
                     .take(before_pending as int - amount as int) by {
             pending_proofs::rewind_contents(storage, before_out as int, before_pending as int,
                 amount as int, *out as int, *pending as int);
+        }
+        assert forall|storage: Seq<MaybeUninit<u8>>, bytes: Seq<u8>|
+            bytes.len() == before_pending
+                && pending_specs::initialized_contents(storage, before_out as int, bytes)
+            implies #[trigger] pending_specs::initialized_contents(
+                storage, *out as int, bytes.take(*pending as int)) by {
+            pending_proofs::initialized_rewind(
+                storage, before_out as int, bytes, amount as int, *out as int);
         }
     }
 }

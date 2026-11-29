@@ -1,96 +1,232 @@
-use core::{marker::PhantomData, mem::MaybeUninit};
-
-use crate::weak_slice::WeakSliceMut;
-
-use super::pending_state;
+mod owned;
+pub use owned::Pending;
 
 #[cfg(test)]
 #[path = "pending_tests.rs"]
 mod tests;
 
-pub struct Pending<'a> {
-    /// start of the allocation
-    buf: WeakSliceMut<'a, MaybeUninit<u8>>,
-    /// next pending byte to output to the stream
-    out: usize,
-    /// number of bytes in the pending buffer
-    pub(crate) pending: usize,
-    /// semantically we're storing a mutable slice of bytes
-    _marker: PhantomData<&'a mut [u8]>,
-}
-
 impl<'a> Pending<'a> {
-    pub fn reset_keep(&mut self) {
-        // keep the buffer as it is
-        pending_state::reset(&mut self.out, &mut self.pending);
+    #[cfg(test)]
+    pub(super) fn emit_stored_block(
+        &mut self,
+        bytes: &[u8],
+        #[cfg(feature = "ZLIB_DEBUG")] compressed: &mut usize,
+        #[cfg(feature = "ZLIB_DEBUG")] sent: &mut usize,
+    ) {
+        super::stored_block::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            bytes,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            compressed,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            sent,
+        );
     }
 
-    pub fn pending(&self) -> &[u8] {
-        let slice = &self.buf.as_slice()[self.out..][..self.pending];
-        // SAFETY: the slice contains initialized bytes.
-        unsafe { &*(slice as *const [MaybeUninit<u8>] as *const [u8]) }
+    #[cfg(test)]
+    pub(super) fn emit_header_token(
+        &mut self,
+        word: &mut u64,
+        count: &mut u8,
+        tree: &[super::Value],
+        symbol: usize,
+        extra: u16,
+        #[cfg(feature = "ZLIB_DEBUG")] bits_sent: &mut usize,
+    ) {
+        super::header_token::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            word,
+            count,
+            tree,
+            symbol,
+            extra,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            bits_sent,
+        );
     }
 
-    /// Number of bytes that can be added to the pending buffer until it is full
-    pub(crate) fn remaining(&self) -> usize {
-        pending_state::remaining(self.out, self.pending, self.buf.len())
+    #[cfg(test)]
+    pub(super) fn emit_header_run(
+        &mut self,
+        word: &mut u64,
+        count: &mut u8,
+        tree: &[super::Value],
+        run: super::tree_run::Run,
+        #[cfg(feature = "ZLIB_DEBUG")] bits_sent: &mut usize,
+    ) {
+        super::header_run::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            word,
+            count,
+            tree,
+            run,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            bits_sent,
+        );
     }
 
-    /// Total number of bytes that can be stored in the pending buffer
-    pub(crate) fn capacity(&self) -> usize {
-        self.buf.len()
+    #[cfg(test)]
+    pub(super) fn emit_header_tree(
+        &mut self,
+        word: &mut u64,
+        count: &mut u8,
+        tree: &[super::Value],
+        codes: &[super::Value],
+        max_code: usize,
+        #[cfg(feature = "ZLIB_DEBUG")] bits_sent: &mut usize,
+    ) {
+        super::header_tree::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            word,
+            count,
+            tree,
+            codes,
+            max_code,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            bits_sent,
+        );
     }
 
-    #[inline(always)]
-    #[track_caller]
-    /// Mark a number of pending bytes as no longer pending
-    pub fn advance(&mut self, number_of_bytes: usize) {
-        debug_assert!(self.pending >= number_of_bytes);
-
-        pending_state::advance(&mut self.out, &mut self.pending, number_of_bytes);
+    #[allow(clippy::too_many_arguments)]
+    #[cfg(test)]
+    pub(super) fn emit_header_prefix(
+        &mut self,
+        word: &mut u64,
+        count: &mut u8,
+        tree: &[super::Value],
+        lcodes: usize,
+        dcodes: usize,
+        blcodes: usize,
+        #[cfg(feature = "ZLIB_DEBUG")] bits_sent: &mut usize,
+    ) {
+        super::header_prefix::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            word,
+            count,
+            tree,
+            lcodes,
+            dcodes,
+            blcodes,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            bits_sent,
+        );
     }
 
-    #[inline(always)]
-    #[track_caller]
-    pub fn rewind(&mut self, n: usize) {
-        assert!(n <= self.pending, "rewinding past then start");
-
-        pending_state::rewind(&mut self.out, &mut self.pending, n);
+    #[allow(clippy::too_many_arguments)]
+    #[cfg(test)]
+    pub(super) fn emit_header(
+        &mut self,
+        word: &mut u64,
+        count: &mut u8,
+        literal: &[super::Value],
+        distance: &[super::Value],
+        codes: &[super::Value],
+        lcodes: usize,
+        dcodes: usize,
+        blcodes: usize,
+        #[cfg(feature = "ZLIB_DEBUG")] bits_sent: &mut usize,
+    ) {
+        super::header_stream::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            word,
+            count,
+            literal,
+            distance,
+            codes,
+            lcodes,
+            dcodes,
+            blcodes,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            bits_sent,
+        );
     }
 
-    #[inline(always)]
-    #[track_caller]
-    pub fn extend(&mut self, buf: &[u8]) {
-        let (start, next_pending) =
-            pending_state::prepare_extend(self.out, self.pending, self.buf.len(), buf.len());
-
-        // SAFETY: [u8] is valid [MaybeUninit<u8>]
-        let buf = unsafe { &*(buf as *const [u8] as *const [MaybeUninit<u8>]) };
-
-        self.buf.as_mut_slice()[start..][..buf.len()].copy_from_slice(buf);
-
-        self.pending = next_pending;
+    #[cfg(test)]
+    pub(super) fn emit_fixed_records(
+        &mut self,
+        word: &mut u64,
+        count: &mut u8,
+        bytes: &[u8],
+        #[cfg(feature = "ZLIB_DEBUG")] bits_sent: &mut usize,
+    ) {
+        super::fixed_block::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            word,
+            count,
+            bytes,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            bits_sent,
+        );
     }
 
-    pub(crate) unsafe fn from_raw_parts(ptr: *mut MaybeUninit<u8>, len: usize) -> Self {
-        let buf = unsafe { WeakSliceMut::from_raw_parts_mut(ptr, len) };
-
-        Self {
-            buf,
-            out: 0,
-            pending: 0,
-            _marker: PhantomData,
-        }
+    #[cfg(test)]
+    pub(super) fn emit_dynamic_records(
+        &mut self,
+        word: &mut u64,
+        count: &mut u8,
+        bytes: &[u8],
+        ltree: &[super::Value],
+        dtree: &[super::Value],
+        #[cfg(feature = "ZLIB_DEBUG")] bits_sent: &mut usize,
+    ) {
+        super::dynamic_block::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            word,
+            count,
+            bytes,
+            ltree,
+            dtree,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            bits_sent,
+        );
     }
 
-    pub(crate) unsafe fn clone_to(&self, ptr: *mut u8) -> Self {
-        let ptr = ptr.cast::<MaybeUninit<u8>>();
-        unsafe { ptr.copy_from_nonoverlapping(self.buf.as_ptr(), self.buf.len()) };
-        Self {
-            buf: unsafe { WeakSliceMut::from_raw_parts_mut(ptr, self.buf.len()) },
-            out: self.out,
-            pending: self.pending,
-            _marker: PhantomData,
-        }
+    #[allow(clippy::too_many_arguments)]
+    #[cfg(test)]
+    pub(super) fn emit_dynamic_stream(
+        &mut self,
+        word: &mut u64,
+        count: &mut u8,
+        bytes: &[u8],
+        literal: &[super::Value],
+        distance: &[super::Value],
+        codes: &[super::Value],
+        lcodes: usize,
+        dcodes: usize,
+        blcodes: usize,
+        #[cfg(feature = "ZLIB_DEBUG")] bits_sent: &mut usize,
+    ) {
+        super::dynamic_stream::emit(
+            self.buf.as_mut_slice(),
+            self.out,
+            &mut self.pending,
+            word,
+            count,
+            bytes,
+            literal,
+            distance,
+            codes,
+            lcodes,
+            dcodes,
+            blcodes,
+            #[cfg(feature = "ZLIB_DEBUG")]
+            bits_sent,
+        );
     }
 }

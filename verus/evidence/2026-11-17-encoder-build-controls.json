@@ -1,0 +1,59 @@
+[
+  {
+    "control": "equivalent-encoder-build-constructor-origin",
+    "exit": 0,
+    "verified": 1406,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "FADD758234E27EFAEFC799E260F91ACAC05E0A9D95E34880667B30B62732E31F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_build.rs": "FADD758234E27EFAEFC799E260F91ACAC05E0A9D95E34880667B30B62732E31F"
+    }
+  },
+  {
+    "control": "wrong-encoder-build-constructor-origin",
+    "exit": 101,
+    "verified": 1405,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "A89D6A14646472AE295B9EDEDA035A73CDA8CC70CB6608E670232CE6447DE9B1",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_build.rs": "A89D6A14646472AE295B9EDEDA035A73CDA8CC70CB6608E670232CE6447DE9B1"
+    }
+  },
+  {
+    "control": "wrong-encoder-build-maximum",
+    "exit": 101,
+    "verified": 1405,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "A40F5AF885602D408BABECD3095FA50ED6CEB527B90B01447AD3DDC3675F406B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_build.rs": "A40F5AF885602D408BABECD3095FA50ED6CEB527B90B01447AD3DDC3675F406B"
+    }
+  },
+  {
+    "control": "equivalent-encoder-preparation-paired-debit",
+    "exit": 0,
+    "verified": 1406,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "9F43FEE18108DB6B61F2A3C05AF70F5D606B23FED5EAA6BF3CCA2F56C7C2D4F5",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_padding.rs": "9F43FEE18108DB6B61F2A3C05AF70F5D606B23FED5EAA6BF3CCA2F56C7C2D4F5",
+      "specs\\encoder_heap_padding.rs": "DCAC90AE5077F55846805AF144754753002185184DDD173DF4B3B74A4A79D4F4"
+    }
+  },
+  {
+    "control": "wrong-encoder-preparation-paired-debit",
+    "exit": 101,
+    "verified": 1403,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B5B7D42504980AB1B860E7DB4FF06FDE7ED9B41E6C2EF2A648A1E7F798D58050",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_padding.rs": "B5B7D42504980AB1B860E7DB4FF06FDE7ED9B41E6C2EF2A648A1E7F798D58050",
+      "specs\\encoder_heap_padding.rs": "43A843DD2469FA3F749E39C8C4A6A55386E2C3D04A855437502D251CCFFE2999"
+    }
+  }
+]

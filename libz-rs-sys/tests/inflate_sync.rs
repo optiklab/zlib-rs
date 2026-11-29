@@ -4,6 +4,60 @@ use libz_rs_sys::{
 };
 
 #[test]
+#[cfg(any(target_os = "windows", target_pointer_width = "32"))]
+#[ignore = "processes more than 8 GiB of valid streaming input"]
+fn input_counter_wraps_after_valid_streaming_and_sync_input() {
+    let blocks = u64::from(u32::MAX) / 5;
+    let batch_blocks = 4096u64;
+    let batch = [0u8, 0, 0, 255, 255].repeat(batch_blocks as usize);
+    for synchronize in [false, true] {
+        let mut output = [0x5a];
+        let mut stream = z_stream::default();
+        unsafe {
+            assert_eq!(
+                inflateInit2_(
+                    &mut stream,
+                    -15,
+                    zlibVersion(),
+                    core::mem::size_of::<z_stream>() as i32,
+                ),
+                Z_OK
+            );
+            stream.next_out = output.as_mut_ptr();
+            stream.avail_out = 1;
+            let mut done = 0u64;
+            while done < blocks {
+                let offered_blocks = batch_blocks.min(blocks - done);
+                stream.next_in = batch.as_ptr();
+                stream.avail_in = (offered_blocks * 5) as _;
+                assert_eq!(inflate(&mut stream, Z_NO_FLUSH), Z_OK);
+                assert_eq!(stream.avail_in, 0);
+                assert_eq!(stream.total_out, 0);
+                done += offered_blocks;
+                assert_eq!(u64::from(stream.total_in), done * 5);
+            }
+            assert_eq!(stream.total_in, u32::MAX);
+            if synchronize {
+                let marker = [0u8, 0, 255, 255];
+                stream.next_in = marker.as_ptr();
+                stream.avail_in = marker.len() as _;
+                assert_eq!(inflateSync(&mut stream), Z_OK);
+                assert_eq!(stream.avail_in, 0);
+                assert_eq!(stream.total_in, 3);
+            }
+            let final_block = [3u8, 0];
+            stream.next_in = final_block.as_ptr();
+            stream.avail_in = final_block.len() as _;
+            assert_eq!(inflate(&mut stream, Z_NO_FLUSH), Z_STREAM_END);
+            assert_eq!(stream.total_in, if synchronize { 5 } else { 1 });
+            assert_eq!(stream.total_out, 0);
+            assert_eq!(output, [0x5a]);
+            assert_eq!(inflateEnd(&mut stream), Z_OK);
+        }
+    }
+}
+
+#[test]
 fn prime_does_not_rewind_unconsumed_input() {
     let mut stream = z_stream::default();
     let mut input = [0u8; 32];

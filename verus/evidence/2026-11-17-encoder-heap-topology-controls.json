@@ -1,0 +1,244 @@
+[
+  {
+    "control": "equivalent-heap-archive-inventory",
+    "exit": 0,
+    "verified": 1245,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "9DDD291FC9A87345FCC6C560EBF9EACC1F593BBAE52DBDB178930A38A8704B6D",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_inventory.rs": "9DDD291FC9A87345FCC6C560EBF9EACC1F593BBAE52DBDB178930A38A8704B6D"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-inventory-parent",
+    "exit": 101,
+    "verified": 1243,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "D0721788C5273415FD1F2271F3DB43C0373E85D14AF150DC5B60EAAEEEADCD8E",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_inventory.rs": "D0721788C5273415FD1F2271F3DB43C0373E85D14AF150DC5B60EAAEEEADCD8E"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-inventory-extent",
+    "exit": 101,
+    "verified": 1242,
+    "errors": 3,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "C9EF8E350E54D7C0900D55DD69D179208EDF8B6FCC41FDC44CB63ECE1AAD2C1D",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_inventory.rs": "C9EF8E350E54D7C0900D55DD69D179208EDF8B6FCC41FDC44CB63ECE1AAD2C1D"
+    }
+  },
+  {
+    "control": "equivalent-heap-archive-count",
+    "exit": 0,
+    "verified": 1245,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "FA0E0D771751CC18677E2BA8C4D669C17E69438BE2EE9E5897DA6DC66EA06A1F",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_archive.rs": "FA0E0D771751CC18677E2BA8C4D669C17E69438BE2EE9E5897DA6DC66EA06A1F"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-count",
+    "exit": 101,
+    "verified": 1243,
+    "errors": 2,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "705BC5337017FCD02E0C9EE13E8775B7B02320C196A17811F490170A52B43DCF",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_archive.rs": "705BC5337017FCD02E0C9EE13E8775B7B02320C196A17811F490170A52B43DCF"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-binary",
+    "exit": 101,
+    "verified": 1243,
+    "errors": 2,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "4C14B2EC85A429F47476E5819DDAF76AE540F7D63DFB9A9854638F9AE6C10649",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_archive.rs": "4C14B2EC85A429F47476E5819DDAF76AE540F7D63DFB9A9854638F9AE6C10649"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-paired-count",
+    "exit": 101,
+    "verified": 1242,
+    "errors": 3,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "6E539C9B200EBF20BAAD4231ABAB411575623C6F313F0971ECBC22BDCCD90778",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_archive.rs": "6E539C9B200EBF20BAAD4231ABAB411575623C6F313F0971ECBC22BDCCD90778"
+    }
+  },
+  {
+    "control": "equivalent-heap-archive-paired-count",
+    "exit": 0,
+    "verified": 1245,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "7DBED73B33378241940B38A818643B2AC135F678EE3810FAE6E8A4119722AE29",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_archive.rs": "7DBED73B33378241940B38A818643B2AC135F678EE3810FAE6E8A4119722AE29"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-edge",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "3BCDB5ADC2AD43C774401FBF53A191347F9C502E867E12D6E039D1F62D2E5C5F",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_archive.rs": "3BCDB5ADC2AD43C774401FBF53A191347F9C502E867E12D6E039D1F62D2E5C5F"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-root-model",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "ABA17776AE872FC1F23F08DC927A6B737C11A44673B402CB3E0FEC3FAED9F135",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_archive.rs": "ABA17776AE872FC1F23F08DC927A6B737C11A44673B402CB3E0FEC3FAED9F135"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-parent-model",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "84368734AF6D8F1F3C341E3379516E72FE8CDACE257E7326222E1EEF878AC648",
+    "mutated_files_sha256": {
+      "specs\\encoder_heap_archive.rs": "84368734AF6D8F1F3C341E3379516E72FE8CDACE257E7326222E1EEF878AC648"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-parent-store",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "59C534792F59D4DD86AEEA6BFF2E7CCDB88F06D816128124563416B562E8B287",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "59C534792F59D4DD86AEEA6BFF2E7CCDB88F06D816128124563416B562E8B287"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-depth-store",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "A0512A5AB0F81A349214D7496AB721082ADC08920B0177D504A50C7A89768C62",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "A0512A5AB0F81A349214D7496AB721082ADC08920B0177D504A50C7A89768C62"
+    }
+  },
+  {
+    "control": "wrong-heap-archive-duplicate-store",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "55D2956F9475BF2AA360DF07D40680F054C74E2D66AB56CEC3FDE10F697F2ABF",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "55D2956F9475BF2AA360DF07D40680F054C74E2D66AB56CEC3FDE10F697F2ABF"
+    }
+  },
+  {
+    "control": "equivalent-heap-tree-root",
+    "exit": 0,
+    "verified": 1245,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "5B0108FD384335708E2DAE71AF1CAC906228FDF8093EE4C9EB0993CDF9D8BB12",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "5B0108FD384335708E2DAE71AF1CAC906228FDF8093EE4C9EB0993CDF9D8BB12"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-termination",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "CC6952ABC2F37E4C7E5797E218FEC1AB9806C849F5D251F1BE3ADB684AB2BEC6",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_construct.rs": "CC6952ABC2F37E4C7E5797E218FEC1AB9806C849F5D251F1BE3ADB684AB2BEC6"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-end",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "4B5C8B5932826CE2C7DE0DC76A13A4E7F2280CEC750096D7541F69DC2808343A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "4B5C8B5932826CE2C7DE0DC76A13A4E7F2280CEC750096D7541F69DC2808343A"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-root",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "2B165A64F3ECB972B3DA8B10169BCD6394CD2589FB344AFD9C8CE3BE46597DC0",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "2B165A64F3ECB972B3DA8B10169BCD6394CD2589FB344AFD9C8CE3BE46597DC0"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-heap-frame",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "9AA84EDD58C6457C6B8691D9015867E47DA8277544E4C06BC0F6A0130672964D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "9AA84EDD58C6457C6B8691D9015867E47DA8277544E4C06BC0F6A0130672964D"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-frequency-frame",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "8181D83E432968FA772A0ABADC62BFF1AC24BEFA3E9004619DD8067770F27FF9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "8181D83E432968FA772A0ABADC62BFF1AC24BEFA3E9004619DD8067770F27FF9"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-depth-frame",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "2AD0A4DD14DD66681ADC89EC9F200BCC3B2C8CA0B08C4F6329754D1C4E738395",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "2AD0A4DD14DD66681ADC89EC9F200BCC3B2C8CA0B08C4F6329754D1C4E738395"
+    }
+  },
+  {
+    "control": "wrong-heap-tree-root-frame",
+    "exit": 101,
+    "verified": 1244,
+    "errors": 1,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "27343140A4BD42CCF6B769F820E3A34A2AA3F09758136EE29118914F87ACFE19",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\heap_finish.rs": "27343140A4BD42CCF6B769F820E3A34A2AA3F09758136EE29118914F87ACFE19"
+    }
+  }
+]

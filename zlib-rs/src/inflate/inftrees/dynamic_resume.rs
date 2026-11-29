@@ -20,6 +20,7 @@ use vstd::prelude::*;
         *old(count) <= 64,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         *final(count) as int <= *old(count) as int + 8 * result.0 as int,
         *old(have) <= *final(have) <= nlen + ndist <= 316,
         crate::dynamic_header_specs::decoded_prefix(final(lens)@, *final(have) as nat),

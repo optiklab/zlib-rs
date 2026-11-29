@@ -1,0 +1,123 @@
+[
+  {
+    "control": "equivalent-pending-storage-start",
+    "exit": 0,
+    "verified": 1612,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "FEC469E0CCE645BE95DF01F0684557A6408A2E386EDCB580C65B92FF2C21B631",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "FEC469E0CCE645BE95DF01F0684557A6408A2E386EDCB580C65B92FF2C21B631"
+    }
+  },
+  {
+    "control": "wrong-pending-storage-start",
+    "exit": 101,
+    "verified": 1611,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "361E4D56058F51CCE437E0A897FC02BA5013A5B8850DBCD567AAF02DAEAE18D8",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "361E4D56058F51CCE437E0A897FC02BA5013A5B8850DBCD567AAF02DAEAE18D8"
+    }
+  },
+  {
+    "control": "equivalent-pending-storage-byte",
+    "exit": 0,
+    "verified": 1612,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "C1E904425532B82B2A8252F0A656597DE6F81521CA0D5EE24DD0AA5F131AAB83",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "C1E904425532B82B2A8252F0A656597DE6F81521CA0D5EE24DD0AA5F131AAB83"
+    }
+  },
+  {
+    "control": "wrong-pending-storage-byte",
+    "exit": 101,
+    "verified": 1611,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "3FD314A5B36B3D6A2D93A3792A4057406F4C4CAE9256A307C349F4EB9B1D051C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "3FD314A5B36B3D6A2D93A3792A4057406F4C4CAE9256A307C349F4EB9B1D051C"
+    }
+  },
+  {
+    "control": "equivalent-pending-storage-step",
+    "exit": 0,
+    "verified": 1612,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "113DB150BD741CD05E4B5248F613AC8FB7C382F5A2483DE8E7B3C1C4D75361CE",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "113DB150BD741CD05E4B5248F613AC8FB7C382F5A2483DE8E7B3C1C4D75361CE"
+    }
+  },
+  {
+    "control": "wrong-pending-storage-step",
+    "exit": 101,
+    "verified": 1611,
+    "errors": 1,
+    "expected_diagnostic": "invariant not satisfied",
+    "mutated_file_sha256": "F184019C45898B75FAF573B1C6BD37E9E54B56544040A579DA04E5E3A9D1869C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "F184019C45898B75FAF573B1C6BD37E9E54B56544040A579DA04E5E3A9D1869C"
+    }
+  },
+  {
+    "control": "wrong-pending-storage-tail",
+    "exit": 101,
+    "verified": 1611,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "CF7955F70778EB55B9D9A90D40CFC868767EE1D1B285DB461D0FE4F1F659EA01",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "CF7955F70778EB55B9D9A90D40CFC868767EE1D1B285DB461D0FE4F1F659EA01"
+    }
+  },
+  {
+    "control": "equivalent-pending-storage-initialized-model",
+    "exit": 0,
+    "verified": 1612,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "8A111B6C059CD58FB9FA4C5F5BB01066A1694ED74E00DCBD6F7CD8E0B7018030",
+    "mutated_files_sha256": {
+      "specs\\pending.rs": "8A111B6C059CD58FB9FA4C5F5BB01066A1694ED74E00DCBD6F7CD8E0B7018030"
+    }
+  },
+  {
+    "control": "wrong-pending-storage-initialized-model",
+    "exit": 101,
+    "verified": 1611,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "DB2185F09AACF52800D07A6AC68E6E25D73508108F21F1B4CA0C95E25CC1CB83",
+    "mutated_files_sha256": {
+      "specs\\pending.rs": "DB2185F09AACF52800D07A6AC68E6E25D73508108F21F1B4CA0C95E25CC1CB83"
+    }
+  },
+  {
+    "control": "equivalent-pending-storage-paired-contract",
+    "exit": 0,
+    "verified": 1612,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "D8A11A251D437425E80897A1A0864100F14498B48BD9AFC6B78F173821CC6209",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "D8A11A251D437425E80897A1A0864100F14498B48BD9AFC6B78F173821CC6209"
+    }
+  },
+  {
+    "control": "wrong-pending-storage-paired-contract",
+    "exit": 101,
+    "verified": 1611,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "E6858A4E69BAEF81EBD4416F7BAA25C52FA4792B7248769C446E7686C5728CAC",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\pending_storage.rs": "E6858A4E69BAEF81EBD4416F7BAA25C52FA4792B7248769C446E7686C5728CAC"
+    }
+  }
+]

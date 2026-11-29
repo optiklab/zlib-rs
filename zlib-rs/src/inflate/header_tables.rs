@@ -189,6 +189,7 @@ pub(crate) fn install_header_tables(
             *old(len_table), *old(next), old(lengths)@, *old(have) as nat, old(header_codes)@),
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), *final(count) <= 64,
+        *final(count) <= *old(count) || *final(count) <= 22,
         result.1 == HeaderResult::Tables(InstallOutcome::Complete) ==>
             crate::payload_root_specs::ready(final(literals)@, final(len_table).bits)
                 && crate::payload_root_specs::ready(final(distances)@, final(dist_table).bits),

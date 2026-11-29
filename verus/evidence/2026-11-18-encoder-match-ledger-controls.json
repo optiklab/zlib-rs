@@ -1,0 +1,68 @@
+[
+  {
+    "control": "equivalent-encoder-match-ledger-flush",
+    "exit": 0,
+    "verified": 1580,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "4FF10FF0195C9819C094BF6FF3D72AA94AB644893EE52DC64788B5F7DD4C166E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "4FF10FF0195C9819C094BF6FF3D72AA94AB644893EE52DC64788B5F7DD4C166E"
+    }
+  },
+  {
+    "control": "wrong-encoder-match-ledger-flush",
+    "exit": 101,
+    "verified": 1579,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "AE76B202968AB75BF72D9B4D658BAEBC4CE8B3BB540934FE7056D6EFA62B17AB",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "AE76B202968AB75BF72D9B4D658BAEBC4CE8B3BB540934FE7056D6EFA62B17AB"
+    }
+  },
+  {
+    "control": "equivalent-encoder-match-ledger-tally",
+    "exit": 0,
+    "verified": 1580,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "399E9AF8D1E430D9B8A9DB47CCB757A3E59F5BD230C67A7F2EA72BFC51A6BA45",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "399E9AF8D1E430D9B8A9DB47CCB757A3E59F5BD230C67A7F2EA72BFC51A6BA45"
+    }
+  },
+  {
+    "control": "wrong-encoder-match-ledger-no-tally",
+    "exit": 101,
+    "verified": 1579,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E155BDEFA0F066AC5DC7201EF0786BEB927D14819A8E80A865F16AE81EC4CA8F",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "E155BDEFA0F066AC5DC7201EF0786BEB927D14819A8E80A865F16AE81EC4CA8F"
+    }
+  },
+  {
+    "control": "wrong-encoder-match-ledger-length",
+    "exit": 101,
+    "verified": 1579,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "AC3B65D3EB8E11C0EA183B77EB7681BFECB97DCBC6A36D3DB2B603A6BD14B6A9",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "AC3B65D3EB8E11C0EA183B77EB7681BFECB97DCBC6A36D3DB2B603A6BD14B6A9"
+    }
+  },
+  {
+    "control": "wrong-encoder-match-ledger-distance",
+    "exit": 101,
+    "verified": 1579,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E1485E17B2616E00F0176B3CE38C9F0569AD2D2150C630A0F3E0E528A4FD0984",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "E1485E17B2616E00F0176B3CE38C9F0569AD2D2150C630A0F3E0E528A4FD0984"
+    }
+  }
+]

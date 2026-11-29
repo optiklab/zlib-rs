@@ -12,7 +12,7 @@ use vstd::prelude::*;
         forall|pending: Seq<bool>|
             #[trigger] bit_specs::cached_suffix(*final(word), *final(count), pending),
 ))]
-pub(super) fn reset_bits(word: &mut u64, count: &mut u8) {
+pub(crate) fn reset_bits(word: &mut u64, count: &mut u8) {
     *word = 0;
     *count = 0;
     #[cfg(verus_keep_ghost)]
@@ -104,6 +104,45 @@ pub(super) fn prime_bits(word: &mut u64, count: &mut u8, bits: u8, value: u64) {
 
 #[inline(always)]
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    requires *old(count) <= 64,
+        1 <= bits <= 16 && *old(count) as int + bits as int <= 32 ==>
+            bit_specs::cached_suffix(*old(word), *old(count), Seq::empty()),
+    ensures result == (bits <= 16
+            && (bits <= 0 || *old(count) as int + bits as int <= 32)),
+        *final(count) <= 64,
+        *old(count) <= 32 ==> *final(count) <= 32,
+        bits < 0 ==> *final(word) == 0 && *final(count) == 0,
+        bits < 0 ==> bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
+        bits == 0 || !result ==>
+            *final(word) == *old(word) && *final(count) == *old(count),
+        result && bits > 0 ==>
+            *final(count) as int == *old(count) as int + bits as int
+            && *final(word) as int == *old(word) as int
+                + (((value as u64) & (((1u64 << (bits as u8)) - 1) as u64))
+                    << *old(count)) as int
+            && bit_specs::buffered_bits(*final(word), *final(count))
+                == bit_specs::buffered_bits(*old(word), *old(count))
+                    + bit_specs::buffered_bits(value as u64, bits as u8),
+        bit_specs::cached_suffix(*old(word), *old(count), Seq::empty()) ==>
+            bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
+))]
+pub(super) fn prime_request(word: &mut u64, count: &mut u8, bits: i32, value: i32) -> bool {
+    if bits == 0 {
+        return true;
+    }
+    if bits < 0 {
+        reset_bits(word, count);
+        return true;
+    }
+    if bits > 16 || *count + bits as u8 > 32 {
+        return false;
+    }
+    prime_bits(word, count, bits as u8, value as u64);
+    true
+}
+
+#[inline(always)]
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     requires n < 64,
     ensures result == word & (((1u64 << n) - 1) as u64),
         forall|index: nat| index < 64 ==>
@@ -174,7 +213,7 @@ pub(crate) fn consume_bits(word: &mut u64, count: &mut u8, n: u8) {
         forall|pending: Seq<bool>| bit_specs::cached_suffix(*old(word), *old(count), pending) ==>
             #[trigger] bit_specs::cached_suffix(*final(word), *final(count), pending),
 ))]
-pub(super) fn align_to_byte(word: &mut u64, count: &mut u8) {
+pub(crate) fn align_to_byte(word: &mut u64, count: &mut u8) {
     #[cfg(verus_keep_ghost)]
     proof! { bit_proofs::alignment(*count); }
     let skip = *count & 7;
@@ -317,6 +356,7 @@ pub(super) fn return_unused_bits(word: &mut u64, count: &mut u8) -> u8 {
         result.1 == (*final(count) >= target),
         *final(count) == *old(count) as int + 8 * result.0 as int,
         *final(count) <= 64,
+        *final(count) == *old(count) || (*final(count) as int) < target as int + 8,
         bit_specs::cached_suffix(*old(word), *old(count), Seq::empty()) ==>
             bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
         bit_specs::filled_word(*old(word), *old(count), *final(word),

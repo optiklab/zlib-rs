@@ -3,6 +3,15 @@ use vstd::prelude::*;
 
 verus! {
 
+pub proof fn cache_payload_frame(word: u64, count: u8, pending: Seq<bool>)
+    requires count <= 64,
+    ensures (model::buffered_bits(word, count) + pending).skip(count as int) == pending,
+{
+    let prefix = model::buffered_bits(word, count);
+    assert(prefix.len() == count);
+    assert((prefix + pending).skip(count as int) =~= pending);
+}
+
 pub proof fn alignment(count: u8)
     ensures count & 7 == count as int % 8,
         count & 7 <= count,

@@ -1,0 +1,158 @@
+[
+  {
+    "control": "equivalent-match-transition-counter",
+    "exit": 0,
+    "verified": 1635,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "8F525265F975F6B3F9342B2AA57B06C0FCE803D64576ACFF4FDABC85F105E0CA",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "8F525265F975F6B3F9342B2AA57B06C0FCE803D64576ACFF4FDABC85F105E0CA"
+    }
+  },
+  {
+    "control": "wrong-match-transition-counter-wrap",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "8160D992A939D22F39604992652F70B49F3847FD53CE30BCA76190EC74743B59",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "8160D992A939D22F39604992652F70B49F3847FD53CE30BCA76190EC74743B59"
+    }
+  },
+  {
+    "control": "wrong-match-transition-counter-step",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "138A7734F783D227AEA596F78F2DAA3B4184DA4482BE391FB80BE09962A8D10A",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "138A7734F783D227AEA596F78F2DAA3B4184DA4482BE391FB80BE09962A8D10A"
+    }
+  },
+  {
+    "control": "equivalent-match-transition-window",
+    "exit": 0,
+    "verified": 1635,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "30E32BE25A62280692DF58236C3991E1CF35F626612C8E1E65FE21415875AA7B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "30E32BE25A62280692DF58236C3991E1CF35F626612C8E1E65FE21415875AA7B"
+    }
+  },
+  {
+    "control": "wrong-match-transition-window",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "7D3FEEC6CF76D45D76948E8D50729DF903310E561A42D4AAFA4D1DF1F5F3AD7B",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "7D3FEEC6CF76D45D76948E8D50729DF903310E561A42D4AAFA4D1DF1F5F3AD7B"
+    }
+  },
+  {
+    "control": "wrong-match-transition-record-distance",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "94935F4062D85074296D9AE4DEDFDF9CD8F5223D1530E2DEFF1246DA36A0AF79",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "94935F4062D85074296D9AE4DEDFDF9CD8F5223D1530E2DEFF1246DA36A0AF79"
+    }
+  },
+  {
+    "control": "wrong-match-transition-record-length",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "53704E031FA1580C9F3A4BAE7914288471071BFE972AB6781B1B9B299782627C",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "53704E031FA1580C9F3A4BAE7914288471071BFE972AB6781B1B9B299782627C"
+    }
+  },
+  {
+    "control": "wrong-match-transition-distance-step",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "FF0E48BB39BE499FAFF59F9A68A8D3115445C4B06326E2FDF33990D74FA9BCE3",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "FF0E48BB39BE499FAFF59F9A68A8D3115445C4B06326E2FDF33990D74FA9BCE3"
+    }
+  },
+  {
+    "control": "wrong-match-transition-frequency-length",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "B7107CB76CC6F75D62A163981688F10DD9D43E3A5D928C15A256E193095CB540",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "B7107CB76CC6F75D62A163981688F10DD9D43E3A5D928C15A256E193095CB540"
+    }
+  },
+  {
+    "control": "wrong-match-transition-flush",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "E37510068767099029AFAD707FB7946B5ABB3EE68F0E3C2F5D635241B459C652",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "E37510068767099029AFAD707FB7946B5ABB3EE68F0E3C2F5D635241B459C652"
+    }
+  },
+  {
+    "control": "equivalent-literal-distance-history-count",
+    "exit": 0,
+    "verified": 1635,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "AD6126C35F698E06B4E8B260FE6B1E9314EB54058656385DDDD1E0D36CEE8539",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "AD6126C35F698E06B4E8B260FE6B1E9314EB54058656385DDDD1E0D36CEE8539"
+    }
+  },
+  {
+    "control": "wrong-literal-distance-history-match",
+    "exit": 101,
+    "verified": 1634,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "1D4D130E9800416CAF524BCC4F8585C94EA4C7D43A74BBBE793A1E68A3C58C1D",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_tally.rs": "1D4D130E9800416CAF524BCC4F8585C94EA4C7D43A74BBBE793A1E68A3C58C1D"
+    }
+  },
+  {
+    "control": "equivalent-encoder-symbol-paired-record",
+    "exit": 0,
+    "verified": 1635,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "73AA6CB7BD6CFE40A53B67A63955709F1C599C71EF8B5F61D6DA7739B1072F93",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_buffer.rs": "73AA6CB7BD6CFE40A53B67A63955709F1C599C71EF8B5F61D6DA7739B1072F93",
+      "specs\\encoder_symbols.rs": "17B29A362A4C57FA8EE8D01F9B357C2A1F8DB4F0F2E6FFF6EBD9BF0B8DE865E1"
+    }
+  },
+  {
+    "control": "wrong-encoder-symbol-paired-record",
+    "exit": 101,
+    "verified": 1631,
+    "errors": 4,
+    "expected_diagnostic": "assertion failed",
+    "mutated_file_sha256": "E67B42C517321B34984921D25498113B959439A09051049CDDBE1A381FEA87F6",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\symbol_buffer.rs": "E67B42C517321B34984921D25498113B959439A09051049CDDBE1A381FEA87F6",
+      "specs\\encoder_symbols.rs": "C49604B8CD59458CFE7BE7B9E08C24466D72D513328A7E7A793D37648F7B3811"
+    }
+  }
+]

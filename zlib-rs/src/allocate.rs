@@ -1,5 +1,9 @@
 #![allow(unpredictable_function_pointer_comparisons)]
 
+mod callbacks;
+mod geometry;
+pub use callbacks::Allocator;
+
 #[cfg(unix)]
 use core::ffi::c_int;
 use core::{
@@ -17,6 +21,7 @@ const ALIGN: u8 = 64;
 // posix_memalign requires that the alignment be a power of two and a multiple of sizeof(void*).
 const _: () = assert!(ALIGN.count_ones() == 1);
 const _: () = assert!(ALIGN as usize % mem::size_of::<*mut c_void>() == 0);
+const _: () = assert!(geometry::HEADER_SIZE == mem::size_of::<*mut c_void>());
 
 /// # Safety
 ///
@@ -195,15 +200,6 @@ unsafe extern "C" fn zfree_fail(_: *mut c_void, _: *mut c_void) {
     // do nothing
 }
 
-#[derive(Clone, Copy)]
-#[repr(C)]
-pub struct Allocator<'a> {
-    pub zalloc: crate::c_api::alloc_func,
-    pub zfree: crate::c_api::free_func,
-    pub opaque: crate::c_api::voidpf,
-    pub _marker: PhantomData<&'a ()>,
-}
-
 unsafe impl Sync for Allocator<'static> {}
 
 #[cfg(feature = "rust-allocator")]
@@ -273,11 +269,11 @@ impl Allocator<'_> {
         // - `size_of::<*mut _>` extra space so that after aligning to `align`,
         //      there is `size_of::<*mut _>` space to store the pointer to the allocation.
         //      This pointer is then retrieved in `free`
-        let extra_space = core::mem::size_of::<*mut c_void>() + layout.align();
-
         // Safety: we assume allocating works correctly in the safety assumptions on
         // `DeflateStream` and `InflateStream`.
-        let Ok(allocation_size) = c_uint::try_from(layout.size() + extra_space) else {
+        let Ok(allocation_size) =
+            c_uint::try_from(geometry::request_extent(layout.size(), layout.align()))
+        else {
             return core::ptr::null_mut();
         };
         let ptr = unsafe { (self.zalloc)(self.opaque, allocation_size, 1) };
@@ -287,26 +283,15 @@ impl Allocator<'_> {
         }
 
         // Calculate return pointer address with space enough to store original pointer
-        let align_diff = (ptr as usize).next_multiple_of(layout.align()) - (ptr as usize);
-
-        // Safety: offset is smaller than 64, and we allocated 64 extra bytes in the allocation
-        let mut return_ptr = unsafe { ptr.cast::<u8>().add(align_diff) };
-
-        // if there is not enough space to store a pointer we need to make more
-        if align_diff < core::mem::size_of::<*mut c_void>() {
-            // # Safety
-            //
-            // - `return_ptr` is well-aligned, therefore `return_ptr + align` is also well-aligned
-            // - we reserve `size_of::<*mut _> + align` extra space in the allocation, so
-            //      `ptr + align_diff + align` is still valid for (at least) `layout.size` bytes
-            let offset = Ord::max(core::mem::size_of::<*mut c_void>(), layout.align());
-            return_ptr = unsafe { return_ptr.add(offset) };
-        }
+        let offset = geometry::return_offset(ptr as usize, layout.align());
+        // Safety: the offset leaves room for the header and requested payload within
+        // the callback's requested extent. The callback must supply that allocation.
+        let return_ptr = unsafe { ptr.cast::<u8>().add(offset) };
 
         // Store the original pointer for free()
         //
-        // Safety: `align >= size_of::<*mut _>`, so there is now space for a pointer before `return_ptr`
-        // in the allocation
+        // Safety: the offset is at least the pointer size, leaving header space
+        // before `return_ptr` in the allocation, even for small alignments.
         unsafe {
             let original_ptr = return_ptr.sub(core::mem::size_of::<*mut c_void>());
             core::ptr::write_unaligned(original_ptr.cast::<*mut c_void>(), ptr);
@@ -418,6 +403,120 @@ mod tests {
 
     static PTR: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
     static MUTEX: Mutex<()> = Mutex::new(());
+
+    struct CallbackStorage {
+        base: *mut c_void,
+        freed: *mut c_void,
+        items: c_uint,
+        size: c_uint,
+        calls: usize,
+    }
+
+    unsafe extern "C" fn recording_alloc(
+        opaque: *mut c_void,
+        items: c_uint,
+        size: c_uint,
+    ) -> *mut c_void {
+        let storage = unsafe { &mut *opaque.cast::<CallbackStorage>() };
+        storage.items = items;
+        storage.size = size;
+        storage.calls += 1;
+        storage.base
+    }
+
+    unsafe extern "C" fn recording_free(opaque: *mut c_void, ptr: *mut c_void) {
+        unsafe { (*opaque.cast::<CallbackStorage>()).freed = ptr };
+    }
+
+    #[test]
+    fn callback_adapter_preserves_canaries_and_recovers_original_base() {
+        for alignment in [1, 2, 4, 8, 16, 32, 64] {
+            for shift in 0..64 {
+                for size in [0, 1, 7, 64, 127] {
+                    for zeroed in [false, true] {
+                        let mut bytes = [0xA5u8; 384];
+                        let start = 64 + shift;
+                        let base = unsafe { bytes.as_mut_ptr().add(start) };
+                        let mut storage = CallbackStorage {
+                            base: base.cast(),
+                            freed: ptr::null_mut(),
+                            items: 0,
+                            size: 0,
+                            calls: 0,
+                        };
+                        let allocator = Allocator {
+                            zalloc: recording_alloc,
+                            zfree: recording_free,
+                            opaque: (&mut storage as *mut CallbackStorage).cast(),
+                            _marker: PhantomData,
+                        };
+                        let layout = Layout::from_size_align(size, alignment).unwrap();
+                        let result = if zeroed {
+                            allocator.allocate_layout_zeroed(layout)
+                        } else {
+                            allocator.allocate_layout(layout)
+                        };
+                        assert!(!result.is_null());
+                        assert_eq!(storage.calls, 1);
+                        assert_eq!(storage.size, 1);
+                        let extent = size + mem::size_of::<*mut c_void>() + alignment;
+                        assert_eq!(storage.items as usize, extent);
+                        let diff = (base as usize).next_multiple_of(alignment) - base as usize;
+                        let offset = if diff < mem::size_of::<*mut c_void>() {
+                            diff + mem::size_of::<*mut c_void>().max(alignment)
+                        } else {
+                            diff
+                        };
+                        assert_eq!(result as usize, base as usize + offset);
+                        assert_eq!(result as usize % alignment, 0);
+                        let header = start + offset - mem::size_of::<*mut c_void>();
+                        assert!(header >= start);
+                        assert!(offset + size < extent);
+                        assert!(bytes[..header].iter().all(|&b| b == 0xA5));
+                        let payload = start + offset..start + offset + size;
+                        assert!(bytes[payload.clone()]
+                            .iter()
+                            .all(|&b| b == if zeroed { 0 } else { 0xA5 }));
+                        bytes[payload.clone()].fill(0x5A);
+                        unsafe { allocator.deallocate(result.cast::<u8>(), size) };
+                        assert_eq!(storage.freed, base.cast());
+                        assert!(bytes[payload.end..].iter().all(|&b| b == 0xA5));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn callback_adapter_request_limit_and_null_result() {
+        for alignment in [1, 2, 4, 8, 16, 32, 64] {
+            let extra = mem::size_of::<*mut c_void>() + alignment;
+            let largest = (isize::MAX as usize - (alignment - 1)).min(c_uint::MAX as usize - extra);
+            let mut storage = CallbackStorage {
+                base: ptr::null_mut(),
+                freed: ptr::null_mut(),
+                items: 0,
+                size: 0,
+                calls: 0,
+            };
+            let allocator = Allocator {
+                zalloc: recording_alloc,
+                zfree: recording_free,
+                opaque: (&mut storage as *mut CallbackStorage).cast(),
+                _marker: PhantomData,
+            };
+            assert!(allocator
+                .allocate_layout(Layout::from_size_align(largest, alignment).unwrap())
+                .is_null());
+            assert_eq!(storage.calls, 1);
+            assert_eq!(storage.items as usize, largest + extra);
+            assert_eq!(storage.size, 1);
+            if let Ok(layout) = Layout::from_size_align(largest + 1, alignment) {
+                assert!(allocator.allocate_layout(layout).is_null());
+                assert_eq!(storage.calls, 1);
+            }
+        }
+    }
 
     unsafe extern "C" fn unaligned_alloc(
         _opaque: *mut c_void,

@@ -59,6 +59,23 @@ pub proof fn flush_prefix(word: u64, count: u8)
     assert(actual =~= expected);
 }
 
+pub proof fn aligned_history(prefix: Seq<u8>, word: u64, count: u8)
+    requires count <= 64,
+        bit_specs::cached_suffix(word, count, Seq::<bool>::empty()),
+    ensures bit_specs::input_bits(prefix
+            + crc_word_specs::little_endian(word, 8).take((count as int + 7) / 8))
+        == bit_specs::octet_padded(bit_specs::input_bits(prefix) + bit_specs::buffered_bits(word, count)),
+{
+    alignment_padding(word, count);
+    let tail = crc_word_specs::little_endian(word, 8).take((count as int + 7) / 8);
+    crate::encoder_symbol_proofs::input_bits_concat(prefix, tail);
+    let history = bit_specs::input_bits(prefix) + bit_specs::buffered_bits(word, count);
+    assert(history.len() == 8 * prefix.len() + count as int);
+    assert((8 - history.len() % 8) % 8 == 8 * ((count as int + 7) / 8) - count as int);
+    assert(bit_specs::input_bits(prefix) + bit_specs::input_bits(tail)
+        =~= bit_specs::octet_padded(history));
+}
+
 pub proof fn alignment_padding(word: u64, count: u8)
     requires count <= 64,
         bit_specs::cached_suffix(word, count, Seq::<bool>::empty()),

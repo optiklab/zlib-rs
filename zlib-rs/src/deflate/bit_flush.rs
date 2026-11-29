@@ -131,3 +131,133 @@ pub(super) fn finish_align(word: &mut u64, count: &mut u8, used: &mut u8) {
     *word = 0;
     *count = 0;
 }
+
+#[inline]
+#[track_caller]
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires *old(count) <= 64,
+        bit_specs::cached_suffix(*old(word), *old(count), Seq::<bool>::empty()),
+        crate::pending_specs::valid(out, *old(pending), old(storage).len()),
+        out as int + *old(pending) as int + *old(count) as int / 8 <= old(storage).len(),
+    ensures final(storage).len() == old(storage).len(),
+        *final(pending) as int == *old(pending) as int + *old(count) as int / 8,
+        crate::pending_specs::valid(out, *final(pending), final(storage).len()),
+        *final(count) == *old(count) % 8, *final(count) < 8,
+        *final(word) == if *old(count) == 64 { 0 }
+            else { *old(word) >> (8 * (*old(count) / 8)) },
+        bit_specs::cached_suffix(*final(word), *final(count), Seq::<bool>::empty()),
+        crate::pending_specs::initialized_contents(
+            final(storage)@, out as int + *old(pending) as int,
+            crc_word_specs::little_endian(*old(word), 8).take(*old(count) as int / 8)),
+        bit_specs::input_bits(
+            crc_word_specs::little_endian(*old(word), 8).take(*old(count) as int / 8))
+            + bit_specs::buffered_bits(*final(word), *final(count))
+                == bit_specs::buffered_bits(*old(word), *old(count)),
+        forall|index: int| 0 <= index < old(storage).len()
+            && (index < out as int + *old(pending) as int
+                || out as int + *old(pending) as int + *old(count) as int / 8 <= index) ==>
+            #[trigger] final(storage)@[index].mem_contents()
+                == old(storage)@[index].mem_contents(),
+        forall|prefix: Seq<u8>| prefix.len() == *old(pending)
+            && crate::pending_specs::initialized_contents(old(storage)@, out as int, prefix) ==>
+            #[trigger] crate::pending_specs::initialized_contents(
+                final(storage)@, out as int,
+                prefix + crc_word_specs::little_endian(*old(word), 8).take(*old(count) as int / 8)),
+))]
+pub(super) fn flush_pending(
+    storage: &mut [MaybeUninit<u8>],
+    out: usize,
+    pending: &mut usize,
+    word: &mut u64,
+    count: &mut u8,
+) {
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost before_bits = bit_specs::buffered_bits(*word, *count);
+    }
+    let (src, keep_bytes) = flush_bytes(*word, *count);
+    super::pending_storage::extend(storage, out, pending, &src[..keep_bytes]);
+    finish_flush(word, count);
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        assert(before_bits.take(8 * keep_bytes as int)
+            + before_bits.skip(8 * keep_bytes as int) =~= before_bits);
+    }
+}
+
+#[inline]
+#[track_caller]
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires *old(count) <= 64,
+        bit_specs::cached_suffix(*old(word), *old(count), Seq::<bool>::empty()),
+        crate::pending_specs::valid(out, *old(pending), old(storage).len()),
+        out as int + *old(pending) as int + (*old(count) as int + 7) / 8 <= old(storage).len(),
+    ensures final(storage).len() == old(storage).len(),
+        *final(pending) as int == *old(pending) as int + (*old(count) as int + 7) / 8,
+        crate::pending_specs::valid(out, *final(pending), final(storage).len()),
+        *final(word) == 0, *final(count) == 0,
+        bit_specs::cached_suffix(*final(word), *final(count), Seq::<bool>::empty()),
+        1 <= *final(used) <= 8,
+        *final(used) as int == if *old(count) == 0 { 8 }
+            else { ((*old(count) as int - 1) % 8) + 1 },
+        8 * ((*old(count) as int + 7) / 8) == *old(count) as int
+            + if *old(count) == 0 { 0 } else { 8 - *final(used) as int },
+        crate::pending_specs::initialized_contents(
+            final(storage)@, out as int + *old(pending) as int,
+            crc_word_specs::little_endian(*old(word), 8).take((*old(count) as int + 7) / 8)),
+        bit_specs::input_bits(
+            crc_word_specs::little_endian(*old(word), 8).take((*old(count) as int + 7) / 8))
+            == bit_specs::buffered_bits(*old(word), *old(count))
+                + Seq::<bool>::new(
+                    (8 * ((*old(count) as int + 7) / 8) - *old(count) as int) as nat,
+                    |_: int| false),
+        forall|index: int| 0 <= index < old(storage).len()
+            && (index < out as int + *old(pending) as int
+                || out as int + *old(pending) as int + (*old(count) as int + 7) / 8 <= index) ==>
+            #[trigger] final(storage)@[index].mem_contents()
+                == old(storage)@[index].mem_contents(),
+        forall|prefix: Seq<u8>| prefix.len() == *old(pending)
+            && crate::pending_specs::initialized_contents(old(storage)@, out as int, prefix) ==>
+            #[trigger] crate::pending_specs::initialized_contents(
+                final(storage)@, out as int,
+                prefix + crc_word_specs::little_endian(*old(word), 8).take((*old(count) as int + 7) / 8)),
+        forall|prefix: Seq<u8>| prefix.len() == *old(pending)
+            && #[trigger] crate::pending_specs::initialized_contents(old(storage)@, out as int, prefix) ==>
+            exists|complete: Seq<u8>| complete.len() == *final(pending)
+                && #[trigger] crate::pending_specs::initialized_contents(final(storage)@, out as int, complete)
+                && bit_specs::input_bits(complete) == bit_specs::octet_padded(
+                    bit_specs::input_bits(prefix) + bit_specs::buffered_bits(*old(word), *old(count))),
+))]
+pub(super) fn align_pending(
+    storage: &mut [MaybeUninit<u8>],
+    out: usize,
+    pending: &mut usize,
+    word: &mut u64,
+    count: &mut u8,
+    used: &mut u8,
+) {
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost initial_storage = storage@;
+        let ghost initial_pending = *pending;
+        let ghost initial_word = *word;
+        let ghost initial_count = *count;
+    }
+    let (bytes, emitted) = aligned_bytes(*word, *count);
+    super::pending_storage::extend(storage, out, pending, &bytes[..emitted]);
+    finish_align(word, count, used);
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        assert forall|prefix: Seq<u8>| prefix.len() == initial_pending
+            && #[trigger] crate::pending_specs::initialized_contents(initial_storage, out as int, prefix) implies
+            exists|complete: Seq<u8>| complete.len() == *pending
+                && #[trigger] crate::pending_specs::initialized_contents(storage@, out as int, complete)
+                && bit_specs::input_bits(complete) == bit_specs::octet_padded(
+                    bit_specs::input_bits(prefix) + bit_specs::buffered_bits(initial_word, initial_count)) by {
+            bit_flush_proofs::aligned_history(prefix, initial_word, initial_count);
+            let complete = prefix + bytes@.take(emitted as int);
+            assert(crate::pending_specs::initialized_contents(storage@, out as int, complete));
+        }
+    }
+}
+use core::mem::MaybeUninit;

@@ -46,6 +46,10 @@ pub open spec fn needed_bytes(count: u8, target: usize) -> nat {
     if target <= count { 0 } else { ((target as int - count as int + 7) / 8) as nat }
 }
 
+pub open spec fn octet_padded(history: Seq<bool>) -> Seq<bool> {
+    history + Seq::new(((8 - history.len() % 8) % 8) as nat, |_: int| false)
+}
+
 pub open spec fn filled_word(before: u64, count: u8, after: u64, added: Seq<bool>) -> bool {
     forall|index: nat| index < 64 ==> #[trigger] word_bit(after, index)
         == (word_bit(before, index)

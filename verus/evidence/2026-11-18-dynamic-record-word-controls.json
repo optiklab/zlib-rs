@@ -1,0 +1,92 @@
+[
+  {
+    "control": "equivalent-dynamic-record-word-literal-index",
+    "exit": 0,
+    "verified": 1673,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "CD94D6CE5AC46A05E47BAB373FDA0D4B809CBFCF7766990C7A3863448F982543",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "CD94D6CE5AC46A05E47BAB373FDA0D4B809CBFCF7766990C7A3863448F982543"
+    }
+  },
+  {
+    "control": "wrong-dynamic-record-word-literal-index",
+    "exit": 101,
+    "verified": 1672,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "28A3CF5872FC7C66963E79B4B3A74DC5616A7EE26C1A10B80901A2D87D4AA4D6",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "28A3CF5872FC7C66963E79B4B3A74DC5616A7EE26C1A10B80901A2D87D4AA4D6"
+    }
+  },
+  {
+    "control": "wrong-dynamic-record-word-match-offset",
+    "exit": 101,
+    "verified": 1672,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "81A9205399B27DC7520073793A4EBF80623C05A296AFA22B25E13A17520AB84E",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "81A9205399B27DC7520073793A4EBF80623C05A296AFA22B25E13A17520AB84E"
+    }
+  },
+  {
+    "control": "wrong-dynamic-record-word-upper-bound",
+    "exit": 101,
+    "verified": 1672,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "2BE54B5576F5778B983EAB1183FA85CAF2A008B410C1DCE8B47963AA80FF89D4",
+    "mutated_files_sha256": {
+      "zlib-rs\\src\\deflate\\match_words.rs": "2BE54B5576F5778B983EAB1183FA85CAF2A008B410C1DCE8B47963AA80FF89D4"
+    }
+  },
+  {
+    "control": "wrong-dynamic-record-word-length-extra",
+    "exit": 101,
+    "verified": 1672,
+    "errors": 1,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "13060EDF1E66859BA5FB270715637D1122FA2691C9B086538DA1D3AFF7F90A39",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "13060EDF1E66859BA5FB270715637D1122FA2691C9B086538DA1D3AFF7F90A39"
+    }
+  },
+  {
+    "control": "wrong-dynamic-record-word-distance-readiness",
+    "exit": 101,
+    "verified": 1672,
+    "errors": 1,
+    "expected_diagnostic": "precondition not satisfied",
+    "mutated_file_sha256": "59A64ABA0AE18043A0A25DC73D6F103C05A1E0A062457ADC4D6ADE6CFE31A990",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "59A64ABA0AE18043A0A25DC73D6F103C05A1E0A062457ADC4D6ADE6CFE31A990"
+    }
+  },
+  {
+    "control": "equivalent-fixed-record-size-paired-weight",
+    "exit": 0,
+    "verified": 1673,
+    "errors": 0,
+    "expected_diagnostic": null,
+    "mutated_file_sha256": "81384A973E9DCDAFDDAD1D453600E499C585A9944B59D4628880A41652B0B292",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "81384A973E9DCDAFDDAD1D453600E499C585A9944B59D4628880A41652B0B292",
+      "zlib-rs\\src\\deflate\\match_words.rs": "56BCCA397E9C6125F914A25973FD5624831B39BF5379DB13D82AB15058CEB59D"
+    }
+  },
+  {
+    "control": "wrong-fixed-record-size-paired-weight",
+    "exit": 101,
+    "verified": 1669,
+    "errors": 4,
+    "expected_diagnostic": "postcondition not satisfied",
+    "mutated_file_sha256": "F39158D4177DD3F24AFDBB98A309A7742B664A7E1EF330FF1F5F4761A2AF70CB",
+    "mutated_files_sha256": {
+      "specs\\encoder_match_words.rs": "F39158D4177DD3F24AFDBB98A309A7742B664A7E1EF330FF1F5F4761A2AF70CB",
+      "zlib-rs\\src\\deflate\\match_words.rs": "C5BDDEBC99D3E5A8530B7D5CC033306105983E16A7EFF40AF1D771334D395FED"
+    }
+  }
+]

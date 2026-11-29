@@ -1,91 +1,17 @@
 use crate::{
     adler32::{adler32, adler32_fold_copy},
     crc32::Crc32Fold,
-    weak_slice::WeakSliceMut,
 };
 
-// translation guide:
-//
-// wsize -> buf.capacity()
-// wnext -> buf.ptr
-// whave -> buf.filled.len()
-#[derive(Debug)]
-pub struct Window<'a> {
-    buf: WeakSliceMut<'a, u8>,
-
-    have: usize, // number of bytes logically written to the window. this can be higher than
-    // buf.len() if we run out of space in the window
-    next: usize, // write head
-}
+mod owned;
+pub use owned::Window;
 
 impl<'a> Window<'a> {
-    pub fn into_raw_parts(self) -> (*mut u8, usize) {
-        self.buf.into_raw_parts()
-    }
-
-    pub unsafe fn from_raw_parts(ptr: *mut u8, len: usize) -> Self {
-        let (have, next) = super::window_metadata::initial();
-        Self {
-            buf: unsafe { WeakSliceMut::from_raw_parts_mut(ptr, len) },
-            have,
-            next,
-        }
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.size() == 0
-    }
-
     /// The size of the underlying buffer. For inflate, use `size` instead. This function is used
     /// in `inflateBack` which does not consider the padding.
     pub fn buffer_size(&self) -> usize {
         assert!(self.buf.len().is_power_of_two());
         self.buf.len()
-    }
-
-    pub fn size(&self) -> usize {
-        // `self.len == 0` is used for uninitialized buffers
-        assert!(self.buf.is_empty() || self.buf.len() >= Self::padding());
-        self.buf.len().saturating_sub(Self::padding())
-    }
-
-    /// number of bytes in the window. Saturates at `Self::capacity`.
-    pub fn have(&self) -> usize {
-        self.have
-    }
-
-    pub unsafe fn set_have(&mut self, have: usize) {
-        self.have = have;
-    }
-
-    /// Position where the next byte will be written
-    pub fn next(&self) -> usize {
-        self.next
-    }
-
-    pub fn empty() -> Self {
-        let (have, next) = super::window_metadata::initial();
-        Self {
-            buf: WeakSliceMut::empty(),
-            have,
-            next,
-        }
-    }
-
-    pub fn clear(&mut self) {
-        super::window_metadata::clear(&mut self.have, &mut self.next);
-    }
-
-    pub fn as_slice(&self) -> &[u8] {
-        &self.buf.as_slice()[..self.have]
-    }
-
-    pub fn as_ptr(&self) -> *const u8 {
-        self.buf.as_ptr()
-    }
-
-    pub fn as_mut_ptr(&mut self) -> *mut u8 {
-        self.buf.as_mut_ptr()
     }
 
     #[cfg(test)]
@@ -102,18 +28,12 @@ impl<'a> Window<'a> {
         crc_fold: &mut Crc32Fold,
     ) {
         let len = slice.len();
-        let wsize = self.size();
 
         if !update_checksum {
-            super::window_append::append(
-                self.buf.as_mut_slice(),
-                &mut self.have,
-                &mut self.next,
-                wsize,
-                slice,
-            );
+            self.append_without_checksum(slice);
             return;
         }
+        let wsize = self.size();
 
         if len >= wsize {
             // We have to split the checksum over non-copied and copied bytes
@@ -169,23 +89,6 @@ impl<'a> Window<'a> {
 
         Some(unsafe { Self::from_raw_parts(ptr.as_ptr(), len) })
     }
-
-    pub unsafe fn clone_to(&self, ptr: *mut u8, len: usize) -> Self {
-        debug_assert_eq!(self.buf.len(), len);
-
-        unsafe { core::ptr::copy_nonoverlapping(self.buf.as_ptr(), ptr, len) };
-
-        Self {
-            buf: unsafe { WeakSliceMut::from_raw_parts_mut(ptr, len) },
-            have: self.have,
-            next: self.next,
-        }
-    }
-
-    // padding required so that SIMD operations going out-of-bounds are not a problem
-    pub fn padding() -> usize {
-        64 // very conservative
-    }
 }
 
 #[cfg(all(test, feature = "rust-allocator"))]
@@ -194,6 +97,217 @@ mod test {
 
     fn alloc_window(window_bits_log2: usize) -> Window<'static> {
         Window::new_in(&crate::allocate::RUST, window_bits_log2).unwrap()
+    }
+
+    #[test]
+    fn owned_window_survives_return_append_clone_and_recovery() {
+        use core::mem::MaybeUninit;
+
+        fn allocate(bits: usize) -> Window<'static> {
+            let capacity = (1usize << bits) + 64;
+            let storage = vec![MaybeUninit::<u8>::uninit(); capacity].into_boxed_slice();
+            let mut window =
+                unsafe { Window::from_raw_parts(Box::into_raw(storage) as *mut u8, capacity) };
+            window.initialize_storage();
+            window
+        }
+
+        fn rebind<'a>(window: Window<'a>, _scope: &'a [u8]) -> Window<'static> {
+            // The allocation stays live until recover, beyond this input borrow.
+            unsafe { window.rebind_owned() }
+        }
+
+        fn resume(window: &mut Window<'static>, input: &[u8]) {
+            let mut working = window.take();
+            assert!(window.is_empty() && window.as_slice().is_empty());
+            working.append_without_checksum(input);
+            let shape = (
+                working.as_ptr(),
+                working.size(),
+                working.have(),
+                working.next(),
+            );
+            let working = rebind(working, input);
+            assert_eq!(
+                (
+                    working.as_ptr(),
+                    working.size(),
+                    working.have(),
+                    working.next()
+                ),
+                shape
+            );
+            *window = working;
+        }
+
+        fn recover(window: Window<'static>) -> Box<[MaybeUninit<u8>]> {
+            let (ptr, len) = window.into_raw_parts();
+            unsafe {
+                Box::from_raw(core::ptr::slice_from_raw_parts_mut(
+                    ptr.cast::<MaybeUninit<u8>>(),
+                    len,
+                ))
+            }
+        }
+
+        for bits in 8..=15 {
+            let size = 1usize << bits;
+            let mut window = allocate(bits);
+            let mut expected = Vec::new();
+            for (step, count) in [0, 1, size - 1, 3, size + 17, 0, 2 * size + 1]
+                .into_iter()
+                .enumerate()
+            {
+                let input: Vec<u8> = (0..count).map(|i| (i * 13 + step * 29) as u8).collect();
+                resume(&mut window, &input);
+                expected.extend_from_slice(&input);
+                if expected.len() > size {
+                    expected.drain(..expected.len() - size);
+                }
+                let mut history = vec![MaybeUninit::new(0xa5u8); size + 1];
+                assert_eq!(window.copy_history(&mut history), expected.len());
+                for (cell, &byte) in history.iter().zip(&expected) {
+                    assert_eq!(unsafe { cell.assume_init() }, byte);
+                }
+                for cell in &history[expected.len()..] {
+                    assert_eq!(unsafe { cell.assume_init() }, 0xa5);
+                }
+            }
+            let storage = vec![MaybeUninit::<u8>::uninit(); size + 64].into_boxed_slice();
+            let copy = unsafe { window.clone_to(Box::into_raw(storage) as *mut u8, size + 64) };
+            let original = recover(window);
+            assert!(original[size..]
+                .iter()
+                .all(|cell| unsafe { cell.assume_init() } == 0));
+            drop(original);
+            let mut history = vec![MaybeUninit::uninit(); size];
+            assert_eq!(copy.copy_history(&mut history), expected.len());
+            for (cell, &byte) in history.iter().zip(&expected) {
+                assert_eq!(unsafe { cell.assume_init() }, byte);
+            }
+            let copy = recover(copy);
+            assert!(copy[size..]
+                .iter()
+                .all(|cell| unsafe { cell.assume_init() } == 0));
+        }
+    }
+
+    #[test]
+    fn copy_history_preserves_order_and_destination_tail() {
+        use core::mem::MaybeUninit;
+
+        for have in 0..=4 {
+            for next in 0..=have {
+                if have < 4 && next != have {
+                    continue;
+                }
+                let mut storage = [MaybeUninit::<u8>::uninit(); 68];
+                for (i, cell) in storage[..have].iter_mut().enumerate() {
+                    cell.write(10 + i as u8);
+                }
+                let mut window =
+                    unsafe { Window::from_raw_parts(storage.as_mut_ptr().cast(), storage.len()) };
+                window.have = have;
+                window.next = next;
+                let mut destination = [MaybeUninit::new(0xa5); 6];
+                for cell in &mut destination[..have] {
+                    *cell = MaybeUninit::uninit();
+                }
+                assert_eq!(window.copy_history(&mut destination), have);
+                for (i, cell) in destination[..have].iter().enumerate() {
+                    let index = if have == 4 { (next + i) % 4 } else { i };
+                    assert_eq!(unsafe { cell.assume_init() }, 10 + index as u8);
+                }
+                for cell in &destination[have..] {
+                    assert_eq!(unsafe { cell.assume_init() }, 0xa5);
+                }
+                assert_eq!((window.have(), window.next()), (have, next));
+                let _ = window.into_raw_parts();
+            }
+        }
+        let mut destination = [MaybeUninit::new(91)];
+        assert_eq!(Window::empty().copy_history(&mut destination), 0);
+        assert_eq!(unsafe { destination[0].assume_init() }, 91);
+    }
+
+    #[test]
+    fn take_preserves_storage_history_and_padding() {
+        for size in [0, 1, 4, 8] {
+            let mut storage = [37u8; 74];
+            let ptr = storage[1..].as_mut_ptr();
+            let mut window = unsafe { Window::from_raw_parts(ptr, size + 64) };
+            window.append_without_checksum(&[1, 2, 3, 4]);
+            window.append_without_checksum(&[5, 6]);
+            let prefix = window.as_slice().to_vec();
+            let metadata = (window.have(), window.next());
+            for _ in 0..17 {
+                let working = window.take();
+                assert!(window.is_empty() && window.as_slice().is_empty());
+                assert_eq!((window.have(), window.next()), (0, 0));
+                assert_eq!(working.as_ptr(), ptr as *const u8);
+                assert_eq!((working.have(), working.next()), metadata);
+                assert_eq!(working.as_slice(), prefix);
+                window = working;
+            }
+            assert_eq!(window.take().into_raw_parts(), (ptr, size + 64));
+            assert_eq!(window.take().into_raw_parts().1, 0);
+            assert_eq!(window.into_raw_parts().1, 0);
+            assert_eq!(storage[0], 37);
+            assert!(storage[size + 1..].iter().all(|&byte| byte == 37));
+        }
+    }
+
+    #[test]
+    fn empty_owner_preserves_empty_history_and_clone_destination() {
+        let mut window = Window::empty();
+        window.initialize_storage();
+        window.append_without_checksum(&[7, 8, 9]);
+        assert!(window.is_empty() && window.as_slice().is_empty());
+        assert_eq!((window.have(), window.next()), (0, 0));
+        let mut destination = [23u8, 42];
+        let ptr = destination.as_mut_ptr();
+        let cloned = unsafe { window.clone_to(ptr, 0) };
+        assert_eq!(cloned.into_raw_parts(), (ptr, 0));
+        window.clear();
+        assert_eq!(window.into_raw_parts().1, 0);
+        assert_eq!(destination, [23, 42]);
+    }
+
+    #[test]
+    fn clone_preserves_wrapped_metadata_padding_and_independence() {
+        let mut storage = [37u8; 68];
+        let mut destination = [91u8; 70];
+        let mut window = unsafe { Window::from_raw_parts(storage.as_mut_ptr(), storage.len()) };
+        window.append_without_checksum(&[1, 2, 3, 4]);
+        window.append_without_checksum(&[5, 6]);
+        let cloned = unsafe { window.clone_to(destination[1..].as_mut_ptr(), 68) };
+        assert_eq!((cloned.have(), cloned.next()), (4, 2));
+        assert_eq!(cloned.as_slice(), &[5, 6, 3, 4]);
+        let _ = cloned.into_raw_parts();
+        window.append_without_checksum(&[7]);
+        assert_eq!(window.as_slice(), &[5, 6, 7, 4]);
+        let _ = window.into_raw_parts();
+        assert_eq!(&destination[1..5], &[5, 6, 3, 4]);
+        assert_eq!(&destination[5..69], &[37; 64]);
+        assert_eq!((destination[0], destination[69]), (91, 91));
+    }
+
+    #[test]
+    fn clone_copies_initialized_prefix_with_uninitialized_padding() {
+        let mut storage = [core::mem::MaybeUninit::<u8>::uninit(); 67];
+        let mut destination = [core::mem::MaybeUninit::<u8>::uninit(); 67];
+        for (cell, byte) in storage.iter_mut().zip([23, 42, 99]) {
+            cell.write(byte);
+        }
+        let mut window = unsafe { Window::from_raw_parts(storage.as_mut_ptr().cast(), 67) };
+        unsafe {
+            window.set_have(3);
+        }
+        let cloned = unsafe { window.clone_to(destination.as_mut_ptr().cast(), 67) };
+        assert_eq!(cloned.as_slice(), &[23, 42, 99]);
+        assert_eq!((cloned.have(), cloned.next()), (3, 0));
+        let _ = cloned.into_raw_parts();
+        let _ = window.into_raw_parts();
     }
 
     #[test]
@@ -243,6 +357,16 @@ mod test {
             let (ptr, len) = window.into_raw_parts();
             unsafe { crate::allocate::RUST.deallocate(ptr, len) };
         }
+    }
+
+    #[test]
+    #[should_panic]
+    fn prefix_borrow_rejects_out_of_range_metadata() {
+        let mut storage = [0u8; 3];
+        // SAFETY: this live initialized storage covers the constructor's range.
+        let mut window = unsafe { Window::from_raw_parts(storage.as_mut_ptr(), storage.len()) };
+        window.have = storage.len() + 1;
+        let _ = window.as_slice();
     }
 
     #[test]

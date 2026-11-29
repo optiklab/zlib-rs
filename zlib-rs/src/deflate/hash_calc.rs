@@ -1,12 +1,8 @@
 #![forbid(unsafe_code)]
 
-use crate::deflate::{State, HASH_SIZE, STD_MIN_MATCH};
+use crate::deflate::State;
 
-#[derive(Debug, Clone, Copy)]
-pub enum HashCalcVariant {
-    Standard,
-    Roll,
-}
+pub use super::state::HashCalcVariant;
 
 impl HashCalcVariant {
     /// Use rolling hash for deflate_slow algorithm with level 9. It allows us to
@@ -23,116 +19,77 @@ impl HashCalcVariant {
 pub struct StandardHashCalc;
 
 impl StandardHashCalc {
-    const HASH_CALC_OFFSET: usize = 0;
-
-    const HASH_CALC_MASK: u32 = (HASH_SIZE - 1) as u32;
-
+    #[cfg(test)]
     fn hash_calc(_: u32, val: u32) -> u32 {
-        const HASH_SLIDE: u32 = 16;
-        val.wrapping_mul(2654435761) >> HASH_SLIDE
+        super::hash_value::standard_mix(val)
     }
 
-    pub fn update_hash(h: u32, val: u32) -> u32 {
-        Self::hash_calc(h, val) & Self::HASH_CALC_MASK
+    pub fn update_hash(_: u32, val: u32) -> u32 {
+        super::hash_value::standard_index(val)
     }
 
     #[inline]
     pub fn quick_insert_string(state: &mut State, string: usize) -> u16 {
-        let slice = &state.window.filled()[string + Self::HASH_CALC_OFFSET..];
-        let val = u32::from_le_bytes(slice[..4].try_into().unwrap());
-
+        let val = super::hash_input::standard_value(&state.window, string);
         Self::quick_insert_value(state, string, val)
     }
 
     #[inline]
     pub fn quick_insert_value(state: &mut State, string: usize, val: u32) -> u16 {
-        let hm = Self::update_hash(0, val) as usize;
-
-        let head = state.head.as_slice()[hm];
-        if head != string as u16 {
-            let w_mask = state.w_mask();
-            state.prev.as_mut_slice()[string & w_mask] = head;
-            state.head.as_mut_slice()[hm] = string as u16;
-        }
-
-        head
+        let w_mask = state.w_mask();
+        super::hash_insert::insert_standard(&mut state.head, &mut state.prev, string, w_mask, val)
     }
 
     pub fn insert_string(state: &mut State, string: usize, count: usize) {
-        let slice = &state.window.filled()[string + Self::HASH_CALC_OFFSET..];
-
-        // it can happen that insufficient bytes are initialized
-        // .take(count) generates worse assembly
-        let slice = &slice[..Ord::min(slice.len(), count + 3)];
-
         let w_mask = state.w_mask();
-        for (i, w) in slice.windows(4).enumerate() {
-            let idx = string as u16 + i as u16;
-
-            let val = u32::from_le_bytes(w.try_into().unwrap());
-
-            let hm = Self::update_hash(0, val) as usize;
-
-            let head = state.head.as_slice()[hm];
-            if head != idx {
-                state.prev.as_mut_slice()[idx as usize & w_mask] = head;
-                state.head.as_mut_slice()[hm] = idx;
-            }
-        }
+        super::hash_batch::standard(
+            &state.window,
+            &mut state.head,
+            &mut state.prev,
+            string,
+            count,
+            w_mask,
+        );
     }
 }
 
 pub struct RollHashCalc;
 
 impl RollHashCalc {
-    const HASH_CALC_OFFSET: usize = STD_MIN_MATCH - 1;
-
-    const HASH_CALC_MASK: u32 = (1 << 15) - 1;
-
+    #[cfg(test)]
     fn hash_calc(h: u32, val: u32) -> u32 {
-        const HASH_SLIDE: u32 = 5;
-        (h << HASH_SLIDE) ^ val
+        super::hash_value::rolling_mix(h, val)
     }
 
     pub fn update_hash(h: u32, val: u32) -> u32 {
-        Self::hash_calc(h, val) & Self::HASH_CALC_MASK
+        super::hash_value::rolling_index(h, val)
     }
 
     pub fn quick_insert_string(state: &mut State, string: usize) -> u16 {
-        let val = state.window.filled()[string + Self::HASH_CALC_OFFSET] as u32;
+        let val = super::hash_input::rolling_value(&state.window, string);
 
-        state.ins_h = Self::hash_calc(state.ins_h, val);
-        state.ins_h &= Self::HASH_CALC_MASK;
-
-        let hm = state.ins_h as usize;
-
-        let head = state.head.as_slice()[hm];
-        if head != string as u16 {
-            let w_mask = state.w_mask();
-            state.prev.as_mut_slice()[string & w_mask] = head;
-            state.head.as_mut_slice()[hm] = string as u16;
-        }
-
-        head
+        let w_mask = state.w_mask();
+        super::hash_insert::insert_rolling(
+            &mut state.head,
+            &mut state.prev,
+            &mut state.ins_h,
+            string,
+            w_mask,
+            val,
+        )
     }
 
     pub fn insert_string(state: &mut State, string: usize, count: usize) {
-        let slice = &state.window.filled()[string + Self::HASH_CALC_OFFSET..][..count];
-
         let w_mask = state.w_mask();
-        for (i, val) in slice.iter().copied().enumerate() {
-            let idx = string as u16 + i as u16;
-
-            state.ins_h = Self::hash_calc(state.ins_h, val as u32);
-            state.ins_h &= Self::HASH_CALC_MASK;
-            let hm = state.ins_h as usize;
-
-            let head = state.head.as_slice()[hm];
-            if head != idx {
-                state.prev.as_mut_slice()[idx as usize & w_mask] = head;
-                state.head.as_mut_slice()[hm] = idx;
-            }
-        }
+        super::hash_roll_batch::insert(
+            &state.window,
+            &mut state.head,
+            &mut state.prev,
+            &mut state.ins_h,
+            string,
+            count,
+            w_mask,
+        );
     }
 }
 
