@@ -97,10 +97,8 @@ use cfg_select;
 #[allow(unused)]
 pub(crate) const ENOUGH: usize = ENOUGH_LENS + ENOUGH_DISTS;
 
-/// initial adler-32 hash value
-pub(crate) const ADLER32_INITIAL_VALUE: usize = 1;
-/// initial crc-32 hash value
-pub(crate) const CRC32_INITIAL_VALUE: u32 = 0;
+mod checksum_initial;
+pub(crate) use checksum_initial::{ADLER32_INITIAL_VALUE, CRC32_INITIAL_VALUE};
 
 pub(crate) const DEF_WBITS: i32 = MAX_WBITS;
 

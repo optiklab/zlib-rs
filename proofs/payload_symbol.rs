@@ -75,6 +75,116 @@ pub(crate) proof fn direct_ready(
     linked_ready(alphabet, lengths, width, h::capacity(width as nat) as nat, table, literals);
 }
 
+pub(crate) proof fn returned_entry(
+    table: Seq<Code>, width: usize, literals: bool, before: u64, count: u8,
+    pending: Seq<bool>, advanced: nat, word: u64, final_count: u8, code: Code, dropped: u8,
+) -> (index: int)
+    requires model::ready(table, width, literals),
+        model::result(table, width, literals, before, count, pending,
+            advanced, word, final_count, Some((code, dropped))),
+    ensures 0 <= index < table.len(), table[index] == code,
+{
+    let (root_advanced, middle, middle_count, first) =
+        choose|root_advanced: nat, middle: u64, middle_count: u8, first: Option<Code>|
+            #[trigger] model::path(table, width, literals, before, count, pending,
+                root_advanced, middle, middle_count, first, advanced, word, final_count,
+                Some((code, dropped)));
+    let index = (middle as u32 as int) % h::capacity(width as nat);
+    huffman_proofs::capacity_positive(width as nat);
+    vstd::arithmetic::div_mod::lemma_mod_bound(middle as u32 as int, h::capacity(width as nat));
+    let link = first.unwrap();
+    if model::is_child(link, literals) {
+        assert(child::ready(table, link, middle));
+        huffman_proofs::subtable_link_bounds(link, link.bits as nat, link.val as nat,
+            link.op as nat, (link.val as int + h::capacity(link.op as nat)) as nat, word as nat);
+        h::subtable_index(link, word as nat)
+    } else {
+        index
+    }
+}
+
+pub(crate) proof fn incomplete_bits(
+    table: Seq<Code>, width: usize, literals: bool, before: u64, count: u8,
+    pending: Seq<bool>, advanced: nat, word: u64, final_count: u8,
+)
+    requires model::ready(table, width, literals),
+        model::result(table, width, literals, before, count, pending,
+            advanced, word, final_count, None),
+    ensures final_count < 15,
+{
+    let (root_advanced, middle, middle_count, first) =
+        choose|root_advanced: nat, middle: u64, middle_count: u8, first: Option<Code>|
+            #[trigger] model::path(table, width, literals, before, count, pending,
+                root_advanced, middle, middle_count, first, advanced, word, final_count, None);
+    huffman_proofs::capacity_positive(width as nat);
+    vstd::arithmetic::div_mod::lemma_mod_bound(middle as u32 as int, h::capacity(width as nat));
+    match first {
+        None => {
+            assert(root::entry(table, width, middle).bits <= 15);
+        },
+        Some(link) => {
+            assert(model::is_child(link, literals));
+            assert(child::ready(table, link, middle));
+            assert(child::root_key(word, link.bits as nat) == child::root_key(middle, link.bits as nat));
+            assert(link.bits as int + child::entry(table, link, word).bits <= 15);
+        },
+    }
+}
+
+pub(crate) proof fn incomplete_source_prefix(
+    alphabet: h::Alphabet, lengths: Seq<u16>, table: Seq<Code>, width: usize, used: nat,
+    literals: bool, before: u64, count: u8, pending: Seq<bool>,
+    advanced: nat, word: u64, final_count: u8, source: Seq<bool>, symbol: int,
+)
+    requires model::ready(table, width, literals),
+        linked::table(alphabet, lengths, width as nat, used, table),
+        model::result(table, width, literals, before, count, pending,
+            advanced, word, final_count, None),
+        source == bit_specs::buffered_bits(word, final_count),
+    ensures !crate::payload_decode_specs::source_prefix(lengths, symbol, source),
+{
+    if crate::payload_decode_specs::source_prefix(lengths, symbol, source) {
+        let bits = lengths[symbol] as u8;
+        let value = word & (((1u64 << bits) - 1) as u64);
+        assert(bit_specs::buffered_bits(word, final_count) + Seq::<bool>::empty() =~= source);
+        crate::bit_proofs::numeric_field(word, final_count, bits, source, Seq::empty());
+        crate::huffman_lookahead::peek_root_index(word, bits as u32, value);
+        assert(h::code_prefix_matches(lengths, symbol, word as u32));
+        let (root_advanced, middle, middle_count, first) =
+            choose|root_advanced: nat, middle: u64, middle_count: u8, first: Option<Code>|
+                #[trigger] model::path(table, width, literals, before, count, pending,
+                    root_advanced, middle, middle_count, first, advanced, word, final_count, None);
+        reveal(linked::table);
+        huffman_proofs::capacity_positive(width as nat);
+        vstd::arithmetic::div_mod::lemma_mod_bound(word as u32 as int, h::capacity(width as nat));
+        vstd::arithmetic::div_mod::lemma_mod_bound(middle as u32 as int, h::capacity(width as nat));
+        let selected = root::entry(table, width, word);
+        match first {
+            None => {
+                if linked::is_link(selected) {
+                    assert(selected.bits == width);
+                    let leaf = child::entry(table, selected, word);
+                    crate::linked_table_proofs::leaf_consumption(
+                        alphabet, lengths, leaf, word as u32, width as nat, symbol);
+                } else {
+                    crate::linked_table_proofs::leaf_consumption(
+                        alphabet, lengths, selected, word as u32, 0, symbol);
+                }
+            },
+            Some(link) => {
+                assert(model::is_child(link, literals));
+                assert(child::ready(table, link, middle));
+                assert(linked::is_link(link));
+                assert(link.bits == width);
+                assert(selected == link);
+                let leaf = child::entry(table, link, word);
+                crate::linked_table_proofs::leaf_consumption(
+                    alphabet, lengths, leaf, word as u32, width as nat, symbol);
+            },
+        }
+    }
+}
+
 pub(crate) proof fn child_advance_bound(
     table: Seq<Code>, link: Code, before: u64, count: u8, pending: Seq<bool>,
     advanced: nat, word: u64, final_count: u8, outcome: Option<Code>,

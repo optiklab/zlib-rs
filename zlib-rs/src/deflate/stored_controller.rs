@@ -1,4 +1,4 @@
-use super::{state::Status, stored_raw_stream::BlockState, DeflateStream};
+use super::{state::Status, stored_raw_stream::BlockState, DeflateStreamView};
 #[cfg(verus_keep_ghost)]
 use super::{
     stored_direct_stream::{direct_batch, StoredDirectStep},
@@ -99,7 +99,7 @@ impl<'a> State<'a> {
 }
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
-impl<'a> DeflateStream<'a> {
+impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     /// # Safety
     ///
     /// The fixed raw stored profile requires valid, disjoint State/input/output
@@ -127,6 +127,11 @@ impl<'a> DeflateStream<'a> {
                 input@.ptr().addr() + input@.len() <= old(self).state.window.pointer_spec().addr()
                 || old(self).state.window.pointer_spec().addr() + old(self).state.window.capacity_spec() <= input@.ptr().addr()),
         ensures
+            flush == 4 && old(self).state.status != Status::Finish
+                && old(self).state.bit_writer.pending.pending_spec() == 0
+                && old(self).state.stored_finish_fits(old(self).avail_in, old(self).avail_out)
+                ==> result == ReturnCode::StreamEnd && old(self).avail_out - final(self).avail_out
+                    == old(self).state.strstart as int - old(self).state.block_start + old(self).avail_in + 5,
             matches!(result, ReturnCode::Ok | ReturnCode::BufError | ReturnCode::StreamEnd),
             final(self).state.raw_stored_stream_valid(),
             (Self {
@@ -140,6 +145,7 @@ impl<'a> DeflateStream<'a> {
                 matches: old(self).state.matches, strstart: old(self).state.strstart,
                 insert: old(self).state.insert, block_start: old(self).state.block_start, ..*final(self).state
             }) == *old(self).state,
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
             final(self).state.window.pointer_spec() == old(self).state.window.pointer_spec(),
             final(self).state.window.capacity_spec() == old(self).state.window.capacity_spec(),
             final(self).state.window.owns_storage() == old(self).state.window.owns_storage(),
@@ -368,6 +374,9 @@ impl<'a> DeflateStream<'a> {
                 input@.ptr().addr() + input@.len() <= old(self).state.window.pointer_spec().addr()
                 || old(self).state.window.pointer_spec().addr() + old(self).state.window.capacity_spec() <= input@.ptr().addr()),
         ensures
+            flush == 4 && old(self).state.stored_finish_fits(old(self).avail_in, old(self).avail_out)
+                ==> result == ReturnCode::StreamEnd && old(self).avail_out - final(self).avail_out
+                    == old(self).state.strstart as int - old(self).state.block_start + old(self).avail_in + 5,
             result == ReturnCode::Ok || result == ReturnCode::StreamEnd,
             final(self).state.raw_stored_stream_valid(),
             (Self {
@@ -381,6 +390,7 @@ impl<'a> DeflateStream<'a> {
                 matches: old(self).state.matches, strstart: old(self).state.strstart,
                 insert: old(self).state.insert, block_start: old(self).state.block_start, ..*final(self).state
             }) == *old(self).state,
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
             final(self).state.window.pointer_spec() == old(self).state.window.pointer_spec(),
             final(self).state.window.capacity_spec() == old(self).state.window.capacity_spec(),
             final(self).state.window.owns_storage() == old(self).state.window.owns_storage(),
@@ -485,7 +495,10 @@ impl<'a> DeflateStream<'a> {
             return ReturnCode::Ok;
         }
         #[cfg(verus_keep_ghost)]
-        proof_decl! { let ghost finished_output = *destination; }
+        proof_decl! {
+            let ghost finished_output = *destination;
+            let ghost finished_next = self.next_out;
+        }
         #[cfg(verus_keep_ghost)]
         proof! {
             self.state.bit_writer.pending.release_frame();
@@ -503,6 +516,8 @@ impl<'a> DeflateStream<'a> {
         proof! {
             self.state.bit_writer.pending.release_frame();
             assert(self.state.bit_writer.pending.bytes() =~= Seq::<u8>::empty());
+            vstd::arithmetic::div_mod::lemma_small_mod(finished_next.addr() as nat, usize::MAX as nat + 1);
+            assert(self.next_out.addr() == finished_next.addr());
             assert(destination.values(destination_start@, (initial.avail_out - self.avail_out) as nat)
                 =~= finished_output.values(destination_start@, (initial.avail_out - self.avail_out) as nat));
         }

@@ -17,12 +17,24 @@ pub(crate) struct TreeDesc<const N: usize> {
     pub(super) stat_desc: &'static StaticTreeDesc,
 }
 
+#[cfg(test)]
 impl<const N: usize> TreeDesc<N> {
     pub(super) const EMPTY: Self = Self::empty();
 }
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 impl<const N: usize> TreeDesc<N> {
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        ensures result == *self,
+    ))]
+    pub(super) fn copy_for_state(&self) -> Self {
+        Self {
+            dyn_tree: self.dyn_tree,
+            max_code: self.max_code,
+            stat_desc: self.stat_desc,
+        }
+    }
+
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>
         ensures result.max_code == 0,
             result.stat_desc.elems == 0, result.stat_desc.extra_base == 0,

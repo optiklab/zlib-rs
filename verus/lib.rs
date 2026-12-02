@@ -26,6 +26,9 @@ mod reset_state;
 mod dictionary;
 #[path = "../zlib-rs/src/deflate/window/owned.rs"]
 mod encoder_window_owned;
+#[cfg(target_arch = "x86")]
+#[path = "../zlib-rs/src/deflate/compare256.rs"]
+mod encoder_compare256;
 #[path = "../zlib-rs/src/deflate/sym_buf/owned.rs"]
 mod symbol_buffer_owned;
 #[path = "../zlib-rs/src/deflate/pending/owned.rs"]
@@ -130,6 +133,8 @@ mod window_slide;
 mod hash_slide;
 #[path = "../zlib-rs/src/deflate/hash_chain.rs"]
 mod hash_chain;
+#[path = "../zlib-rs/src/deflate/allocation_copy.rs"]
+mod allocation_copy;
 #[path = "../zlib-rs/src/deflate/hash_head.rs"]
 mod hash_head;
 #[path = "../zlib-rs/src/deflate/hash_insert.rs"]
@@ -214,6 +219,9 @@ use constants::NMAX;
 mod combine;
 #[path = "../zlib-rs/src/adler32/generic.rs"]
 mod generic;
+#[cfg(target_arch = "x86")]
+#[path = "../zlib-rs/src/adler32/dispatch.rs"]
+mod adler_dispatch;
 #[path = "../zlib-rs/src/adler32/short.rs"]
 mod short;
 
@@ -257,6 +265,9 @@ mod encoder_value;
 mod fixed_block;
 pub(crate) use encoder_value::Value;
 mod crc32;
+#[path = "../zlib-rs/src/checksum_initial.rs"]
+mod checksum_initial;
+pub(crate) use checksum_initial::{ADLER32_INITIAL_VALUE, CRC32_INITIAL_VALUE};
 #[path = "../proofs/crc_braid_block.rs"]
 mod crc_braid_block_proofs;
 #[path = "../proofs/crc_braid_fragments.rs"]

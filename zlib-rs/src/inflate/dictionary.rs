@@ -16,6 +16,7 @@ use vstd::prelude::*;
         final(window).size_spec() == old(window).size_spec(),
         final(window).pointer_spec() == old(window).pointer_spec(),
         final(window).released() == old(window).released(),
+        final(window).owns_storage() == old(window).owns_storage(),
         result == (if wrap != 0 && mode != Mode::Dict { ReturnCode::StreamError }
             else if mode == Mode::Dict && identifier != expected { ReturnCode::DataError }
             else { ReturnCode::Ok }),

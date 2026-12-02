@@ -2,7 +2,7 @@ use super::{
     state::Status,
     stored_controller::controller_trace,
     stored_direct_stream::{direct_batch, direct_step, StoredDirectStep},
-    DeflateStream, State,
+    DeflateStreamView, State,
 };
 use vstd::{prelude::*, raw_slice::PointsToSlice};
 
@@ -221,8 +221,8 @@ pub(super) proof fn drain_finished_history(
 }
 
 #[verifier::spinoff_prover]
-fn actual_controller_history_step(
-    stream: &mut DeflateStream<'_>, flush: i8,
+pub(super) fn actual_controller_history_step(
+    stream: &mut DeflateStreamView<'_, '_>, flush: i8,
     previous: Ghost<(Seq<StoredFrame>, Seq<u8>, Seq<bool>)>,
     source_start: Ghost<nat>, destination_start: Ghost<nat>,
     input: Tracked<&PointsToSlice<u8>>, output: Tracked<&mut PointsToSlice<u8>>,
@@ -252,14 +252,31 @@ fn actual_controller_history_step(
             old(stream).state.window.values().subrange(old(stream).state.block_start as int, old(stream).state.strstart as int),
             old(stream).state.status == Status::Finish),
     ensures
+        flush == 4 && old(stream).state.status != Status::Finish
+            && old(stream).state.bit_writer.pending.pending_spec() == 0
+            && old(stream).state.stored_finish_fits(old(stream).avail_in, old(stream).avail_out)
+            ==> result == crate::ReturnCode::StreamEnd && old(stream).avail_out - final(stream).avail_out
+                == old(stream).state.strstart as int - old(stream).state.block_start + old(stream).avail_in + 5,
         final(stream).state.raw_stored_stream_valid(),
+        mut_ref_future(old(stream).state) == mut_ref_future(final(stream).state),
+        (State {
+            status: old(stream).state.status, last_flush: old(stream).state.last_flush,
+            bit_writer: old(stream).state.bit_writer, window: old(stream).state.window,
+            matches: old(stream).state.matches, strstart: old(stream).state.strstart,
+            insert: old(stream).state.insert, block_start: old(stream).state.block_start,
+            ..*final(stream).state
+        }) == *old(stream).state,
         final(stream).avail_in <= old(stream).avail_in, final(stream).avail_out <= old(stream).avail_out,
         final(stream).total_in as int + final(stream).avail_in == old(stream).total_in as int + old(stream).avail_in,
         final(stream).total_out as int + final(stream).avail_out == old(stream).total_out as int + old(stream).avail_out,
         final(stream).state.window.pointer_spec() == old(stream).state.window.pointer_spec(),
         final(stream).state.window.capacity_spec() == old(stream).state.window.capacity_spec(),
+        final(stream).state.window.owns_storage() == old(stream).state.window.owns_storage(),
+        final(stream).state.window.released() == old(stream).state.window.released(),
         final(stream).state.bit_writer.pending.pointer_spec() == old(stream).state.bit_writer.pending.pointer_spec(),
         final(stream).state.bit_writer.pending.capacity_spec() == old(stream).state.bit_writer.pending.capacity_spec(),
+        final(stream).state.bit_writer.pending.owns_storage() == old(stream).state.bit_writer.pending.owns_storage(),
+        final(stream).state.bit_writer.pending.released() == old(stream).state.bit_writer.pending.released(),
         mut_ref_future(output@).ptr() == output@.ptr(), mut_ref_future(output@).len() == output@.len(),
         mut_ref_future(output@).initialized(destination_start@, (old(stream).avail_out - final(stream).avail_out) as nat),
         forall|i: int| 0 <= i < output@.len()

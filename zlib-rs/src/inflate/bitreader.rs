@@ -300,6 +300,104 @@ mod test {
         }
     }
 
+    #[test]
+    fn fixed_payload_completion_uses_owned_readers_and_writer() {
+        use crate::deflate::{compress_slice, DeflateConfig, Strategy};
+        use crate::inflate::{header_state::Mode, inffixed_tbl, writer::Writer};
+
+        for level in 4..=9 {
+            for length in [0, 1, 2, 3, 4, 5, 257, 258, 259, 16379] {
+                for period in [1, 7] {
+                    let input: Vec<u8> = (0..length).map(|i| (i % period) as u8).collect();
+                    let mut wire = vec![0; 4 * (length + 1) + 16];
+                    let (wire, code) = compress_slice(
+                        &mut wire,
+                        &input,
+                        DeflateConfig {
+                            level,
+                            window_bits: -15,
+                            strategy: Strategy::Fixed,
+                            ..Default::default()
+                        },
+                    );
+                    assert_eq!(code, ReturnCode::Ok);
+                    let mut reader = BitReader::new(wire);
+                    assert_eq!(reader.read_block_header(), Some((true, 1)));
+                    reader.drop_bits(3);
+                    let mut output = vec![0xa5; length + 16];
+                    let mut writer = Writer::new(&mut output);
+                    loop {
+                        let mut lookahead = reader;
+                        let (mut probe_back, mut probe_count, mut probe_extra) = (0, 0, 0);
+                        let next = lookahead
+                            .read_payload_literal(
+                                inffixed_tbl::fixed_literal_table(),
+                                9,
+                                &mut probe_back,
+                                &mut probe_count,
+                                &mut probe_extra,
+                            )
+                            .unwrap();
+                        if matches!(next, Mode::Type) {
+                            reader = lookahead;
+                            break;
+                        }
+                        let (mut back, mut count, mut extra) = (0, 0, 0);
+                        let mode = reader
+                            .read_payload_literal(
+                                inffixed_tbl::fixed_literal_table(),
+                                9,
+                                &mut back,
+                                &mut count,
+                                &mut extra,
+                            )
+                            .unwrap();
+                        match mode {
+                            Mode::Lit => writer.push(count as u8),
+                            Mode::LenExt => {
+                                let mut was = 0;
+                                reader
+                                    .read_payload_length_extra(
+                                        extra, &mut count, &mut back, &mut was,
+                                    )
+                                    .unwrap();
+                                let mut offset = 0;
+                                let mode = reader
+                                    .read_payload_distance(
+                                        inffixed_tbl::fixed_distance_table(),
+                                        5,
+                                        &mut back,
+                                        &mut offset,
+                                        &mut extra,
+                                    )
+                                    .unwrap();
+                                assert!(matches!(mode, Mode::DistExt));
+                                let mode = reader
+                                    .read_payload_distance_extra(
+                                        extra,
+                                        &mut offset,
+                                        &mut back,
+                                        32768,
+                                        true,
+                                    )
+                                    .unwrap();
+                                assert!(matches!(mode, Mode::Match));
+                                assert_eq!(was, count);
+                                writer.copy_match(offset, count);
+                            }
+                            _ => panic!("unexpected fixed payload mode"),
+                        }
+                        assert!(writer.len() <= length);
+                    }
+                    assert_eq!(reader.bytes_remaining(), 0);
+                    assert!(reader.bits_in_buffer() < 8);
+                    assert_eq!(writer.filled(), input);
+                    assert!(output[length..].iter().all(|byte| *byte == 0xa5));
+                }
+            }
+        }
+    }
+
     #[cfg(feature = "std")]
     #[test]
     fn byte_reads_preserve_output_tail_and_accept_null_empty_input() {

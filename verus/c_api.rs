@@ -10,3 +10,4 @@ pub use types::{
     alloc_func, free_func, in_func, out_func, uInt, uLong, uLongf, voidp, voidpc, voidpf, Bytef,
 };
 pub(crate) use types::{z_checksum, z_size};
+pub use types::Z_UNKNOWN;

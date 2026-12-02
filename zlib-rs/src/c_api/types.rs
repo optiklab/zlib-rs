@@ -1,4 +1,9 @@
 use core::ffi::{c_int, c_uchar, c_uint, c_ulong, c_void};
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub const Z_UNKNOWN: c_int = 2;
 
 pub type alloc_func = unsafe extern "C" fn(voidpf, uInt, uInt) -> voidpf;
 pub type free_func = unsafe extern "C" fn(voidpf, voidpf);

@@ -1,5 +1,13 @@
+#[cfg(not(verus_keep_ghost))]
+use super::{dictionary, reset_state};
 use super::{BitReader, Crc32Fold, Mode, Table, Window, Writer};
-use crate::{c_api::gz_header, Code, InflateFlush};
+#[cfg(not(verus_keep_ghost))]
+use crate::adler32::adler32;
+#[cfg(all(verus_keep_ghost, target_arch = "x86"))]
+use crate::adler_dispatch::adler32;
+use crate::{c_api::gz_header, Code, InflateFlush, ReturnCode};
+#[cfg(verus_keep_ghost)]
+use crate::{dictionary, header_state::Codes, reset_state};
 #[cfg(verus_keep_ghost)]
 use vstd::prelude::*;
 
@@ -129,8 +137,273 @@ pub(crate) struct State<'a> {
     pub(super) total_allocation_size: usize,
 }
 
+#[cfg(verus_keep_ghost)]
+verus! {
+impl State<'_> {
+    pub(super) open spec fn same_reset_work(&self, before: &Self) -> bool {
+        &&& self.flush == before.flush
+        &&& self.writer == before.writer
+        &&& self.ncode == before.ncode
+        &&& self.nlen == before.nlen
+        &&& self.ndist == before.ndist
+        &&& self.have == before.have
+        &&& self.length == before.length
+        &&& self.offset == before.offset
+        &&& self.extra == before.extra
+        &&& self.was == before.was
+        &&& self.chunksize == before.chunksize
+        &&& self.in_available == before.in_available
+        &&& self.out_available == before.out_available
+        &&& self.crc_fold == before.crc_fold
+        &&& self.codes_codes == before.codes_codes
+        &&& self.len_codes == before.len_codes
+        &&& self.dist_codes == before.dist_codes
+        &&& self.lens == before.lens
+        &&& self.work == before.work
+        &&& self.allocation_start == before.allocation_start
+        &&& self.total_allocation_size == before.total_allocation_size
+    }
+
+    pub(super) open spec fn same_reset_metadata(&self, before: &Self) -> bool {
+        &&& self.mode == before.mode
+        &&& self.flags.0 == before.flags.0
+        &&& self.next == before.next
+        &&& self.total == before.total
+        &&& self.gzip_flags == before.gzip_flags
+        &&& self.checksum == before.checksum
+        &&& self.head == before.head
+        &&& self.dmax == before.dmax
+        &&& self.bit_reader == before.bit_reader
+        &&& self.back == before.back
+        &&& self.len_table == before.len_table
+        &&& self.dist_table == before.dist_table
+    }
+
+    pub(super) open spec fn same_dictionary_context(&self, before: &Self) -> bool {
+        &&& self.same_reset_work(before)
+        &&& self.wrap == before.wrap
+        &&& self.wbits == before.wbits
+        &&& self.error_message == before.error_message
+        &&& self.mode == before.mode
+        &&& self.next == before.next
+        &&& self.total == before.total
+        &&& self.gzip_flags == before.gzip_flags
+        &&& self.checksum == before.checksum
+        &&& self.head == before.head
+        &&& self.dmax == before.dmax
+        &&& self.bit_reader == before.bit_reader
+        &&& self.back == before.back
+        &&& self.len_table == before.len_table
+        &&& self.dist_table == before.dist_table
+    }
+
+    pub(super) open spec fn same_checksum_context(&self, before: &Self) -> bool {
+        &&& self.same_reset_work(before)
+        &&& self.window == before.window
+        &&& self.flags.0 == before.flags.0
+        &&& self.wrap == before.wrap
+        &&& self.wbits == before.wbits
+        &&& self.error_message == before.error_message
+        &&& self.mode == before.mode
+        &&& self.next == before.next
+        &&& self.total == before.total
+        &&& self.gzip_flags == before.gzip_flags
+        &&& self.head == before.head
+        &&& self.dmax == before.dmax
+        &&& self.bit_reader == before.bit_reader
+        &&& self.back == before.back
+        &&& self.len_table == before.len_table
+        &&& self.dist_table == before.dist_table
+    }
+
+    #[verifier::prophetic]
+    pub(super) open spec fn dictionary_result(
+        &self, before: &Self, bytes: Seq<u8>, identifier: int, result: ReturnCode,
+    ) -> bool {
+        &&& self.same_dictionary_context(before)
+        &&& self.window.valid() && self.window.ring_valid() && self.window.storage_initialized()
+        &&& self.window.capacity_spec() == before.window.capacity_spec()
+        &&& self.window.size_spec() == before.window.size_spec()
+        &&& self.window.pointer_spec() == before.window.pointer_spec()
+        &&& self.window.released() == before.window.released()
+        &&& self.window.owns_storage() == before.window.owns_storage()
+        &&& result == (if before.wrap != 0 && before.mode != Mode::Dict {
+            ReturnCode::StreamError
+        } else if before.mode == Mode::Dict && identifier != before.checksum {
+            ReturnCode::DataError
+        } else { ReturnCode::Ok })
+        &&& (result != ReturnCode::Ok ==> (
+            self.window.contents() == before.window.contents()
+            && self.window.history() == before.window.history()
+            && self.window.have_spec() == before.window.have_spec()
+            && self.window.next_spec() == before.window.next_spec()
+            && self.flags.0 == before.flags.0))
+        &&& (result == ReturnCode::Ok ==> (
+            self.flags.0 == before.flags.0 | 2u8
+            && self.window.have_spec() ==
+                if bytes.len() >= before.window.size_spec() - before.window.have_spec() {
+                    before.window.size_spec()
+                } else { (before.window.have_spec() + bytes.len()) as usize }
+            && self.window.history() == (before.window.history() + bytes)
+                .skip(before.window.have_spec() as int + bytes.len() as int - self.window.have_spec())
+            && self.window.contents().skip(self.window.size_spec() as int)
+                == before.window.contents().skip(before.window.size_spec() as int)))
+    }
+}
+}
+
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 impl<'a> State<'a> {
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).window.valid(), old(self).window.ring_valid(),
+            old(self).window.storage_initialized(),
+        ensures final(self).dictionary_result(old(self), bytes@, identifier as int, result),
+    ))]
+    pub(super) fn install_dictionary(&mut self, identifier: u32, bytes: &[u8]) -> ReturnCode {
+        dictionary::install(
+            &mut self.window,
+            &mut self.flags.0,
+            self.wrap,
+            self.mode,
+            self.checksum,
+            identifier,
+            bytes,
+        )
+    }
+
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).window.valid(), old(self).window.ring_valid(),
+            old(self).window.storage_initialized(),
+        ensures final(self).dictionary_result(old(self), bytes@,
+            if old(self).mode == Mode::Dict { crate::specs::scalar_update(1, bytes@) } else { 0 },
+            result),
+    ))]
+    pub(super) fn set_dictionary(&mut self, bytes: &[u8]) -> ReturnCode {
+        let identifier = if matches!(self.mode, Mode::Dict) {
+            adler32(1, bytes)
+        } else {
+            0
+        };
+        self.install_dictionary(identifier, bytes)
+    }
+
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).writer.valid(),
+        ensures final(self).same_checksum_context(old(self)),
+            final(self).checksum as int ==
+                crate::specs::scalar_update(old(self).checksum, old(self).writer.bytes()),
+    ))]
+    pub(super) fn update_adler_checksum_from_output(&mut self) {
+        self.checksum = adler32(self.checksum, self.writer.filled());
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        ensures result == ReturnCode::Ok,
+            *final(total_in) == 0, *final(total_out) == 0, (*final(message)).addr() == 0,
+            *final(adler) == if old(self).wrap == 0 { *old(adler) }
+                else { (old(self).wrap & 1) as core::ffi::c_ulong },
+            final(self).same_reset_work(old(self)),
+            final(self).wrap == old(self).wrap, final(self).wbits == old(self).wbits,
+            final(self).window == old(self).window,
+            final(self).error_message == old(self).error_message,
+            final(self).total == 0, final(self).mode == Mode::Head, final(self).next == 0,
+            final(self).len_table.codes == Codes::Fixed && final(self).len_table.bits == 0,
+            final(self).dist_table.codes == Codes::Fixed && final(self).dist_table.bits == 0,
+            final(self).checksum == 1, final(self).flags.0 == (old(self).flags.0 & 252u8) | 4u8,
+            final(self).gzip_flags == -1, final(self).dmax == 32768,
+            final(self).head.is_none(), final(self).back == usize::MAX,
+            final(self).bit_reader.valid(), final(self).bit_reader.cache_valid(),
+            final(self).bit_reader.clean_cache(), final(self).bit_reader.remaining() == 0,
+            final(self).bit_reader.source() == Seq::<u8>::empty(),
+            final(self).bit_reader.word() == 0, final(self).bit_reader.count() == 0,
+    ))]
+    pub(super) fn reset_keep_fields(
+        &mut self,
+        total_in: &mut core::ffi::c_ulong,
+        total_out: &mut core::ffi::c_ulong,
+        message: &mut *mut core::ffi::c_char,
+        adler: &mut core::ffi::c_ulong,
+    ) -> ReturnCode {
+        reset_state::keep(
+            total_in,
+            total_out,
+            &mut self.total,
+            message,
+            self.wrap,
+            adler,
+            &mut self.mode,
+            &mut self.next,
+            &mut self.len_table,
+            &mut self.dist_table,
+            &mut self.checksum,
+            &mut self.flags.0,
+            &mut self.gzip_flags,
+            &mut self.dmax,
+            &mut self.head,
+            &mut self.bit_reader,
+            &mut self.back,
+        )
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).window.valid(),
+        ensures final(self).same_reset_work(old(self)), final(self).same_reset_metadata(old(self)),
+            final(self).wrap == old(self).wrap, final(self).wbits == old(self).wbits,
+            final(self).window.valid(), final(self).window.have_spec() == 0,
+            final(self).window.next_spec() == 0, final(self).window.history() == Seq::<u8>::empty(),
+            final(self).window.capacity_spec() == old(self).window.capacity_spec(),
+            final(self).window.size_spec() == old(self).window.size_spec(),
+            final(self).window.pointer_spec() == old(self).window.pointer_spec(),
+            final(self).window.contents() == old(self).window.contents(),
+            final(self).window.storage_initialized() == old(self).window.storage_initialized(),
+            final(self).window.released() == old(self).window.released(),
+            final(self).window.owns_storage() == old(self).window.owns_storage(),
+            old(self).window.ring_valid() ==> final(self).window.ring_valid(),
+            final(self).error_message == None,
+    ))]
+    pub(super) fn reset_window(&mut self) {
+        reset_state::window(&mut self.window, &mut self.error_message);
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).window.valid(),
+        ensures result.is_ok() == crate::reset_config::accepted(bits),
+            final(self).same_reset_work(old(self)), final(self).same_reset_metadata(old(self)),
+            final(self).window.valid(),
+            final(self).window.capacity_spec() == old(self).window.capacity_spec(),
+            final(self).window.size_spec() == old(self).window.size_spec(),
+            final(self).window.pointer_spec() == old(self).window.pointer_spec(),
+            final(self).window.contents() == old(self).window.contents(),
+            final(self).window.storage_initialized() == old(self).window.storage_initialized(),
+            final(self).window.released() == old(self).window.released(),
+            final(self).window.owns_storage() == old(self).window.owns_storage(),
+            old(self).window.ring_valid() ==> final(self).window.ring_valid(),
+            match result {
+                Ok(()) => final(self).wrap as int == crate::reset_config::wrapper(bits)
+                    && final(self).wbits as int == crate::reset_config::width(bits)
+                    && final(self).window.have_spec() == 0 && final(self).window.next_spec() == 0
+                    && final(self).window.history() == Seq::<u8>::empty()
+                    && final(self).error_message == None,
+                Err(trace) => trace == (bits >= -15)
+                    && final(self).wrap == old(self).wrap && final(self).wbits == old(self).wbits
+                    && final(self).error_message == old(self).error_message
+                    && final(self).window.have_spec() == old(self).window.have_spec()
+                    && final(self).window.next_spec() == old(self).window.next_spec()
+                    && final(self).window.history() == old(self).window.history(),
+            },
+    ))]
+    pub(super) fn configure_reset_window(&mut self, bits: i32) -> Result<(), bool> {
+        reset_state::configure_window(
+            bits,
+            &mut self.wrap,
+            &mut self.wbits,
+            &mut self.window,
+            &mut self.error_message,
+        )
+    }
+
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>
         requires reader.len() == 0, writer.valid(),
         ensures result.mode == Mode::Head, result.wrap == 0, result.flags.0 == 4,

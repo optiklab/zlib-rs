@@ -1,4 +1,4 @@
-use super::DeflateStream;
+use super::DeflateStreamView;
 #[cfg(verus_keep_ghost)]
 use vstd::{prelude::*, raw_slice::PointsToSlice};
 
@@ -85,7 +85,7 @@ pub(super) proof fn append_direct_batch(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
-impl<'a> DeflateStream<'a> {
+impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     /// # Safety
     ///
     /// The queued Window bytes and available input/output must be valid and
@@ -115,6 +115,10 @@ impl<'a> DeflateStream<'a> {
                 old(self).next_in.addr() + old(self).avail_in <= old(self).next_out.addr()
                 || old(self).next_out.addr() + old(self).avail_out <= old(self).next_in.addr()),
         ensures
+            finish && !no_flush && old(self).state.stored_finish_fits(old(self).avail_in, old(self).avail_out)
+                ==> result && old(self).avail_out - final(self).avail_out
+                    == old(self).state.strstart as int - old(self).state.block_start + old(self).avail_in + 5,
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
             (Self {
                 next_in: old(self).next_in, avail_in: old(self).avail_in, total_in: old(self).total_in,
                 next_out: old(self).next_out, avail_out: old(self).avail_out, total_out: old(self).total_out,
@@ -171,6 +175,10 @@ impl<'a> DeflateStream<'a> {
         #[cfg(verus_keep_ghost)] output: Tracked<&mut PointsToSlice<u8>>,
     ) -> bool {
         #[cfg(verus_keep_ghost)]
+        verus_exec_expr!({
+            hide(super::State::stored_finish_fits);
+        });
+        #[cfg(verus_keep_ghost)]
         proof_decl! {
             let tracked destination = output.get();
             let ghost initial = *self;
@@ -191,7 +199,11 @@ impl<'a> DeflateStream<'a> {
             invariant
                 minimum > 0,
                 initial == *old(self),
+                mut_ref_future(initial.state) == mut_ref_future(self.state),
                 initial_output == *output@,
+                finish && !no_flush && initial.state.stored_finish_fits(initial.avail_in, initial.avail_out)
+                    ==> self.avail_in == initial.avail_in && self.avail_out == initial.avail_out
+                        && self.state.block_start == initial.state.block_start,
                 mut_ref_future(output@) == mut_ref_future(destination),
                 initial.state.window.values().len() == initial.state.window.capacity_spec(),
                 direct_batch(trace, initial.state.window.values(), initial.state.block_start as int, initial.state.strstart as int,
@@ -249,6 +261,17 @@ impl<'a> DeflateStream<'a> {
             decreases self.avail_out,
         ))]
         loop {
+            #[cfg(verus_keep_ghost)]
+            proof! {
+                assert(finish && !no_flush
+                    && initial.state.stored_finish_fits(initial.avail_in, initial.avail_out)
+                    ==> self.state.stored_direct_selection(
+                        self.avail_in, self.avail_out, minimum, no_flush, finish)
+                        == Some(((self.state.strstart as int - self.state.block_start + self.avail_in) as usize,
+                            (self.state.strstart as int - self.state.block_start) as usize, true))) by {
+                    reveal(super::State::stored_finish_fits);
+                }
+            }
             let Some((length, left, last)) = self.state.plan_stored_direct(
                 self.avail_in,
                 self.avail_out,
@@ -359,6 +382,7 @@ impl<'a> DeflateStream<'a> {
                 old(self).next_in.addr() + old(self).avail_in <= old(self).next_out.addr()
                 || old(self).next_out.addr() + old(self).avail_out <= old(self).next_in.addr()),
         ensures
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
             (Self {
                 next_in: old(self).next_in, avail_in: old(self).avail_in, total_in: old(self).total_in,
                 next_out: old(self).next_out, avail_out: old(self).avail_out, total_out: old(self).total_out,

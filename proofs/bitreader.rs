@@ -424,6 +424,37 @@ pub proof fn buffered_value(word: u64, width: u8)
     }
 }
 
+pub proof fn source_word(source: Seq<bool>) -> (word: u64)
+    requires source.len() <= 64,
+    ensures model::buffered_bits(word, source.len() as u8) == source,
+    decreases source.len(),
+{
+    if source.len() == 0 {
+        assert(model::buffered_bits(0, 0) =~= source);
+        0
+    } else {
+        let tail = source_word(source.skip(1));
+        let head = if source[0] { 1u64 } else { 0u64 };
+        let word = head | (tail << 1u64);
+        assert forall|index: int| 0 <= index < source.len() implies
+            #[trigger] model::buffered_bits(word, source.len() as u8)[index] == source[index] by {
+            let position = index as u64;
+            if index == 0 {
+                assert((word >> position) & 1 == head) by (bit_vector)
+                    requires position == 0, head <= 1, word == head | (tail << 1u64);
+            } else {
+                assert((word >> position) & 1 == (tail >> ((position - 1) as u64)) & 1)
+                    by (bit_vector) requires 1 <= position < 64, head <= 1,
+                        word == head | (tail << 1u64);
+                assert(model::buffered_bits(tail, source.skip(1).len() as u8)[index - 1]
+                    == source[index]);
+            }
+        }
+        assert(model::buffered_bits(word, source.len() as u8) =~= source);
+        word
+    }
+}
+
 pub proof fn numeric_field(word: u64, count: u8, width: u8,
     source: Seq<bool>, pending: Seq<bool>)
     requires width < 64, width <= count <= 64,

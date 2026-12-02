@@ -191,6 +191,24 @@ pub proof fn update_concatenation(a: int, b: int, left: Seq<u8>, right: Seq<u8>)
         by (nonlinear_arith);
 }
 
+pub proof fn scalar_concatenation(start: u32, left: Seq<u8>, right: Seq<u8>)
+    ensures
+        0 <= specs::scalar_update(start, left) <= u32::MAX,
+        specs::scalar_update(specs::scalar_update(start, left) as u32, right)
+            == specs::scalar_update(start, left + right),
+{
+    if left.len() == 0 {
+        assert(left + right == right);
+    } else {
+        update_components(specs::low(start), specs::high(start), left);
+        if right.len() == 0 {
+            assert(left + right == left);
+        } else {
+            update_concatenation(specs::low(start), specs::high(start), left, right);
+        }
+    }
+}
+
 // Independent requirement-facing properties: initial value and one RFC byte step.
 pub proof fn rfc_initial_value()
     ensures specs::checksum(Seq::empty()) == 1,

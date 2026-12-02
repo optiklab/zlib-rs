@@ -61,6 +61,46 @@ impl<'a, const N: usize> HashHead<'a, N> {
 impl<'a, const N: usize> HashHead<'a, N> {
     /// # Safety
     ///
+    /// `ptr` must own a disjoint writable allocation for `N` aligned `u16` cells.
+    #[cfg_attr(verus_keep_ghost, cfg_eval)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires self.valid(),
+            permission@.current().matches_range(ptr as *mut u16, 0, N as nat),
+            permission@.current().len() == N,
+            self.pointer_spec().addr() + 2 * N <= ptr.addr()
+                || ptr.addr() + 2 * N <= self.pointer_spec().addr(),
+        ensures result.valid(), result.pointer_spec() == ptr,
+            result.contents() == self.contents(), result.values() == self.values(),
+            result.owns_storage() == permission@.owned(),
+            result.released() == permission@.released(),
+    ))]
+    pub(crate) unsafe fn clone_to<'b>(
+        &self,
+        ptr: *mut [u16; N],
+        #[cfg(verus_keep_ghost)] mut permission: Tracked<StoragePermission<'b, u16>>,
+    ) -> HashHead<'b, N> {
+        #[cfg(verus_keep_ghost)]
+        proof! { broadcast use vstd::layout::group_layout_axioms; }
+        unsafe {
+            super::allocation_copy::copy_initialized_region(
+                self.as_ptr() as *const u16,
+                ptr as *mut u16,
+                N,
+                #[cfg(verus_keep_ghost)]
+                verus_exec_expr!(Tracked(self.permission.borrow().borrow())),
+                #[cfg(verus_keep_ghost)]
+                verus_exec_expr!(Tracked(permission.borrow_mut().borrow_mut())),
+            );
+            HashHead::from_ptr(
+                ptr,
+                #[cfg(verus_keep_ghost)]
+                permission,
+            )
+        }
+    }
+
+    /// # Safety
+    ///
     /// `ptr` must exclusively own an initialized array for `'a`.
     /// `N` must be a multiple of 64 in `256..=65536`.
     #[cfg_attr(verus_keep_ghost, cfg_eval)]

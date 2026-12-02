@@ -3,6 +3,100 @@ use vstd::prelude::*;
 
 verus! {
 
+pub(crate) proof fn prefix8_longest(left: Seq<u8>, right: Seq<u8>, count: nat)
+    requires left.len() == 8, right.len() == 8, model::longest(left, right, count),
+    ensures model::prefix8(left, right) == count,
+{}
+
+pub(crate) proof fn extend_matching_prefix(
+    left: Seq<u8>, right: Seq<u8>, prefix: nat, tail: nat,
+)
+    requires model::matching(left, right, prefix),
+        model::longest(left.skip(prefix as int), right.skip(prefix as int), tail),
+    ensures model::longest(left, right, prefix + tail),
+{
+    assert forall|index: int| 0 <= index < prefix + tail implies
+        #[trigger] left[index] == right[index] by {
+        if index >= prefix {
+            assert(left.skip(prefix as int)[index - prefix]
+                == right.skip(prefix as int)[index - prefix]);
+        }
+    }
+}
+
+pub(crate) proof fn ordered_self_chain(
+    prev: Seq<u16>, current: u16, limit: u16, budget: nat,
+)
+    requires 0 < prev.len() <= usize::MAX,
+        ((current as usize) & ((prev.len() - 1) as usize)) < prev.len(),
+        prev[((current as usize) & ((prev.len() - 1) as usize)) as int] == current,
+    ensures model::ordered_chain(prev, current, limit, budget),
+    decreases budget,
+{
+    reveal_with_fuel(model::ordered_chain, 1);
+    if budget > 1 && current > limit {
+        ordered_self_chain(prev, current, limit, (budget - 1) as nat);
+    }
+}
+
+pub(crate) proof fn recent_indices(width: usize, position: usize, earlier: usize)
+    requires model::hash_window_width(width as nat), earlier <= position < 65536,
+        position < earlier as int + width,
+    ensures position & ((width - 1) as usize) < width,
+        earlier & ((width - 1) as usize) < width,
+        earlier < position ==>
+            earlier & ((width - 1) as usize) != position & ((width - 1) as usize),
+{
+    assert(position & ((width - 1) as usize) < width
+        && earlier & ((width - 1) as usize) < width
+        && (earlier < position ==>
+            earlier & ((width - 1) as usize) != position & ((width - 1) as usize))) by (bit_vector)
+        requires earlier <= position, position < 65536,
+            position - earlier < width,
+            width == 512 || width == 1024 || width == 2048 || width == 4096
+                || width == 8192 || width == 16384 || width == 32768;
+}
+
+pub(crate) proof fn recent_link_insert(links: Seq<u16>, position: usize, previous: u16)
+    requires model::hash_window_width(links.len()), model::recent_links(links, position as nat),
+        position < 65536, previous < position,
+    ensures model::recent_links(links.update(
+        (position & ((links.len() - 1) as usize)) as int, previous), position as nat + 1),
+{
+    let width = links.len() as usize;
+    let mask = (width - 1) as usize;
+    recent_indices(width, position, position);
+    let after = links.update((position & mask) as int, previous);
+    assert forall|i: int| 1 <= i < position + 1 && position + 1 <= i + links.len() implies
+        (#[trigger] after[((i as usize) & mask) as int] as int) < i by {
+        recent_indices(width, position, i as usize);
+        if i < position {
+            assert((links[((i as usize) & mask) as int] as int) < i);
+        }
+    }
+}
+
+pub(crate) proof fn recent_ordered_chain(
+    links: Seq<u16>, upper: nat, current: u16, limit: u16, budget: nat,
+)
+    requires model::recent_links(links, upper), 0 < current < upper,
+        limit <= current, upper <= limit as int + links.len(),
+    ensures model::ordered_chain(links, current, limit, budget),
+    decreases current,
+{
+    reveal_with_fuel(model::ordered_chain, 1);
+    if budget > 1 {
+        let mask = (links.len() - 1) as usize;
+        let position = current as usize;
+        assert(position & mask <= mask) by (bit_vector);
+        let next = links[(position & mask) as int];
+        assert(next < current);
+        if next > limit {
+            recent_ordered_chain(links, upper, next, limit, (budget - 1) as nat);
+        }
+    }
+}
+
 pub(crate) proof fn window_consumed(
     input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat, count: nat,
 )
@@ -16,6 +110,128 @@ pub(crate) proof fn window_consumed(
         assert(-1 <= old_index < lookahead);
         assert(input[position + old_index] == window[start + old_index]);
     }
+}
+
+pub(crate) proof fn full_lz_search_window(
+    input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
+)
+    requires model::full_lz_window(input, window, start, position, lookahead),
+    ensures model::lz_window(input, window, start, position, lookahead),
+{
+    let readable = if lookahead < 258 { lookahead } else { 258 };
+    assert forall|i: int| 0 <= i < start + readable implies
+        window[i] == input[position - start + i] by {
+        assert(window.take((start + lookahead) as int)[i]
+            == input.subrange((position - start) as int, (position + lookahead) as int)[i]);
+    }
+    assert(window.take((start + readable) as int) =~=
+        input.subrange((position - start) as int, (position + readable) as int));
+}
+
+pub(crate) proof fn full_lz_advance(
+    input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat, count: nat,
+)
+    requires model::full_lz_window(input, window, start, position, lookahead), count <= lookahead,
+    ensures model::full_lz_window(input, window, start + count, position + count, (lookahead - count) as nat),
+{}
+
+pub(crate) proof fn full_lz_previous(
+    input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
+)
+    requires model::full_lz_window(input, window, start, position, lookahead), start > 0,
+    ensures position > 0, position <= input.len(),
+        model::full_lz_window(input, window, (start - 1) as nat, (position - 1) as nat, lookahead + 1),
+        window[start as int - 1] == input[position as int - 1],
+{
+    assert(window.take((start + lookahead) as int)[start as int - 1]
+        == input.subrange((position - start) as int, (position + lookahead) as int)[start as int - 1]);
+}
+
+pub(crate) proof fn full_lz_slide(
+    input: Seq<u8>, before: Seq<u8>, after: Seq<u8>,
+    start: nat, position: nat, lookahead: nat, width: nat,
+)
+    requires model::full_lz_window(input, before, start, position, lookahead),
+        width <= start, start + lookahead <= 2 * width,
+        before.len() == 2 * width, after.len() == before.len(),
+        after.take(width as int) == before.subrange(width as int, 2 * width as int),
+    ensures model::full_lz_window(input, after, (start - width) as nat, position, lookahead),
+{
+    let end = start - width + lookahead;
+    assert forall|i: int| 0 <= i < end implies
+        after[i] == input[position - (start - width) + i] by {
+        assert(0 <= i < width);
+        assert(0 <= width + i < start + lookahead);
+        assert(after[i] == after.take(width as int)[i]);
+        assert(after.take(width as int)[i]
+            == before.subrange(width as int, 2 * width as int)[i]);
+        assert(before.subrange(width as int, 2 * width as int)[i] == before[width + i]);
+        assert(before[width + i] == before.take((start + lookahead) as int)[width + i]);
+        assert(before.take((start + lookahead) as int)[width + i]
+            == input.subrange((position - start) as int, (position + lookahead) as int)[width + i]);
+        assert(input.subrange((position - start) as int, (position + lookahead) as int)[width + i]
+            == input[position - start + width + i]);
+    }
+    assert(after.take(end as int) =~=
+        input.subrange((position - (start - width)) as int, (position + lookahead) as int));
+}
+
+pub(crate) proof fn full_lz_previous_match(
+    input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
+    candidate: nat, count: nat,
+)
+    requires model::full_lz_window(input, window, start, position, lookahead),
+        candidate + 1 < start, start + 257 <= window.len(),
+        count <= 258, count <= lookahead + 1,
+        model::matching(window.subrange((start - 1) as int, (start + 257) as int),
+            window.subrange(candidate as int, (candidate + 258) as int), count),
+    ensures position > 0, 0 < start - 1 - candidate <= position - 1,
+        input.take((position - 1) as int)
+            + crate::match_copy_specs::repeated(input.take((position - 1) as int),
+                (start - 1 - candidate) as nat, count)
+            == input.take((position - 1 + count) as int),
+{
+    full_lz_previous(input, window, start, position, lookahead);
+    full_lz_search_window(input, window, (start - 1) as nat, (position - 1) as nat, lookahead + 1);
+    lz_window_history(input, window, (start - 1) as nat, candidate,
+        (position - 1) as nat, lookahead + 1, count);
+}
+
+pub(crate) proof fn full_lz_append(
+    input: Seq<u8>, before: Seq<u8>, after: Seq<u8>,
+    start: nat, position: nat, lookahead: nat, count: nat,
+)
+    requires model::full_lz_window(input, before, start, position, lookahead),
+        after.len() == before.len(), start + lookahead + count <= after.len(),
+        position + lookahead + count <= input.len(),
+        after.take((start + lookahead) as int) == before.take((start + lookahead) as int),
+        after.subrange((start + lookahead) as int, (start + lookahead + count) as int)
+            == input.subrange((position + lookahead) as int, (position + lookahead + count) as int),
+    ensures model::full_lz_window(input, after, start, position, lookahead + count),
+{
+    assert forall|i: int| 0 <= i < start + lookahead + count implies
+        after[i] == input[position - start + i] by {
+        if i < start + lookahead {
+            assert(after[i] == after.take((start + lookahead) as int)[i]);
+            assert(after.take((start + lookahead) as int)[i]
+                == before.take((start + lookahead) as int)[i]);
+            assert(before.take((start + lookahead) as int)[i]
+                == input.subrange((position - start) as int, (position + lookahead) as int)[i]);
+            assert(input.subrange((position - start) as int, (position + lookahead) as int)[i]
+                == input[position - start + i]);
+        } else {
+            let j = i - start - lookahead;
+            assert(0 <= j < count);
+            assert(after[i]
+                == after.subrange((start + lookahead) as int, (start + lookahead + count) as int)[j]);
+            assert(after.subrange((start + lookahead) as int, (start + lookahead + count) as int)[j]
+                == input.subrange((position + lookahead) as int, (position + lookahead + count) as int)[j]);
+            assert(input.subrange((position + lookahead) as int, (position + lookahead + count) as int)[j]
+                == input[position + lookahead + j]);
+        }
+    }
+    assert(after.take((start + lookahead + count) as int) =~=
+        input.subrange((position - start) as int, (position + lookahead + count) as int));
 }
 
 pub(crate) proof fn window_source(
@@ -121,6 +337,35 @@ pub(crate) proof fn window_history(
     assert forall|index: int| 0 <= index < count implies
         #[trigger] input[position + index] == input[position + index - distance] by {
         assert(left[index] == right[index]);
+    }
+    input_history(input, position, distance, count);
+}
+
+pub(crate) proof fn lz_window_history(
+    input: Seq<u8>, window: Seq<u8>, start: nat, candidate: nat,
+    position: nat, lookahead: nat, count: nat,
+)
+    requires model::lz_window(input, window, start, position, lookahead),
+        candidate < start, start + 258 <= window.len(), count <= 258, count <= lookahead,
+        model::matching(
+            window.subrange(start as int, (start + 258) as int),
+            window.subrange(candidate as int, (candidate + 258) as int), count),
+    ensures 0 < start - candidate <= position,
+        input.take(position as int)
+            + crate::match_copy_specs::repeated(
+                input.take(position as int), (start - candidate) as nat, count)
+            == input.take((position + count) as int),
+{
+    let readable = if lookahead < 258 { lookahead } else { 258 };
+    let physical = window.take((start + readable) as int);
+    let logical = input.subrange((position - start) as int, (position + readable) as int);
+    let distance = (start - candidate) as nat;
+    assert forall|i: int| 0 <= i < count implies
+        #[trigger] input[position + i] == input[position + i - distance] by {
+        assert(window.subrange(start as int, (start + 258) as int)[i]
+            == window.subrange(candidate as int, (candidate + 258) as int)[i]);
+        assert(physical[start + i] == logical[start + i]);
+        assert(physical[candidate + i] == logical[candidate + i]);
     }
     input_history(input, position, distance, count);
 }

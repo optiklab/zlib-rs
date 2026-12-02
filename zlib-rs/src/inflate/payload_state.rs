@@ -103,10 +103,17 @@ pub(crate) fn distance_step(code: Code, offset: &mut usize, extra: &mut usize) -
         bit_specs::cached_suffix(*final(word), *final(count), bit_specs::input_bits(input@).skip(8 * result.0 as int)),
         bit_specs::cached_suffix(*old(word), *old(count), Seq::empty()) ==>
             bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
+        *old(count) as int + 8 * input.len() >= 15 ==> result.1.is_some(),
+        forall|lengths: Seq<u16>, used: nat|
+            #[trigger] linked::table(h::Alphabet::LiteralLengths, lengths, width as nat, used, table@)
+                ==> (forall|symbol: int| #[trigger] decode::source_prefix(lengths, symbol,
+                    bit_specs::buffered_bits(*old(word), *old(count)) + bit_specs::input_bits(input@))
+                    ==> result.1.is_some()),
         match result.1 {
             Some(mode) => matches!(mode, Mode::Lit | Mode::Type | Mode::Bad | Mode::LenExt),
             None => result.0 == input.len() && *final(back) == 0
-                && *final(length) == *old(length) && *final(extra) == *old(extra),
+                && *final(length) == *old(length) && *final(extra) == *old(extra)
+                && *final(count) < 15,
         },
 ))]
 pub(crate) fn read_literal(

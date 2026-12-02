@@ -10,14 +10,14 @@ mod stored_allocator_cases;
 
 verus! {
 
-spec fn capacity_sum(outputs: Seq<Writer<'_>>) -> int
+pub(super) open spec fn capacity_sum(outputs: Seq<Writer<'_>>) -> int
     decreases outputs.len(),
 {
     if outputs.len() == 0 { 0 }
     else { capacity_sum(outputs.drop_last()) + outputs.last().capacity_spec() }
 }
 
-spec fn output_bytes(outputs: Seq<Writer<'_>>) -> Seq<u8>
+pub(super) open spec fn output_bytes(outputs: Seq<Writer<'_>>) -> Seq<u8>
     decreases outputs.len(),
 {
     if outputs.len() == 0 { Seq::empty() }
@@ -219,7 +219,7 @@ fn supplied_copy_call_schedule<'a>(
 }
 
 #[verifier::prophetic]
-spec fn same_storage(output: Writer<'_>, supplied: Writer<'_>) -> bool {
+pub(super) open spec fn same_storage(output: Writer<'_>, supplied: Writer<'_>) -> bool {
     output.pointer_spec() == supplied.pointer_spec()
         && output.capacity_spec() == supplied.capacity_spec()
         && output.released() == supplied.released()
@@ -2140,7 +2140,7 @@ fn drain_supplied_input<'a>(
     (retired, remaining)
 }
 
-proof fn output_bytes_concat(left: Seq<Writer<'_>>, right: Seq<Writer<'_>>)
+pub(super) proof fn output_bytes_concat(left: Seq<Writer<'_>>, right: Seq<Writer<'_>>)
     ensures output_bytes(left + right) == output_bytes(left) + output_bytes(right),
     decreases right.len(),
 {

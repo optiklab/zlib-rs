@@ -11,7 +11,7 @@ use vstd::{prelude::*, raw_slice::PointsToSlice};
 // between the two can work without UB.
 #[repr(C)]
 #[cfg_attr(verus_keep_ghost, verus_verify)]
-pub struct DeflateStream<'a> {
+pub struct DeflateStreamView<'a, 'storage> {
     pub(crate) next_in: *mut crate::c_api::Bytef,
     pub(crate) avail_in: crate::c_api::uInt,
     pub(crate) total_in: crate::c_api::z_size,
@@ -19,15 +19,150 @@ pub struct DeflateStream<'a> {
     pub(crate) avail_out: crate::c_api::uInt,
     pub(crate) total_out: crate::c_api::z_size,
     pub(crate) msg: *const core::ffi::c_char,
-    pub(crate) state: &'a mut State<'a>,
+    pub(crate) state: &'a mut State<'storage>,
     pub(crate) alloc: Allocator<'a>,
     pub(crate) data_type: core::ffi::c_int,
     pub(crate) adler: crate::c_api::z_checksum,
     pub(crate) reserved: crate::c_api::uLong,
 }
 
+/// Preserves the existing API's coupled view and storage lifetime.
+pub type DeflateStream<'a> = DeflateStreamView<'a, 'a>;
+
+#[derive(Debug, PartialEq, Eq)]
 #[cfg_attr(verus_keep_ghost, verus_verify)]
-impl<'a> DeflateStream<'a> {
+pub(super) enum Entry {
+    Error(crate::ReturnCode),
+    Stored,
+    Other,
+}
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        ensures *final(self) == *old(self),
+            *final(self).state == *old(self).state,
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
+            result == if old(self).next_out.addr() == 0
+            || (old(self).avail_in != 0 && old(self).next_in.addr() == 0)
+            || (old(self).state.status == super::state::Status::Finish && flush != 4) {
+            Entry::Error(crate::ReturnCode::StreamError)
+        } else if old(self).avail_out == 0 {
+            Entry::Error(crate::ReturnCode::BufError)
+        } else if old(self).state.wrap == 0 && old(self).state.level == 0
+            && old(self).state.lookahead == 0 && old(self).state.bit_writer.bits_valid == 0
+            && matches!(old(self).state.status,
+                super::state::Status::Init | super::state::Status::Busy | super::state::Status::Finish)
+            && (flush == 0 || flush == 4) {
+            Entry::Stored
+        } else {
+            Entry::Other
+        },
+    ))]
+    pub(super) fn classify_entry(&mut self, flush: i8) -> Entry {
+        if self.next_out as usize == 0
+            || (self.avail_in != 0 && self.next_in as usize == 0)
+            || (matches!(self.state.status, super::state::Status::Finish) && flush != 4)
+        {
+            Entry::Error(crate::ReturnCode::StreamError)
+        } else if self.avail_out == 0 {
+            Entry::Error(crate::ReturnCode::BufError)
+        } else if self.state.wrap == 0
+            && self.state.level == 0
+            && self.state.lookahead == 0
+            && self.state.bit_writer.bits_valid == 0
+            && matches!(
+                self.state.status,
+                super::state::Status::Init
+                    | super::state::Status::Busy
+                    | super::state::Status::Finish
+            )
+            && matches!(flush, 0 | 4)
+        {
+            Entry::Stored
+        } else {
+            Entry::Other
+        }
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).state.bit_writer.pending.valid(), old(self).state.sym_buf.valid(),
+            -2 <= old(self).state.wrap <= 2,
+        ensures result == crate::ReturnCode::Ok,
+            final(self).total_in == 0, final(self).total_out == 0,
+            final(self).msg == core::ptr::null::<core::ffi::c_char>(),
+            final(self).data_type == crate::c_api::Z_UNKNOWN,
+            final(self).state.wrap == if old(self).state.wrap < 0 {
+                -old(self).state.wrap
+            } else { old(self).state.wrap as int },
+            final(self).state.status == if final(self).state.wrap == 2 {
+                super::state::Status::GZip
+            } else { super::state::Status::Init },
+            final(self).state.crc_fold == if final(self).state.wrap == 2 {
+                *initial_crc
+            } else { old(self).state.crc_fold },
+            final(self).adler == if final(self).state.wrap == 2 {
+                crate::CRC32_INITIAL_VALUE as crate::c_api::z_checksum
+            } else { crate::ADLER32_INITIAL_VALUE as crate::c_api::z_checksum },
+            final(self).state.last_flush == -2, final(self).state.block_initialized(),
+            final(self).state.bit_writer.valid(), final(self).state.bit_writer.bits_valid == 0,
+            final(self).state.bit_writer.bit_buffer == 0,
+            final(self).state.bit_writer.pending.valid(),
+            final(self).state.bit_writer.pending.out_spec() == 0,
+            final(self).state.bit_writer.pending.pending_spec() == 0,
+            final(self).state.bit_writer.pending.contents() == old(self).state.bit_writer.pending.contents(),
+            final(self).state.bit_writer.pending.pointer_spec() == old(self).state.bit_writer.pending.pointer_spec(),
+            final(self).state.bit_writer.pending.capacity_spec() == old(self).state.bit_writer.pending.capacity_spec(),
+            final(self).state.bit_writer.pending.released() == old(self).state.bit_writer.pending.released(),
+            final(self).state.bit_writer.pending.owns_storage() == old(self).state.bit_writer.pending.owns_storage(),
+            final(self).state.sym_buf.pointer_spec() == old(self).state.sym_buf.pointer_spec(),
+            final(self).state.sym_buf.capacity_spec() == old(self).state.sym_buf.capacity_spec(),
+            final(self).state.sym_buf.owns_storage() == old(self).state.sym_buf.owns_storage(),
+            final(self).state.sym_buf.released() == old(self).state.sym_buf.released(),
+            (State {
+                wrap: old(self).state.wrap, status: old(self).state.status,
+                crc_fold: old(self).state.crc_fold, last_flush: old(self).state.last_flush,
+                ..*final(self).state
+            }).same_non_tree_state(old(self).state),
+            (Self {
+                total_in: old(self).total_in, total_out: old(self).total_out,
+                msg: old(self).msg, data_type: old(self).data_type, adler: old(self).adler,
+                state: old(self).state, ..*final(self)
+            }) == *old(self),
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
+    ))]
+    pub(super) fn reset_keep_with_crc(
+        &mut self,
+        initial_crc: &crate::crc32::Crc32Fold,
+    ) -> crate::ReturnCode {
+        self.total_in = 0;
+        self.total_out = 0;
+        self.msg = core::ptr::null_mut();
+        self.data_type = crate::c_api::Z_UNKNOWN;
+
+        let state = &mut self.state;
+        state.bit_writer.pending.reset_keep();
+
+        // Finishing a wrapped stream negates its wrap value.
+        if state.wrap < 0 {
+            state.wrap = -state.wrap;
+        }
+        state.status = match state.wrap {
+            2 => super::state::Status::GZip,
+            _ => super::state::Status::Init,
+        };
+        self.adler = match state.wrap {
+            2 => {
+                state.crc_fold = *initial_crc;
+                crate::CRC32_INITIAL_VALUE as _
+            }
+            _ => crate::ADLER32_INITIAL_VALUE as _,
+        };
+        state.last_flush = -2;
+        state.zng_tr_init();
+        crate::ReturnCode::Ok
+    }
+
     /// # Safety
     ///
     /// The selected initialized Window/input prefixes and writable output must
@@ -58,6 +193,7 @@ impl<'a> DeflateStream<'a> {
                 state: old(self).state, ..*final(self)
             }) == *old(self),
             (State { block_start: old(self).state.block_start, ..*final(self).state }) == *old(self).state,
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
             result as int == length as int - vstd::math::min(left as int, length as int),
             final(self).state.block_start == old(self).state.block_start + length - result,
             final(self).avail_in as int + result == old(self).avail_in,
@@ -365,13 +501,13 @@ impl<'a> DeflateStream<'a> {
 
 #[cfg(verus_keep_ghost)]
 verus! {
-impl<'a> DeflateStream<'a> {
+impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     #[verifier::prophetic]
     pub(super) open spec fn same_non_input_fields(&self, before: &Self) -> bool {
         Self {
             next_in: before.next_in, avail_in: before.avail_in,
             total_in: before.total_in, state: before.state, ..*self
-        } == *before
+        } == *before && mut_ref_future(self.state) == mut_ref_future(before.state)
     }
 
     #[verifier::prophetic]
@@ -381,7 +517,7 @@ impl<'a> DeflateStream<'a> {
             total_in: before.total_in,
             next_out: before.next_out, avail_out: before.avail_out,
             total_out: before.total_out, ..*self
-        } == *before
+        } == *before && mut_ref_future(self.state) == mut_ref_future(before.state)
     }
 
     #[verifier::prophetic]
@@ -389,13 +525,13 @@ impl<'a> DeflateStream<'a> {
         Self {
             next_out: before.next_out, avail_out: before.avail_out,
             total_out: before.total_out, state: before.state, ..*self
-        } == *before
+        } == *before && mut_ref_future(self.state) == mut_ref_future(before.state)
     }
 }
 }
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
-impl<'a> DeflateStream<'a> {
+impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     /// Appends input to stored-block history without a wrapper checksum.
     ///
     /// # Safety

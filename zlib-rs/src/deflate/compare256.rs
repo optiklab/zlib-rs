@@ -1,13 +1,30 @@
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
+
 #[cfg(test)]
 const MAX_COMPARE_SIZE: usize = 256;
 
-pub fn compare256_slice(src0: &[u8], src1: &[u8]) -> usize {
-    let src0 = first_chunk::<_, 256>(src0).unwrap();
-    let src1 = first_chunk::<_, 256>(src1).unwrap();
+#[cfg_attr(verus_keep_ghost, cfg_eval)]
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    requires src0.len() >= 256, src1.len() >= 256,
+    ensures result <= 256,
+        crate::encoder_match_prefix_specs::longest(src0@.take(256), src1@.take(256), result as nat),
+))]
+pub(crate) fn compare256_slice(src0: &[u8], src1: &[u8]) -> usize {
+    #[cfg(target_arch = "x86")]
+    {
+        super::match_prefix::compare(&src0[..256], &src1[..256])
+    }
+    #[cfg(not(target_arch = "x86"))]
+    {
+        let src0 = first_chunk::<_, 256>(src0).unwrap();
+        let src1 = first_chunk::<_, 256>(src1).unwrap();
 
-    compare256(src0, src1)
+        compare256(src0, src1)
+    }
 }
 
+#[cfg(not(target_arch = "x86"))]
 fn compare256(src0: &[u8; 256], src1: &[u8; 256]) -> usize {
     #[cfg(feature = "avx512")]
     #[cfg(target_arch = "x86_64")]
@@ -44,6 +61,7 @@ pub fn compare256_rle_slice(byte: u8, src: &[u8]) -> usize {
 }
 
 #[inline]
+#[cfg(not(target_arch = "x86"))]
 pub const fn first_chunk<T, const N: usize>(slice: &[T]) -> Option<&[T; N]> {
     if slice.len() < N {
         None
@@ -56,6 +74,7 @@ pub const fn first_chunk<T, const N: usize>(slice: &[T]) -> Option<&[T; N]> {
 
 mod rust {
 
+    #[cfg(any(test, not(target_arch = "x86")))]
     pub fn compare256(src0: &[u8; 256], src1: &[u8; 256]) -> usize {
         crate::deflate::match_prefix::compare(src0, src1)
     }
@@ -66,6 +85,32 @@ mod rust {
         assert!(src.len() >= 256, "too short {}", src.len());
 
         crate::deflate::match_prefix::rle(byte, &src[..256])
+    }
+
+    #[test]
+    fn test_compare256_slice_prefix_and_suffix() {
+        let left = [b'a'; 258];
+        let mut right = left;
+        right[257] = b'b';
+        assert_eq!(super::compare256_slice(&left[1..], &right[1..]), 256);
+        for (index, expected) in [(256, 255), (2, 1), (1, 0)] {
+            right[index] = b'b';
+            assert_eq!(super::compare256_slice(&left[1..], &right[1..]), expected);
+        }
+    }
+
+    #[test]
+    fn test_compare256_slice_rejects_short_inputs() {
+        for length in [0, 255] {
+            assert!(std::panic::catch_unwind(|| {
+                super::compare256_slice(&[0; 256][..length], &[0; 256])
+            })
+            .is_err());
+            assert!(std::panic::catch_unwind(|| {
+                super::compare256_slice(&[0; 256], &[0; 256][..length])
+            })
+            .is_err());
+        }
     }
 
     #[test]
@@ -187,6 +232,189 @@ mod rust {
                     crate::deflate::match_prefix::word8(&bytes),
                     u64::from_le_bytes(bytes)
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn test_owned_window_word8_offsets() {
+        for window_bits in 8..=15 {
+            let capacity = 2 * (1usize << window_bits);
+            let mut bytes: Vec<u8> = (0..capacity)
+                .map(|index| (index.wrapping_mul(73) ^ (index >> 8)) as u8)
+                .collect();
+            let window = unsafe {
+                crate::deflate::window::Window::from_raw_parts(bytes.as_mut_ptr(), window_bits)
+            };
+            for offset in [0, 1, 7, 8, 255, capacity - 8] {
+                let expected = u64::from_le_bytes(bytes[offset..offset + 8].try_into().unwrap());
+                assert_eq!(unsafe { window.read_word8(offset) }, expected);
+                for mismatch in 0..=8 {
+                    let mut scan: [u8; 8] = bytes[offset..offset + 8].try_into().unwrap();
+                    if mismatch < 8 {
+                        scan[mismatch] ^= 1;
+                    }
+                    let expected = if mismatch == 8 { None } else { Some(mismatch) };
+                    assert_eq!(
+                        unsafe { window.match_prefix8(u64::from_le_bytes(scan), offset) },
+                        expected
+                    );
+                }
+            }
+            for (offset, len) in [
+                (0, 0),
+                (capacity, 0),
+                (0, capacity),
+                (1, 256),
+                (capacity - 256, 256),
+            ] {
+                assert_eq!(
+                    unsafe { window.read_range(offset, len) },
+                    &bytes[offset..offset + len]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_match_chain_limits_and_exhaustion() {
+        let prev = [3, 2, 1, 0];
+        for (mut current, mut chain, expected_current, expected_chain, continues) in [
+            (u16::MAX, 2, 0, 1, false),
+            (6, 0, 1, u16::MAX, true),
+            (u16::MAX, 1, u16::MAX, 0, false),
+        ] {
+            assert_eq!(
+                crate::deflate::match_prefix::next_chain(&prev, 3, &mut current, &mut chain, 0,),
+                continues
+            );
+            assert_eq!((current, chain), (expected_current, expected_chain));
+        }
+    }
+
+    #[test]
+    fn test_owned_prefix_chain_search() {
+        let mut bytes = [0; 512];
+        bytes[3] = 1;
+        let window =
+            unsafe { crate::deflate::window::Window::from_raw_parts(bytes.as_mut_ptr(), 8) };
+        let mut prev = [0; 256];
+        prev[0] = 500;
+        prev[2] = 1;
+        prev[3] = 2;
+        prev[17] = 500;
+        for (mut chain, expected, expected_current, expected_chain) in
+            [(4, Some(2), 1, 2), (3, Some(2), 1, 1), (2, None, 2, 0)]
+        {
+            let mut current = 3;
+            assert_eq!(
+                unsafe { window.find_prefix(&prev, 253, 1, 0, &mut current, &mut chain, 0) },
+                expected
+            );
+            assert_eq!((current, chain), (expected_current, expected_chain));
+        }
+        let mut cyclic = prev;
+        cyclic[3] = 3;
+        let mut current = 3;
+        let mut chain = 0;
+        assert_eq!(
+            unsafe { window.find_prefix(&cyclic, 253, 1, 0, &mut current, &mut chain, 0) },
+            None
+        );
+        assert_eq!((current, chain), (3, 0));
+        for (initial, match_offset, limit) in [(4, 0, 0), (4, 0, 4), (4, 0, 5), (5, 1, 1)] {
+            let mut current = initial;
+            let mut chain = 7;
+            assert_eq!(
+                unsafe {
+                    window.find_prefix(&prev, 253, 1, match_offset, &mut current, &mut chain, limit)
+                },
+                Some(0)
+            );
+            assert_eq!((current, chain), (initial, 7));
+        }
+    }
+
+    #[test]
+    fn test_owned_probe_chain_search() {
+        let mut bytes = [0; 512];
+        bytes[3] = 1;
+        let window =
+            unsafe { crate::deflate::window::Window::from_raw_parts(bytes.as_mut_ptr(), 8) };
+        let mut prev = [0; 256];
+        prev[0] = 500;
+        prev[2] = 1;
+        prev[3] = 2;
+        prev[17] = 500;
+        for (mut chain, expected_current, expected_chain) in [(3, 1, 0), (4, 0, 1)] {
+            let mut current = 3;
+            assert!(!unsafe { window.find_probe(&prev, 253, 251, 0, &mut current, &mut chain, 0) });
+            assert_eq!((current, chain), (expected_current, expected_chain));
+        }
+        let mut current = 3;
+        let mut chain = 0;
+        let mut cyclic = prev;
+        cyclic[3] = 3;
+        assert!(!unsafe { window.find_probe(&cyclic, 253, 251, 0, &mut current, &mut chain, 0) });
+        assert_eq!((current, chain), (3, 0));
+
+        for (initial, match_offset, limit) in [(4, 0, 0), (4, 0, 4), (4, 0, 5), (5, 1, 1)] {
+            let mut current = initial;
+            let mut chain = 7;
+            assert!(unsafe {
+                window.find_probe(
+                    &prev,
+                    253,
+                    251,
+                    match_offset,
+                    &mut current,
+                    &mut chain,
+                    limit,
+                )
+            });
+            assert_eq!((current, chain), (initial, 7));
+        }
+    }
+
+    #[cfg(target_arch = "x86")]
+    #[test]
+    fn test_owned_match_length() {
+        for distance in [1, 7, 254] {
+            for mismatch in [2, 7, 8, 255, 257, 258] {
+                let mut bytes = [0; 512];
+                let scan = 254;
+                let candidate = scan - distance;
+                if mismatch < 258 {
+                    bytes[scan + mismatch] = 1;
+                }
+                let window = unsafe {
+                    crate::deflate::window::Window::from_raw_parts(bytes.as_mut_ptr(), 8)
+                };
+                assert_eq!(unsafe { window.match_length(scan, candidate) }, mismatch);
+                assert_eq!(unsafe { window.match_length(scan, scan) }, 258);
+            }
+        }
+    }
+
+    #[test]
+    fn test_owned_window_end_probe() {
+        for start_mismatch in [false, true] {
+            for end_mismatch in [false, true] {
+                let mut bytes = [0; 512];
+                if start_mismatch {
+                    bytes[0] = 1;
+                }
+                if end_mismatch {
+                    bytes[251] = 1;
+                }
+                let window = unsafe {
+                    crate::deflate::window::Window::from_raw_parts(bytes.as_mut_ptr(), 8)
+                };
+                assert_eq!(
+                    unsafe { window.probe_matches(253, 0, 251) },
+                    !start_mismatch && !end_mismatch
+                );
+                assert!(unsafe { window.probe_matches(253, 253, 251) });
             }
         }
     }

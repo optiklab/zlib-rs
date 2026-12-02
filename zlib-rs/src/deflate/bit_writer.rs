@@ -665,6 +665,10 @@ impl<'a> BitWriter<'a> {
             1 <= final(self).bits_used <= 8,
             final(self).bits_used as int == if old(self).bits_valid == 0 { 8 }
                 else { (old(self).bits_valid as int - 1) % 8 + 1 },
+            forall|i: int| 0 <= i < old(self).pending.capacity_spec()
+                && (i < old(self).pending.out_spec() as int + old(self).pending.pending_spec()
+                    || old(self).pending.out_spec() as int + final(self).pending.pending_spec() <= i) ==>
+                #[trigger] final(self).pending.contents()[i] == old(self).pending.contents()[i],
     ))]
     pub(crate) fn emit_align(&mut self) {
         debug_assert!(self.bits_valid <= 64);

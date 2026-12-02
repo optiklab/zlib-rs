@@ -1,8 +1,262 @@
 # Local Verus changes: technical contribution record
 
-Recorded through November 28, 2026. These are engineering notes and reproducible
+Recorded through December 2, 2026. These are engineering notes and reproducible
 evidence for a later human-authored contribution, not an upstream PR description,
 soundness endorsement or claim of whole-library verification.
+
+Current checkpoint development connects actual State/Window construction and
+reset to a finite phase-bounded header schedule and the payload/trailer schedule.
+Unrestricted roots/exact replays pass2689/0 x64 and2846/0 x86. Header-control
+composition uses existing one-step lemmas rather than recursive expansion that
+exceeded rlimit40. The typed stored-header fragment focuses4/0, finite schedule
+2/0 and constructor3/0. Native matrices pass. The progress mutation correctly
+fails at an explicit phase assertion, earlier than the runner expected; a
+versioned runner corrects only that diagnostic. Its interrupted complete x86
+run is being repeated in fresh evidence. Final audit promotion is pending.
+Two sufficient header fallbacks and a sufficient final payload fallback remain
+explicit; arbitrary cross-phase header offers and API acquisition are not proved.
+
+Latest scoped empty-exit/two-byte-header audit qualifies2689/0 x64 and2836/0
+x86 roots/exact pins,510 inputs,10/66 controls,38760 control-input hashes and34
+guarded native records/thirty-two nonempty test commands. Receipt: session
+`files\zlib-header-development\zlib-header-use-case-audit.json`.
+The actual empty-output settlement focuses1/0 on each width, preserving opaque
+CRC state and exact public accounting/Window ownership. Public dispatch uses
+it only on x86 non-Adler empty-output exits; x64 SIMD behavior is unchanged.
+Typed RFC1950 header resupply focuses5/0 after explicit zero-modulo and Reader
+source joins. Thirty-eight equivalent/negative pairs pass, including checksum,
+header status and consumed-input controls. Native fragmented-header behavior
+was captured before the production change and passes afterward on both widths.
+No compiler/model/trust or rlimit change was needed. Finite header scheduling,
+header-to-payload composition, raw acquisition, complete teardown and external
+independent approval remain outside this qualified result.
+
+Preceding scoped constructed payload/trailer I/O audit qualifies2688/0 x64
+and2830/0 x86 roots/exact pins,510 inputs,8/60 controls,34680 control-input
+hashes and30 guarded native records/twenty-eight nonempty test commands.
+Receipt: session
+`files\zlib-constructed-streaming-development\zlib-constructed-streaming-use-case-audit.json`.
+The constructor composition focuses3/0 on its first attempt. Actual
+State/Window initialization, reset and header/prefix decoding establish the
+cross-phase loop invariant; no ready decoder State is supplied. Whole output,
+retired/unused Writer suffixes, exact terminal metadata and borrowed Window
+padding/release authority compose with existing contracts. Thirty-four
+equivalent/negative pairs pass, including the constructed input-total control.
+Physical resources remain explicit; raw acquisition, complete teardown,
+header fragmentation and independent approval are not claimed.
+
+Preceding scoped payload/trailer I/O audit qualifies2688/0 x64 and2827/0 x86
+roots/exact pins,510 inputs,8/58 controls,33660 control-input hashes and30
+guarded native records/twenty-eight nonempty test commands. Receipt: session
+`files\zlib-streaming-development\zlib-streaming-use-case-audit.json`.
+The phase join, typed trailer resupply, unified transition and finite schedule
+focus4/0,5/0,1/0,2/0. Prefix input offers no longer leave a payload byte:
+completion can enter Check with0..3 cached trailer bytes and continue across
+zero/partial input, including zero-capacity output, without double accounting.
+Composition caught an initial pending predicate that incorrectly required
+public avail_in=0 while installing replacement input. Pending decoder state
+is now independent of the replacement offer; the partial-payload exit retains
+its explicit avail_in=0 guarantee. A nonzero trailer-consumption negative
+rejects4/1. The original loop resource-limit failure is retained, not counted
+as semantic evidence; no rlimit/compiler/model/trust change was needed.
+Supplied State/resources, live Window and sufficient final fallback remain
+explicit premises; header fragmentation/public API acquisition are not proved.
+
+Preceding scoped I/O-prefix audit qualifies2688/0 x64 and2815/0 x86 roots/exact
+pins,510 inputs,8/50 controls,29580 control-input hashes and26 guarded native
+records/twenty-four nonempty test commands. Receipt: session
+`files\zlib-io-prefixes-development\zlib-io-prefixes-use-case-audit.json`.
+The generic partial step focuses4/0 and finite prefix schedule2/0, both on
+their first runs. Existing physical-read, stored-copy, Adler concatenation
+and typed-field contracts compose for arbitrary zero/insufficient I/O.
+The schedule deliberately leaves one payload byte for a final sufficient
+call; this restriction is explicit rather than an arbitrary-stream claim.
+Twenty-nine equivalent/negative pairs pass, including actual progress and
+copied-amount mutations. No compiler/model/trust or rlimit change was needed.
+Three session-owned generated scratch roots were hash-preservingly archived
+off Q:; shared caches and unrelated work were untouched.
+
+Preceding scoped constructed-schedule audit qualifies2688/0 x64 and2809/0 x86
+roots/exact pins,510 inputs,8/44 controls,26520 control-input hashes and22
+guarded native records/twenty nonempty test commands. Receipt: session
+`files\zlib-constructed-schedule-development\zlib-constructed-schedule-use-case-audit.json`.
+Actual State/Window initialization and header decoding establish the output
+loop's invariant from supplied input/Window loans and empty Writers.
+Construction focuses3/0; explicit last-bit reasoning and singleton sequence
+unfolding connect the first decoded prefix to the remaining loop output.
+The existing output-concatenation lemma is exported to the parent proof module,
+without changing its contract/body. Returned State preserves borrowed Window
+release authority, while retired/unused Writers and whole output remain exact.
+No new candidate, trust, weakened contract or resource-budget change was
+needed. Raw acquisition, complete teardown and independent approval remain
+outside this boundary.
+
+Preceding scoped output-schedule audit qualifies2688/0 x64 and2806/0 x86
+roots/exact pins,510 inputs,8/42 controls,25500 control-input hashes and22
+guarded native records/twenty nonempty test commands. Receipt: session
+`files\zlib-schedule-development\zlib-schedule-use-case-audit.json`.
+A finite sufficient-capacity output list supplies a decreasing measure even
+when individual calls offer zero capacity. Existing sequence/storage
+specifications are exposed to the parent proof module without changing their
+definitions. Explicit physical values-to-subrange and suffix reassociation
+connect caller pointer resupply to actual Reader input; no new pointer axiom
+or trusted operation is introduced. Fragment focus4/0 and loop focus2/0
+compose with the existing final continuation in a10/0 group.
+Twenty-five equivalent/negative pairs pass, including a loop-progress
+mutation rejected by its invariant. Failed development diagnostics remain
+retained. Public acquisition, arbitrary input scheduling and independent
+approval remain separate obligations.
+
+Preceding scoped output-resupply audit qualifies2688/0 x64 and2800/0 x86
+roots/exact pins,510 inputs,8/36 controls,22440 control-input hashes and22
+guarded native records/twenty nonempty test commands. Receipt: session
+`files\zlib-output-development\zlib-output-use-case-audit.json`.
+Actual typed-stream prefix settlement and output resumption compose without
+new trusted operations. Explicit extensional equalities connect Writer prefix
+bytes to Adler and the exact32-bit trailer to its parsed identifier.
+`layout_for_type_is_valid` must be called in executable, not proof, mode.
+Caller resupply reconstructs the remaining pointer from its supplied physical
+owner; slice pointer-shape contracts are not promoted to provenance/identity
+contracts. State/Window construction and four-owner recovery are checked.
+Failed focused attempts and a generated-root disk-full failure are retained.
+A session-local C:-generated-root focus runner avoids further Q: scratch
+growth; candidate, solver, accepted contracts and rlimit40 are unchanged.
+General schedules, raw message publication, dispatcher/ABI acquisition and
+independent approval remain outside this scoped result.
+
+Preceding scoped typed-member audit qualifies2687/0 x64 and2784/0 x86 roots/exact
+pins,510 inputs,6/28 controls,17340 control-input hashes and18 guarded native
+records/sixteen nonempty test commands. Receipt: session
+`files\zlib-typed-development\zlib-typed-use-case-audit.json`.
+Native-used status publication and the actual typed stream compose with
+bounded x86 stored decoding and State construction. Both physical I/O owners
+are recovered after resolving the typed State loan. The supplied allocator
+remains an opaque value without callback invocation or allocation assumptions.
+No new trusted operation or compiler change is needed. A positive control's
+OR-zero identity was not automatically discharged; an add-zero control passes
+the unchanged contract. Failed/interrupted v1 evidence is retained separately
+from the accepted v2 controls. Raw message publication, public dispatcher/ABI
+acquisition and independent approval remain outside this boundary.
+
+Preceding scoped actual-stream audit qualifies2686/0 x64 and2776/0 x86 roots/exact
+pins,510 inputs,4/22 controls,13260 control-input hashes and18 guarded native
+records/sixteen nonempty test commands. Receipt: session
+`files\inflate-stream-development\inflate-stream-use-case-audit.json`.
+Separate view/storage lifetimes follow the existing encoder stream pattern,
+while the public alias retains its coupled lifetime and C layout. Native-used
+entry and x86 Adler exit methods bind proofs to real stream fields, preserving
+unrelated metadata, the mutable State loan and physical Window frames.
+An unsupported `*mut T::is_null` call was replaced by equivalent thin-pointer
+address comparisons, without adding an external specification. The failed
+frontend probe is preserved. Candidate, trusted model and rlimit40 are
+unchanged. Typed-stream field binding does not establish raw C-header or
+allocator acquisition, complete dispatcher induction or independent approval.
+
+Preceding scoped two-call audit qualifies2685/0 x64 and2774/0 x86 roots/exact
+pins,509 inputs,2/18 controls,10180 control-input hashes and18 guarded native
+records/sixteen nonempty test commands. Receipt: session
+`files\zlib-split-development\zlib-split-use-case-audit.json`.
+Actual State/Window construction, initialization, partial-trailer retention,
+resupply and five physical-owner recoveries compose without extra trust.
+`Window::history_frame` now exports the physical storage extent. Existing ring
+invariants permit next==size; empty appends normalize that cursor, so the
+resumption contract uses its actual modulo result. Mutable output recovery
+frames pointer/range/contents rather than opaque capability identity.
+The failed empty-Window streaming premise was replaced by actual live Window
+construction, not a runtime fix or weakened accepted theorem. Candidate and
+rlimit40 remain unchanged; public dispatcher/ABI acquisition remains open.
+
+Preceding scoped constructed-member audit qualifies2685/0 x64 and2760/0 x86
+roots/exact pins,509 inputs,2/12 controls,7126 control-input hashes and18
+guarded native records/sixteen nonempty test commands. Receipt: session
+`files\zlib-constructed-development\zlib-constructed-use-case-audit.json`.
+Actual State construction/reset/input installation removes supplied readiness
+premises, and the scoped mutable output loan resolves back to its physical
+permission after decoding. Explicit values/wire lengths discharged the initial
+nonempty-input proof failure. No new trusted operation or resource change was
+needed. A native C-wrapper build exhausted Q:; preserved failed evidence is
+separate from the successful guarded rerun in the existing C: cache.
+
+Preceding scoped stored-member audit qualifies2685/0 x64 and2758/0 x86
+roots/exact pins,509 inputs,2/10 controls,6108 control-input hashes and18
+guarded native records/sixteen nonempty test commands. Receipt: session
+`files\zlib-stored-development\zlib-stored-use-case-audit.json`.
+The supplied-State x86 composition proves a complete bounded RFC1950 stored
+member, including arbitrary checksum rejection and trailing input. Actual
+Reader and State contracts now forward exact input-pointer advancement.
+Header-word reconstruction needed an integer-indexed buffered-bit trigger
+before bridging to u64 shifts; explicit cached-suffix revelation and small-mod
+facts resolved the remaining proof failures. Candidate, trusted model and
+rlimit40 are unchanged. Public dispatcher/ABI ownership remain outside scope.
+
+Preceding scoped exit-accounting audit qualifies2685/0 x64 and2745/0 x86
+roots/exact pins,509 inputs,2/8 controls,5090 control-input hashes and14
+guarded native records/twelve nonempty test commands. Receipt: session
+`files\adler-exit-development\adler-exit-use-case-audit.json`.
+The native-used x86 State composition connects existing settlement and
+history/publication contracts, retaining exact resource and metadata frames.
+No candidate, trust, precondition weakening or resource-limit change was
+needed. A control that independently recomputed a narrowing cast lacked the
+lower helper's cast/modulo proof; its failed evidence is retained. The accepted
+paired control uses add-zero versus a wrong public total. This is proof-control
+engineering, not a new native defect or a reason to count a failed positive
+as a semantic rejection.
+
+Preceding scoped publication audit qualifies2685/0 x64 and2744/0 x86 roots/exact
+pins,509 inputs,2/8 controls,5090 control-input hashes and14 guarded native
+records/twelve nonempty test commands. Receipt: session
+`files\adler-publication-development\adler-publication-use-case-audit.json`.
+The actual x86 State helper binds Window/Adler updates to final publication
+through a supplied mutable field loan. Existing `Window::history_frame`
+exposes closed geometry; strengthened no-checksum cursor postconditions
+compose the owner and State wrappers. No candidate, trust or resource-limit
+change was needed. An initial x86 control run selected both
+`append_output_history` and `append_output_history_adler`; a suffix-anchored
+function selector resolves that harness error. Failed evidence is retained,
+and the frontend failure is not counted as a semantic negative.
+
+Preceding scoped terminal audit qualifies2685/0 x64 and2743/0 x86 roots/exact
+pins,509 inputs,2/12 controls,7126 control-input hashes and14 guarded native
+records/twelve nonempty test commands. Receipt: session
+`files\zlib-terminal-development\zlib-terminal-use-case-audit.json`.
+Actual x86 trailer acquisition and typed completion compose existing reader,
+checksum, accounting and mode/error publication contracts. The reader's
+existing `input_frame` proof exposes its closed geometry invariant; no
+candidate or trusted-model change was necessary. Public API ownership and
+whole-stream induction remain open.
+
+Preceding scoped State-wrapper audit qualifies2685/0 x64 and2740/0 x86
+roots/exact pins,509 inputs,8/18 controls,13234 reconciled control-input
+hashes and14 guarded native records/twelve nonempty test commands. Receipt:
+session `files\state-wrapper-v2\state-wrapper-use-case-audit.json`.
+The candidate is unchanged. An initial x86 rlimit40 exhaustion in the Adler
+Window append proof was resolved by isolating checksum/history assertions.
+This is proof-robustness work, not a native zlib counterexample or a change
+to the trusted model/resource budget. Buffered-trailer readiness and general
+public scheduling remain outside the checked State-adapter boundary.
+
+Preceding scoped continuation audit:2682/0 x64 and2735/0 x86 roots/exact pins,
+509 inputs,2/16 controls,9162 reconciled control-input hashes and22 guarded
+native records/twenty nonempty test commands. The actual x86 fold-copy,
+Writer-to-State checksum and physical Window history/Adler joins use the
+unchanged candidate and existing slice permissions. Scalar concatenation is
+also checked on x64. Receipt: session
+`files\output-adler-development\output-adler-use-case-audit.json`.
+Extensional sequence arguments discharge the physical copy frames; no new
+trusted primitive is needed. Native C-wrapper gzip checks use a short
+session-specific cache to avoid an MSBuild FileTracker path-length failure.
+That build issue is not a Verus limitation.
+
+Preceding scoped continuation audit:2681/0 x64 and2730/0 x86 roots/exact pins,
+509 inputs,6/10 controls,8144 reconciled control-input hashes and ten guarded
+native records/eight nonempty test commands. Actual State dictionary installation
+is checked on both widths; actual public Adler dispatch and State checksum
+calculation are additionally checked on x86. The dispatcher has no x86 SIMD
+branch and was moved without changing its native function text. Receipt:
+session `files\decoder-state-dictionary-development\state-dictionary-use-case-audit.json`.
+The shared-slice candidate is unchanged. The dictionary frame predicate uses
+the existing prophetic release-authority contract, not new trust.
+This is not whole-library verification or independent trusted-model approval.
 
 ## Source identity and proposed split
 
@@ -749,6 +1003,28 @@ one1/1 rejection for the final-buffer cursor. Initial control setup used
 `--verify-module` with `--verify-function`; the verifier correctly requires
 `--verify-only-module` for that combination. Corrected final runners exit0.
 This is a control-helper correction, not a verifier defect.
+The November30 bounded Finish roundtrip needs no further candidate change.
+Its first direct-loop completion proof exceeded rlimit40 after unfolding the
+new capacity predicate throughout the large loop context. Keeping that predicate
+hidden at function entry and revealing it only for the planner-selection fact
+preserved the exact contract and original budget. For attributed Rust bodies,
+the hide header must use the existing `verus_exec_expr!` pattern; placing it
+inside `proof!`, even as the first source statement, was rejected as a misplaced
+Verus header. Neither rejected attempt is acceptance evidence.
+An explicit zero-byte pointer-modulus lemma stabilized the controller's existing
+final output-address frame. Empty bit-sequence normalization and small-modulus
+lemmas then closed the new connected caller's history and exact counter joins.
+The client/controller focus passes1/0 and5/0, and a fresh unrestricted x64 root
+passes2531/0 with499 inputs. This is a supplied-state use case; no public ABI,
+external allocator or independent trusted-model approval is inferred.
+The exact-pinned replay and bounded-use-case audit subsequently pass too.
+One equivalent and four semantic controls reconcile2495 case-input hashes,
+and68 guarded native/quality records pass. The first completion mutation
+reported the intended semantic failures but exhausted resources while seeking
+additional diagnostics. All five final controls retain the same mutations and
+rlimit40 and stop after the first counterexample with `--multiple-errors 0`.
+The rejected batch is preserved; no trust, domain or solver-budget relaxation
+was used to accept it.
 Probe setup initially rejected combining `--no-cheating` with `--verify-module`;
 the unrestricted replay also requires the frozen target's `VERUS_ROOT`
 tool-libraries directory rather than the default host vstd. Neither diagnostic
@@ -2158,6 +2434,673 @@ The original successful receipts remain unchanged; full controls resume from
 them. This is a PowerShell helper repair, not a verifier change.
 
 ## Contribution gates
+
+The November30 encoder-construction continuation also needs no candidate change.
+Moving owned fields out of the local encoder after creating
+`DeflateStream<'a>` fails Rust's borrow check because the Stream holds
+`&'a mut State<'a>`. Scoped borrowed backing capabilities avoid that move.
+The connected proof additionally needs equality of the nested State reference's
+future before and after each stream operation: buffer pointer/length frames
+alone do not preserve the original State lender. These are checked contracts,
+not assumptions. State helper and foundational stream focuses pass17/0 and7/0;
+the connected constructed roundtrip focuses2/0, including its constant-shift
+bit-vector obligation. Both unrestricted roots and both exact-pinned replays
+pass2539/0. Seven focused controls per width and68 guarded native/quality records
+pass; the constructed-use-case audit reconciles6986 control-input hashes.
+The raw driver's larger context initially exhausted rlimit40. Keeping the
+completion predicate opaque and explicitly instantiating the direct-path trace
+witness restores the proof at unchanged budget and contract strength.
+Public allocator/API ownership and independent model approval are not inferred.
+
+The following complete match reset/configuration join also needs no candidate
+change. Moving the scalar level profiles out of the function-pointer table
+permits exact verification of all ten profiles without importing unverified
+compression algorithms. Production retains the original dispatch mapping and
+calls the checked complete match-reset sequence. After actual head clearing,
+the connected roundtrip needs the existing `HashHead::storage_values` shape
+lemma to recover its lender's length. State-subtree/client focuses pass25/0 and
+2/0. Four unrestricted roots/pins qualify2546/0 with500 inputs; twelve controls
+per width and68 guarded native/quality records pass. The scoped reset-use-case
+audit reconciles12000 control-input hashes. Public reset-keep/checksum setup,
+allocator/API ownership and independent model approval remain separate.
+
+The encoder reset-keep continuation encounters an unsupported signed `i8::abs`
+call. It uses an equivalent explicit sign branch under the checked `-2..2` wrap
+precondition instead of adding the suggested assumed specification. The proof
+client and production reset use structural ReturnCode matching to expose the
+initialization branch. Reset-keep receives a shared opaque CRC value; native
+code supplies its compile-time constructor value, but that construction and
+checksum/SIMD meaning are not claimed by the helper theorem. No candidate or
+trusted primitive changes are needed. Helper/client focuses pass1/0 and2/0;
+four roots/pins qualify2550/0 with501 inputs. Fourteen controls per width and68
+guarded native/quality records pass, with14028 reconciled control-input hashes.
+Public allocation/publication/ABI ownership and independent approval remain open.
+
+The encoder-allocation continuation uses existing canonical raw/slice
+permissions only. Geometry focus passes7/0, partition/reclaim/typed fill/
+State-write6/0 and arena-backed roundtrip1/0 on both widths. The checked
+generic initialization loop borrows `MaybeUninit<T>` cells and writes valid
+values, avoiding an assumed `write_bytes` specification. `u16` alignment is
+derived from its valid layout and two-byte size, not a new alignment axiom.
+Explicit alignment/product facts make the generic typed-slot conversion
+verify at the unchanged resource budget.
+
+An attempted in-place encoder State borrow/readback instead hit Rust lifetime
+checking: `DeflateStream` binds the State borrow and backing-storage lifetime.
+Using `'static` failed lifetime bounds; an inferred local lifetime still
+produced E0499/E0505 at readback/reclamation. That attempt was removed. The
+working arena client executes State locally and retains the unused State-slot
+capability, recovering all buffer and padding resources. This is a limitation
+of the current ownership composition, not a diagnosed Verus bug or native
+memory-safety issue. No candidate patch or new trusted primitive was introduced.
+Guarded unrestricted roots pass2564/0 on both widths with503 inputs and
+runtime exit0; ten frozen controls per width pass. An initial State-slot
+control was semantically rejected0/1 but reported a postcondition rather than
+the expected precondition; a subsequent shifted-entry anchor matched both
+entry and return clauses. Final controls use the observed diagnostic, a unique
+entry anchor and preflight every mutation before running the prover.
+PowerShell's default JSON object conversion rejects the case-distinct
+`ALIGN_SIZE`/`align_size` symbol keys; the helper uses `-AsHashtable`.
+The latest complete scoped audit remains2550/0.
+
+The subsequent callable allocator/release composition focuses1/0 on both
+widths with no added assumptions beyond its explicit contracts and numeric
+freshness precondition. Standard `NonNull::new(...).unwrap()` verifies using
+the allocation contract's non-nullness. An initial `proof_from_false` in an
+executable match arm was correctly rejected as a mode mismatch and replaced.
+Actual C-callback/deallocation effects and in-place State lifetime/ABI
+ownership remain outside this conditional client.
+Fresh guarded development roots pass2565/0 on both widths with503 inputs and
+runtime exit0; four frozen controls per width pass, including rejection of a
+wrong release base. No verifier or trusted-model change was required.
+
+The subsequent local lifetime fix does not require a Verus patch:
+`DeflateStreamView` separates the call borrow from backing storage, with the
+old one-lifetime name preserved as an alias. The in-place arena client now
+focuses2/0 on both widths, including typed State publication, call-scoped
+borrowing, readback and complete capability recovery. This resolves the
+specific Rust lifetime conflict above, not C-ABI ownership or callback effects.
+Native encoder suites pass205/203; strict lint/format pass. Unrestricted roots
+and exact candidate-pin replays now qualify2566/0 on both widths with503 inputs.
+The scoped audit checks64 focused controls,32192 control-input hashes and68
+guarded native records. In-place publication, wrong readback pointer and wrong
+completed-State reclamation size all reject semantically. No new trust or
+candidate change was needed. The audit compares binary pins within each target,
+not x86 libraries against x64 libraries; candidate-source/solver pins remain
+common. Public ABI/callback effects and independent review remain open.
+
+The subsequent public-entry classifier focuses1/0 on both widths, as does its
+bounded roundtrip consumer. The original executable `Status == Finish` did not
+establish the structural enum equality needed by the contract; a structural
+`matches!` check closes that obligation without changing branch behavior.
+The candidate does not support the raw mutable-pointer `is_null` method here.
+Using existing pointer-to-usize casts preserves the null test without new
+trust and avoids `addr()`'s Rust1.84 requirement (the crate's MSRV is1.75).
+An explicit unchanged Stream/State/loan frame accompanies the mutable call
+view. Native206/204 and strict lint/format pass; no candidate patch was needed.
+The source selection join is not a public C-ABI theorem.
+Its first unrestricted roots rejected on both widths with2566 verified and
+one rlimit40 exhaustion in the existing `control_frame_header` proof, not in
+the entry classifier. A dedicated spinoff prover isolates that proof; focused
+checks pass1/0 per width without raising the resource limit. The failed roots
+are retained under `2026-11-30-encoder-entry-development`.
+Fresh isolated roots pass2567/0 on both widths with503 inputs, runtime0 and
+rlimit40. Six frozen controls per width pass, including a semantic rejection
+when the isolated lemma's header transition is removed:
+`2026-11-30-encoder-entry-isolated-development`. No statement was weakened and
+no resource limit was increased.
+
+The following initialized-copy loop and Window/previous-chain/hash-head clones
+reuse the existing shared/uninitialized slice contracts; no trusted generic
+memcpy or candidate modification is added. Focus passes2/0 for the loop and1/0
+for each owner clone. The native State-copy constructor also focuses1/0; an
+explicit field-copy method supplies the TreeDesc equality that its existing
+derived Clone lacks. Guarded roots pass2574/0 on both Windows widths.
+The copied-State publication/readback/complete-arena recovery client focuses1/0
+and qualifies2575/0 on both widths with504 inputs, runtime0 and rlimit40.
+Seventeen frozen controls per width pass (three equivalents/fourteen negatives).
+Initial control-runner nesting and composed-root namespace errors are retained
+as rejected evidence, not verifier limitations or semantic rejections.
+
+The subsequent explicit allocator/release client focuses1/0 per width and
+qualifies2576/0 roots with504 inputs and unchanged rlimit40; four controls per
+width pass. It distinguishes allocation failure from successful exact copy
+observation and passes recovered storage with the original release authority
+to the release callable. It does not prove physical C callback/free effects
+or an escaping copied C header. Native encoder208/206 and strict lint/format
+pass. Evidence is under `2026-11-30-encoder-cloned-arena-development` and
+`2026-11-30-encoder-allocated-copy-development`; the latest scoped audit remains
+2566 and independent trusted-model approval is still required.
+
+The next geometry generalization needs no candidate or trust changes.
+Both copy/allocator clients focus1/0 and their unrestricted roots pass2576/0
+per width (504 inputs, runtime0, rlimit40), now using actual source Window/
+symbol capacities rather than defaults. Four geometry controls per width
+reject hard-coded sizes and a mismatched Pending capacity. Ten native
+copy/resume geometry/level combinations pass per width, with strict lint/format.
+Evidence: `2026-11-30-encoder-copy-geometry-development`.
+
+The retained-copy State capability and separate retirement need no new trust
+or lifetime workaround: module focus passes2/0, composed client1/0, and guarded
+roots2578/0 on both widths (505 inputs, runtime0, rlimit40). Seven controls per
+width pass. Private capability fields require closed specifications; exporting
+their projections in open specifications correctly rejects. The first full
+snapshots lacked the new experiment file; explicit runner registration fixes
+that evidence-packaging issue. Accepted roots/controls are under
+`2026-11-30-encoder-live-copy-registered-development`. This is typed escaping
+State ownership, not public C-header/callback binding.
+
+Actual reset through the retained heap-State loan and arbitrary-count repeated
+reset/retirement focus3/0 per width and qualify2581/0 roots with505 inputs,
+runtime0 and rlimit40. Six controls per width pass; native copied-State reset/
+recompression covers ten geometry/level combinations with strict lint/format.
+The public reset contract uses a closed pointer specification rather than
+exporting a private field projection. No candidate/trusted-model changes are
+needed. Evidence: `2026-11-30-encoder-live-copy-reset-development`.
+
+The next copied-State functional composition qualifies2582/0 per width with505
+inputs, runtime0 and rlimit40. Reset, bounded raw encode/decode and retirement
+now compose through actual heap-State loans without a new axiom or candidate
+change. Reset/roundtrip focus passes4/0, five semantic controls per width pass,
+and native encoder suites pass209/207 with strict lint/format.
+Evidence: `2026-11-30-encoder-live-copy-roundtrip-development`.
+This remains an internal resource-backed client, not public C-ABI ownership.
+
+Contracted allocation/copy/reset/roundtrip/release now qualifies2583/0 per width
+with505 inputs, runtime0 and rlimit40. A checked Window-within-arena frame
+allows the caller to derive I/O separation after copying; no new trusted
+primitive is required. Six controls per width and native copy tests pass,
+with strict lint/format. The initial control runner selected a default group
+because its new branch was nested incorrectly; those attempts are retained
+and rejected. Top-level AST validation and a selection guard precede the
+accepted reruns under `2026-11-30-encoder-allocated-copy-roundtrip-development`.
+The actual C callback/opaque context and stream-header binding remain open.
+
+The native-used initialized Window word reader qualifies2584/0 per width
+(505 inputs, runtime0, rlimit40), using the existing shared-slice permissions.
+Focus1/0 and four controls per width pass; native encoder tests pass210/208
+debug-accounting and211/209 release with strict lint/format.
+Evidence: `2026-11-30-encoder-window-word-development`.
+Exact little-endian assembly removes the quick-prefix raw word-conversion
+boundary, not the surrounding longest-match range/chain proof or ISA dispatch.
+
+The shared Window range lender and delegated word reader qualify2585/0 per
+width (505 inputs, runtime0, rlimit40), with focused2/0 and six controls each.
+Native longest-match tail/probe reads use the checked lenders; encoder tests
+pass210/208 debug-accounting and211/209 release with strict lint/format.
+Evidence: `2026-11-30-encoder-window-range-development`.
+The existing shared-slice interface supports the returned borrow, including
+empty end-of-allocation ranges; no new trusted interface was needed.
+
+The chain-budget continuation qualifies2586/0 per width (505 inputs, runtime0,
+rlimit40), with focused1/0 and four controls each. Explicit u16 wrapping
+preserves release behavior and fixes a reproduced zlib-rs overflow-checking
+panic; this was not a verifier limitation. The conditional budget decreases
+on each continuing transition. Native encoder suites pass211/209
+debug-accounting and212/210 release with strict lint/format.
+Evidence: `2026-11-30-encoder-chain-budget-development`.
+No candidate change or new assumption is involved; whole-loop termination
+and caller invariants are still separate obligations.
+
+The bounded probe-offset and physical prefix composition qualifies2589/0 per
+width (505 inputs, runtime0, rlimit40). Focus1/0 for the offset and2/0 for
+the physical prefix both pass; eight controls per width reject incorrect
+arithmetic, shifted source reads and false prefix results. Native encoder
+suites pass211/209 debug-accounting and212/210 release with strict lint/format.
+Evidence: `2026-11-30-encoder-lz-probe-development`.
+Existing word/prefix contracts and a local XOR bit-vector assertion suffice:
+there is no candidate change or new trusted interface. Full LZ callers and
+comparison backend dispatch remain separate.
+
+The paired physical-probe composition qualifies2590/0 per width (505 inputs,
+runtime0, rlimit40), with focus1/0 and five controls each. Existing range,
+word and prefix contracts establish both equalities and all four loads'
+bounds; no candidate change or new trust is needed. End-first short-circuit
+ordering is retained. Native encoder suites pass212/210 debug-accounting and
+213/211 release, including mismatch, alias and allocation-end cases, with
+strict lint/format. Evidence: `2026-11-30-encoder-paired-probe-development`.
+Complete longest-match caller/loop invariants remain separate.
+
+Actual masked chain traversal qualifies2593/0 per width (505 inputs, runtime0,
+rlimit40), with focused3/0 and five accepted controls each. Native suites pass
+213/211 debug-accounting and214/212 release with strict lint/format.
+Evidence: `2026-11-30-encoder-chain-traversal-development`, accepted
+`traversal-controls-final-{x64,x86}`.
+An operand-commuted equivalent control needed an explicit bit-vector
+commutativity bridge that the surrounding SMT proof did not infer; that
+attempt is rejected and preserved. The accepted equivalent preserves operand
+order and adds zero. Index-bound failures also use a different literal
+diagnostic from ordinary call-precondition failures. No source contract,
+candidate or trusted primitive was weakened to obtain these controls.
+
+The extracted native paired-probe loop qualifies2596/0 per width (505 inputs,
+runtime0, rlimit40). Search2/0 and recursive model1/0 focus checks pass, as do
+six controls per width. Native suites pass214/212 debug-accounting and215/213
+release with strict lint/format. Evidence:
+`2026-11-30-encoder-probe-search-development`.
+The proof uses one-step unfolding of an opaque, open recursive specification.
+A closed specification cannot be revealed from the Window module; switching
+to `#[verifier::opaque]` plus `open` preserves checked recursion rather than
+introducing an axiom. Casts before `<` require enclosing parentheses, and
+specification subtraction in the bitwise mask needs an explicit usize cast.
+The executable loop's argument-count lint is narrowly allowed to preserve
+the existing scalar search state without an unrelated runtime abstraction.
+Full producer/caller invariants and the enclosing longest-match loops remain
+separate; the verified body is not an unchecked recursive model substitute.
+
+Reachable-chain refinement qualifies2598/0 per width (505 inputs, runtime0,
+rlimit40), with search2/0, ordered-chain model1/0 and self-cycle lemma1/0.
+Eight controls per width pass under `reachable-controls-final-{x64,x86}` in
+`2026-11-30-encoder-reachable-chain-development`. A finite recursive premise
+avoids requiring order for unused table slots; the native body is unchanged.
+The self-cycle lemma works for arbitrary budgets, including65536. Targeted
+native stale-slot/entry-limit regression passes1/0 per width in debug/release
+with strict lint/format. Initial control groups are rejected/preserved:
+recursive termination failures say `could not prove termination`, unlike
+loop decreases failures. This required only correcting the expected literal
+diagnostic, not a verifier or trusted-contract change.
+
+Quick-prefix search qualifies2602/0 per width (505 inputs, runtime0,
+rlimit40), with actual loop focus2/0 on both widths. The canonical prefix
+lemma and recursive model each focus1/0 on x64 and are included in both roots.
+Six semantic controls per width pass in
+`2026-11-30-encoder-prefix-search-development\prefix-controls-{x64,x86}`.
+The checked loop preserves the full-eight-byte zero sentinel, exact contained
+prefix length, final candidate/counter and wrapping-zero budget semantics.
+Native encoder suites pass215/213 debug-accounting and216/214 release, with
+strict lint/format. No verifier or trusted-contract change was required;
+caller-established chain coherence and the outer search/ISA proof remain open.
+
+Scalar-entry development qualifies2602/0 x64 and2603/0 x86 (505 inputs,
+runtime0, rlimit40). Actual x86 entry focus1/0 and exact-length scalar slice
+kernel focus2/0 per width pass; three kernel controls per width plus four x86
+entry controls pass in `2026-11-30-encoder-scalar-entry-development`.
+The original public entry contract could not mention a crate-private
+specification. Restricting the entry to `pub(crate)` matches its existing
+private-module API, without a trusted declaration. Checked x86 prefix slicing
+removes the raw array-cast boundary; non-x86 dispatch remains unchanged.
+Native encoder suites pass217/215 debug-accounting and218/216 release, with
+strict lint/format. This does not qualify SIMD or the enclosing LZ theorem.
+
+Physical-tail development qualifies2603/0 x64 and2605/0 x86 (505 inputs,
+runtime0, rlimit40). Actual x86 Window matching focuses1/0; the prefix
+extension lemma focuses1/0 x64 and is included in both roots. Explicit
+full-slice/take identities bridge the scalar entry contract to borrowed
+physical tails; no trusted primitive or verifier change is needed.
+Two x64 and eight x86 controls pass in
+`2026-11-30-encoder-physical-tail-development\tail-controls-{x64,x86}`.
+Native encoder suites pass217/216 debug-accounting and218/217 release, with
+strict lint/format. Other architecture paths remain unchanged; actual State
+chain coherence, full LZ/history semantics and independent approval stay open.
+
+Actual State search methods qualify2606/0 x64 and2608/0 x86 (505 inputs,
+runtime0, rlimit40), each focusing1/0 per width. Seven controls per width
+pass in `2026-11-30-encoder-state-search-development`. Native encoder
+suites pass217/216 debug-accounting and218/217 release with strict lint/format.
+Crate-visible contracts initially rejected access to opaque State fields;
+using parent-module visibility matches the representation and every actual
+caller. No verifier relaxation or trusted declaration was introduced.
+
+An isolated actual longest-match frontend probe subsequently rejected slice
+patterns containing `..`. Replacing the two patterns with indexed equivalents
+in the probe passed that frontend check. Annotating the real `break_matching`
+body (rather than accepting the suggested `assume_specification`) then exposed
+the expected missing outer-loop `decreases` obligation. These are exploratory
+diagnostics, not a qualified enclosing-search proof. The first probe attempt
+also hit MSVC's long linker-argument path; only its build output directory was
+shortened. No library or verifier workaround was used for that toolchain issue.
+
+The non-offset actual search subsequently qualifies2606/0 x64 and2613/0 x86
+with505 inputs, runtime0 and rlimit40. The actual x86 module focuses4/0 and a
+constructed State witness1/0; six x64 and eight x86 semantic controls pass in
+`2026-11-30-encoder-fast-search-development`. Native encoder suites pass218/217
+debug-accounting and219/218 release with strict lint/format. The checked
+generic body explicitly requires `!SLOW`; the existing loop-isolation
+annotation retains the enclosing path condition rather than adding an
+assumption. The outcome is termination and prior-pair-or-physical-match
+semantics, not slow search, general producer-established entry or a codec
+theorem. The indexed pattern changes above were integrated into actual source.
+The next distance/logical-history continuation qualifies2607/0 x64 and2614/0
+x86 with505 inputs, runtime0 and rlimit40. Four/eight focused semantic controls
+pass in `2026-11-30-encoder-fast-history-development`; native218/217
+debug-accounting and219/218 release, strict lint/format pass. It adds a checked
+finite window/input-prefix relation and RFC repetition composition, without
+Verus changes or new trusted declarations. Explicit `w_size<=32768` and
+`window_size=2*w_size` geometry avoids relying on the Window's closed capacity
+invariant. It still requires a producer-established reachable chain.
+
+The standard quick-insertion methods need a separate checked `impl` so that
+the annotation macro resolves associated methods correctly. Explicit concrete
+mask identities discharge the constructed producer's link-index reasoning;
+no method assumption or candidate change is introduced. Its guarded roots
+pass2609/0 x64 and2619/0 x86 with four/seven accepted focused controls.
+Resource-limited shifted-read and removed-head-guard mutations are preserved
+as failed control attempts, not accepted semantic negatives. A bounded
+single-diagnostic retry avoids additional counterexample exploration after an
+already reported failure, but does not make resource-limit results acceptable.
+Direct history-distance and extent mutations also remain unqualified after
+resource exhaustion. The final seven-case x86 subset is recorded separately
+and does not claim coverage of those deferred cases.
+
+The actual State match-tally wrapper then qualifies2610/0 x64 and2621/0 x86
+with five/eight focused controls, using existing physical symbol/history
+contracts. Actual literal tally and its helper next pass State focus27/0 x64,
+origin-zero token client1/0 x86 and guarded roots2612/0 x64,2624/0 x86.
+Their native local const assertion contains formatted panic machinery that
+the current Verus frontend rejects. The original const assertion is retained
+for native Rust; verification checks the equivalent constant inequality in
+a proof block. No bound is assumed and no native bound check is removed.
+Literal controls initially hit the ambiguous substring selector `tally_lit`,
+which also matches `tally_lit_help`; that frontend rejection is not evidence
+of a false semantic contract. No verifier patch or new trusted primitive was
+needed for either tally join. Four/eight literal controls now pass with the
+unique helper selector; all frontend-failed attempts remain preserved.
+
+The constructed physical fixed-frame continuation uses an explicit witness
+for emitted bytes and fixed-code fields from the actual writer contract.
+That witness preserves the connection to the independent payload decoder
+predicate through final alignment; merely choosing the desired concatenated
+body was insufficient for automatic existential instantiation. The opaque
+decoder/token/field-model `hide` headers belong at the top level of the
+function body. Nesting them in a proof block triggered the existing builtin
+header-placement diagnostic, even at the beginning of that body. Corrected
+client focus passes1/0 x86 and the actual alignment suffix frame1/0 x64 at
+rlimit40, without candidate changes or additional trust. Guarded roots qualify
+2612/0 x64 and2625/0 x86, with three/seven focused controls and passing native
+encoder suites. Independent payload semantics and native actual-inflater
+execution remain distinct claims.
+
+All five actual standard/rolling hash wrappers next focus5/0 on both widths.
+Structural State literals inside annotation `ensures` clauses require
+parentheses in the current frontend; adding them resolves the parse error.
+Guarded roots qualify2615/0 x64 and2628/0 x86 with seven focused controls per
+width and passing native suites, without changing executable method bodies,
+the verifier or trusted declarations.
+
+The subsequent unwrapped-chain induction needs only an explicit `nat`-to-`int`
+conversion at the existing `past` predicate. Both finite batch/link and
+arbitrary-budget chain lemma focuses pass3/0 x64; the constructed actual
+batch/search client passes3/0 x86. Its strict backward-link invariant permits
+arbitrary initial unpopulated links and proves that a zero sentinel is stopped
+before its slot must be followed. This is a bounded512-entry unwrapped
+producer theorem, not support for wrapped/slid history or the slow-offset loop.
+Guarded development roots qualify2621/0 x64 and2637/0 x86 with four/seven
+frozen controls in `chain-controls-v4-*`. Control development
+exposes distinct diagnostics: a failed bit-vector `requires` reports
+`requires not satisfied`, whereas nondecreasing recursive proof calls report
+`could not prove termination`. Earlier literal-substring mismatches remain
+failed harness runs; an earlier resource-limited bound mutation is unqualified.
+
+The actual State hash-dispatch move needs no verifier changes. Base and stream
+State assemblies focus29/0 x64, and both dispatched producer clients focus3/0
+x86 with variant-dependent contracts. Native suites and strict lint/format
+pass; guarded roots qualify2623/0 x64 and2639/0 x86, with seven semantic/
+equivalent dispatch controls per width. This does not
+resolve the separate `target_feature`/cached-detector proof boundary.
+
+Rolling unwrapped-chain induction then focuses4/0 x64, and the generalized
+State-dispatched producer/search client focuses3/0 x86 for either hash variant
+and arbitrary initial history. The extra rolling-mask bit-vector obligation
+accounts for the fourth lemma query. No verifier change or new trusted
+declaration is needed. Native standard/rolling chain tests and lint/format
+pass; guarded roots qualify2627/0 x64 and2643/0 x86 with two/five controls.
+The equivalent-control development distinguishes bit-vector normalization
+from mathematical arithmetic: `history ^ 0` did not automatically transfer
+the recursive hypothesis, while `history + 0` required an explicit `as u32`
+at the function argument. The accepted arithmetic control changes no trusted
+declaration; failed XOR and frontend attempts remain preserved.
+
+The next all-width induction needs no verifier changes. A shared mask lemma
+focuses3/0 for the explicit seven-width domain512..32768. Standard, rolling and
+ordered-chain lemmas focus1/0,2/0,1/0; the actual x86 producer/search client
+focuses1/0. Exporting exact link-array lengths retains the shape formerly
+implicit in the constant512 contract. Native all-width boundary cases and
+lint/format pass; guarded roots qualify2624/0 x64 and2638/0 x86 with six/eight
+frozen controls. The controls reject non-power-of-two widths, the first wrapped
+position, missing cleared heads and nondecreasing recursion, plus omitted batch
+insertion and absent legal-distance guarding in the x86 producer client.
+
+The subsequent masked-slot reuse proof also needs no verifier changes.
+The invariant must constrain recent logical positions, rather than keep
+asserting backward links for overwritten old positions sharing the same slot.
+Index separation, insertion, standard/rolling batches and ordered-chain
+focuses pass3/0,1/0,1/0,2/0,1/0 on x64; the actual dispatched x86 client passes
+1/0. Native wrapped-boundary cases and lint/format pass. Guarded roots qualify
+2628/0 x64 and2642/0 x86 with six/eight frozen controls. No verifier/trust change
+or rlimit increase was needed; this is not physical sliding or slow-offset support.
+
+The December1 scalar State hash-slide join exposes two proof integration needs,
+not new verifier blockers. Contract visibility must match private State fields
+(`pub(super)`), and temporary mutable slices need explicit end-value witnesses
+to connect physical saturation back into the owned HashHead/HashChain values.
+Scoped locals and ghost witnesses verify the actual x86 entry/dispatch/wrapper
+3/0 without new trust. Mask periodicity and retained-chain rebasing focus3/0
+and1/0 x64; the actual x86 rebasing client focuses1/0. Native sliding tests and
+lint/format pass. Guarded development roots qualify2632/0 x64 and2650/0 x86
+(505 inputs, runtime0, rlimit40), with three/seven frozen-source controls passing.
+The x64
+`target_feature`/cached-detector limitation is unchanged.
+
+The following physical Window/hash extraction checks the actual module4/0
+x86 and its retained-chain/LZ client1/0. A failed quantified LZ byte equality
+was repaired by explicitly connecting sequence take/subrange indices; the pure
+lemma then focuses1/0 x64. No verifier change or new trusted contract was
+needed. Native encoder suites and post-slide logical-history regressions pass
+on both widths in debug/release. Guarded development roots qualify2633/0 x64
+and2653/0 x86 (505 inputs, runtime0, rlimit40), with four/nine controls passing.
+An initially expected negative instead verified because its readable extent
+was already implied by the LZ predicate; the revised controls retain it as a
+positive and reject removal of the actual input-history premise.
+This is not a proof of the complete `fill_window` loop or x64 ISA dispatch.
+
+Generalized resumed standard/rolling insertion induction focuses3/0 x64.
+Actual State insertion and slide/resume/search clients each focus1/0 x86.
+Explicit owned storage-value/extent witnesses before the State call and
+revealed head pastness before quick insertion resolve the initial caller
+failures, without new trust or stronger inputs. Native resumed-table/history
+and RFC reconstruction checks pass on both widths in debug/release. A separate
+LNK1180 disk-space failure was worked around with a session-local build cache
+via the focus driver's optional `-TargetDirectory`; it is not a Verus blocker.
+Guarded development roots qualify2636/0 x64 and2658/0 x86 (505 inputs, runtime0,
+rlimit40), with four/ten frozen-source controls passing.
+The first resumed-chain unrestricted x86 root exposed a brittle existing
+fixed-wire existential (2657/1; x64 passed2636/0). Explicit post-alignment
+payload and existential witness assertions restore its focused1/0 result.
+Neither runtime behavior nor the fixed-wire contract was weakened; both
+settled roots pass. The post-slide distance guard is redundant because the
+rebased cursor is at most `width - MIN_LOOKAHEAD`; its removal is a positive
+control, while removal of the retained-chain premise is rejected.
+
+Actual initial and improved-match slow offset-selection helpers jointly
+focus9/0 x86, and the checked match module passes13/0. Exact recursive
+selection contracts preserve the original strict ties and early-stop behavior.
+Private spec functions must omit `open`; destructuring assignment is currently
+unsupported and was replaced by a tuple local and field assignments. A ghost
+arithmetic index needs an explicit `usize` cast before bit-vector masking.
+The reusable recent-link chain proof focuses3/0 x64 and its actual State
+producer focuses1/0 x86. Native encoder/reference tests and lint/format pass.
+Guarded roots qualify2639/0 x64 and2670/0 x86; three/nine controls pass. At this
+snapshot the enclosing match-help contract still excludes `SLOW`.
+
+The full-loop continuation now verifies both modes (match module14/0 x86).
+Offset-dependent slice origins, recent-chain reestablishment and lexicographic
+decreases account for actual slow reselection without changing runtime budget
+updates. An initial continue-invariant failure required the improved selector
+to export positive candidate-minus-offset, including the legal distance-limit
+boundary. Its strengthened contract checks without new trust. Fresh/resumed
+State producer clients and the slow RFC-history wrapper pass; native
+226/225 debug and227/226 release suites and strict lint/format pass.
+Guarded development roots qualify2639/0 x64 and2671/0 x86 (505 inputs,
+runtime0, rlimit40), with three/nine frozen-source controls. Outer lazy-token
+induction is not included.
+
+The next full-lookahead relation avoids extrapolating the capped258-byte
+search history after cursor advancement. Its projection/advance/slide lemmas
+focus3/0 x64; the native-used State cursor helper focuses1/0 x86. Explicit
+sequence-index witnesses repair the initial slide-lemma failure without
+weakening its relation. Native regressions and lint/format pass. Actual slide
+and advancing/slide/search clients each focus1/0 x86 after explicit
+storage-value/extent witnesses. Guarded development roots qualify2643/0 x64
+and2676/0 x86 (505 inputs, runtime0, rlimit40), with four/nine controls.
+Missing consumption fails the quantified-history assertion; the initial
+control's overly specific postcondition expectation was corrected, not its
+mutation or theorem.
+
+The next full-history refill lemma focuses1/0 x64 and the actual
+copy/accounting/lookahead client focuses1/0 on both widths. Initialized-content
+witnesses establish retained value-prefix equality. The old minimal raw-input
+root lacks current Window imports; the raw-copy/Window clients now join the
+full stored-stream root instead. Guarded development roots qualify2647/0 x64
+and2680/0 x86 (507 inputs, runtime0, rlimit40), with six controls per target.
+
+Previous-position literal/match history lemmas focus2/0 x64 and actual
+native-used State tally methods focus2/0 x86. The initial quantified literal
+contract trigger did not cover `origin`; using token-prefix triggering repairs
+that frontend rejection without weakening the statement. Native encoder
+suites, a new deferred-token reconstruction test and strict lint/format pass.
+Guarded development roots qualify2651/0 x64 and2684/0 x86 (507 inputs,
+runtime0, rlimit40), with four/nine controls; full outer lazy induction is not implied.
+
+The actual search/deferral/tally/cursor client focuses1/0 x86. Its initial
+composition failed token-prefix instantiation through an arithmetic
+`position - 1` trigger. Equivalent tally contracts now quantify directly
+over the emitted position with Window history one byte ahead; helpers
+recheck2/0 without execution changes. Guarded development roots qualify
+2651/0 x64 and2685/0 x86 (507 inputs, runtime0, rlimit40), with four/eight controls.
+
+The actual slow post-match consumption helper and its search/token client
+each focus1/0 x86. Its exact standard/rolling insertion contract preserves
+clipping and State update order; full-history advancement and pending resets
+are checked. Native227/226 debug and228/227 release suites, clipping regression
+and lint/format pass. A test-only unsigned expected-value underflow was repaired
+by grouping the consumed length. Guarded development roots qualify2652/0
+x64 and2686/0 x86 (507 inputs, runtime0, rlimit40), with four/ten controls.
+
+The following retained-frontier client focuses1/0 x86 and bounds clipped
+insertion gaps by two under explicit current-position insertion/lookahead
+premises. With at least2 bytes remaining, retained chains reach the cursor.
+Its guarded qualification is included below; general short-tail/refill entry
+remains open.
+
+Actual lazy insertion/search/filtering now focuses1/0 x86, using shared
+recent-link proofs (7/0 x64) and rechecked retained adapters (14/0 x86).
+The extraction needed tuple-local assignments instead of unsupported
+destructuring assignment, storage-value witnesses after insertion and
+structural enum matching instead of an unspecified derived comparison.
+These are checked source adaptations, not trusted extensions. Native suites
+pass228/227 debug and229/228 release; strict lint/format pass. Guarded
+development roots qualify2655/0 x64 and2691/0 x86 (507 inputs, runtime0,
+rlimit40), with three/fifteen controls. A malformed positive ghost-width
+mutation was rejected as a frontend error, corrected with an outer usize cast
+and retained as failed evidence.
+
+Later native match deferral focuses1/0 on both widths; its full-lookahead
+nonflushing-step composition focuses1/0 x86. The step checks the real lazy comparison and preserves
+pending-match/token history rather than accepting an arbitrary match choice.
+Conditional retained-link entry then extends it to short tails. The step and
+terminating finite token loop focus3/0 x86, including final pending literals.
+State-local matching predicates avoid a width-specific harness dependency.
+Guarded roots pass2656/0 x64 and2695/0 x86 (507 inputs, runtime0, rlimit40),
+with six x64 and thirteen x86 controls. The corrected shifted-input control
+requires the literal invariant-failure diagnostic; its original attempt is retained.
+
+Initialized slow-profile token production now focuses4/0 x86 with its
+step/loop and token-count bound; the following actual fixed-wire join
+focuses1/0. Missing compression-level framing and an explicit post-alignment
+existential witness were repaired without strengthening premises or adding
+trust. A native roundtrip regression passes both widths/profiles for levels4..9,
+all widths, empty/short/boundary lengths and three data periods; strict
+lint/format pass. Guarded roots pass2656/0 x64 and2697/0 x86 (507 inputs,
+runtime0, rlimit40); dedicated controls are batched with the next composition.
+
+Actual input copy/accounting and raw-output delivery now compose with the
+initialized lazy fixed-frame producer, with the lazy group focusing7/0 x86.
+Replacing an invalid conditional trigger with an explicit original-byte
+witness resolved the frontend rejection without new trust. Expanded native
+input/output regression passes both widths/profiles, with strict lint/format.
+Guarded roots pass2656/0 x64 and2699/0 x86 (507 inputs, runtime0, rlimit40)
+in session-local C: evidence because Q: is nearly full. Two x64 and thirteen
+x86 controls pass; the rerun corrects the shifted-source diagnostic to its
+actual RFC-postcondition rejection, retaining the original failure.
+
+Subsequent complete lazy storage frames focus7/0 x86; `released()` required
+marking their composite predicate prophetic, not a new trusted assumption.
+Actual partition/initialization, bounded lazy input/output, State write/read
+and raw-arena recovery focus2/0 x86; existing contracted allocation/release
+composition focuses1/0. Native16379-byte boundary checks pass both widths and
+profiles, with strict lint/format. Guarded roots pass2656/0 x64 and2702/0 x86
+(507 inputs, runtime0, rlimit40); live bindings are checked. Two x64 and eight
+x86 controls pass after an explicit usize cast repairs a
+ghost-arithmetic mutation and its reclamation-precondition diagnostic is
+corrected. Both failed attempts are retained. Exact pins and the scoped audit
+pass, reconciling5070 control-input hashes and70 guarded native records with62
+nonempty test commands. No candidate change or additional trust was needed.
+Physical deallocation by arbitrary C callbacks, outer scheduling, public
+header/loan binding, formal decoder composition and independent review remain open.
+
+Post-audit payload-progress lemmas focus2/0 per width. A complete canonical
+prefix cannot be reported as insufficient input; an incomplete symbol has
+fewer than15 buffered bits. Explicit capacity/modulo bounds resolved the
+canonical root-link instantiation failure without new trust. Actual symbol
+reading/read-consume focus2/0 and1/0, scalar literal/distance readers1/0 each,
+and owned BitReader payload methods4/0, on both widths. All20 native payload
+tests pass in debug/release with strict lint/format. Complete payload/State
+induction remains open; these changes postdate the scoped audit.
+
+Further focused work proves a bounded fixed decoder composition (6/0 on both
+widths) and an x86 physical lazy encoder/decoder roundtrip (1/0). Shared proofs
+establish intended-symbol uniqueness, table-entry provenance, forward RFC
+record decomposition and strict output growth. Actual owned readers and
+Writer helpers consume headers, fields and EOB and reconstruct the input.
+The finite decoder loop requires the expected decoded length; public scheduling
+is still outside this theorem. The new native completion regression passes
+within all21 payload tests per width/profile. Corrected unrestricted roots
+pass2676/0 x64 and2723/0 x86 with508 inputs and runtime0 after fixing a
+missing snapshot-file entry. All ten guarded native records and both exact
+pins pass. Composite literal/match-distance/extra-field controls exhausted
+rlimit40; these failed attempts are retained and never count as semantic
+evidence. The corresponding actual native helper mutations reject0/1 at
+their own boundaries. Payload-loop/EOB/header and physical-join controls also
+reject semantically. Final groups pass nine/twelve controls; the scoped audit
+reconciles seven equivalents/fourteen rejections,10668 control-input hashes
+and all ten native records. Receipt: session
+`files\fixed-decoder-development\fixed-completion-use-case-audit.json`.
+No positive contract, trusted candidate or resource limit was weakened.
+
+The subsequent focused continuation removes the fixed decoder's runtime
+decoded-length oracle without new trust. Actual EOB mode drives completion;
+read-only reader-copy lookahead preserves input ownership, and a shared
+record-prefix lemma plus a decreasing RFC residual establishes finite progress.
+The source invariant applies only before nonterminal iterations:
+`invariant_except_break` must precede `invariant`, with explicit completion
+postconditions exporting the consumed EOB and exact output. The new lemma
+focuses1/0 BOTH, the decoder6/0 x64 and changed loop/frame/join2/0,1/0,1/0 x86.
+Native boundary regressions and established lint/format pass. Unrestricted
+roots now pass2677/0 x64 and2724/0 x86 with508 inputs and runtime0; all ten
+guarded native records and both exact pins pass. Updated controls pass11/14
+cases. Loop completion postconditions are reported as loop-invariant
+failures, requiring corrected literal diagnostic expectations. A zero-offset
+pointer-wrapping equivalent also failed readability; the earlier offset-one
+rejection therefore does not isolate shifted-pointer behavior. The new
+physical-input control pair instead keeps the pointer unchanged and compares
+equivalent length1/0 with one-byte-short input0/1. The scoped audit reconciles
+nine equivalents/sixteen semantic rejections,12700 control-input hashes and
+all root/pin/native records. Receipt: session
+`files\eob-decoder-development\eob-completion-use-case-audit.json`.
+Public scheduling remains outside this client.
+
+The following native-used State reset adapters focus10/0 on both widths;
+their existing reset helpers focus7/0 with strengthened ownership-mode frames.
+Public reset functions now delegate through the checked enclosing-State field
+wiring. Native reset regressions pass11 per width/debug+release and established
+lint/format pass. No verifier change or new trusted contract is required.
+Unrestricted roots pass2680/0 x64 and2727/0 x86 with508 inputs and runtime0;
+all14 guarded native records pass. Both exact pins and six controls per width
+pass. The scoped audit reconciles four equivalents/eight semantic rejections
+and6096 control-input hashes:
+session `files\decoder-state-reset-development\state-reset-use-case-audit.json`.
+Public stream casts, C callbacks, header-loan acquisition and general State
+scheduling remain separate.
 
 The human contributor must review the code, independently justify the trusted
 contracts, choose the intended upstream base and rerun its required tests.

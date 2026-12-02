@@ -1,4 +1,4 @@
-use super::DeflateStream;
+use super::DeflateStreamView;
 #[cfg(verus_keep_ghost)]
 use super::{
     stored_direct_stream::{direct_batch, StoredDirectStep},
@@ -55,7 +55,7 @@ pub(super) open spec fn history_after(
 }
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
-impl<'a> DeflateStream<'a> {
+impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     /// # Safety
     ///
     /// Available input/output and the initialized two-half Window must be valid
@@ -92,6 +92,10 @@ impl<'a> DeflateStream<'a> {
                 input@.ptr().addr() + input@.len() <= old(self).state.window.pointer_spec().addr()
                 || old(self).state.window.pointer_spec().addr() + old(self).state.window.capacity_spec() <= input@.ptr().addr()),
         ensures
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
+            finish && !no_flush && old(self).state.stored_finish_fits(old(self).avail_in, old(self).avail_out)
+                ==> result && old(self).avail_out - final(self).avail_out
+                    == old(self).state.strstart as int - old(self).state.block_start + old(self).avail_in + 5,
             (Self {
                 next_in: old(self).next_in, avail_in: old(self).avail_in, total_in: old(self).total_in,
                 next_out: old(self).next_out, avail_out: old(self).avail_out, total_out: old(self).total_out,

@@ -1,15 +1,171 @@
 use super::hash_slide::generic_slide_hash_chain;
+#[cfg(verus_keep_ghost)]
+use super::{hash_calc, state::State};
+#[cfg(not(verus_keep_ghost))]
+use crate::deflate::State;
+#[cfg(verus_keep_ghost)]
+use vstd::prelude::*;
 
-pub fn slide_hash(state: &mut crate::deflate::State) {
+#[cfg(verus_keep_ghost)]
+verus! {
+#[verifier::prophetic]
+pub(super) open spec fn hash_tables_shifted(before: &State, after: &State) -> bool {
+    hash_calc::hash_storage(before, after)
+        && (forall|i: int| 0 <= i < 65536 ==> #[trigger] after.head.values()[i] as int ==
+            if before.head.values()[i] >= before.w_size {
+                before.head.values()[i] as int - before.w_size
+            } else { 0 })
+        && (forall|i: int| 0 <= i < before.prev.capacity_spec() ==>
+            #[trigger] after.prev.values()[i] as int ==
+                if before.prev.values()[i] >= before.w_size {
+                    before.prev.values()[i] as int - before.w_size
+                } else { 0 })
+}
+}
+
+#[cfg_attr(verus_keep_ghost, cfg_eval)]
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires old(state).head.valid(), old(state).prev.valid(),
+        512 <= old(state).w_size <= 32768,
+    ensures hash_tables_shifted(old(state), final(state)),
+        (State { head: old(state).head, prev: old(state).prev, ..*final(state) }) == *old(state),
+))]
+pub(super) fn slide_hash(state: &mut State) {
     let wsize = state.w_size as u16;
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost initial_heads = state.head.values();
+        let ghost initial_links = state.prev.values();
+        let ghost shifted_heads: Seq<u16>;
+        let ghost shifted_links: Seq<u16>;
+    }
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        state.head.storage_values();
+        state.prev.storage_values();
+        assert(state.prev.capacity_spec() % 32 == 0);
+    }
 
     // The state.head and state.prev slices have a length that is a power of 2 between 8 and 16.
     // That knowledge means `chunks_exact` with a (small) power of 2 can be used without risk of
     // missing elements.
-    slide_hash_chain(state.head.as_mut_slice(), wsize);
-    slide_hash_chain(state.prev.as_mut_slice(), wsize);
+    {
+        let table = state.head.as_mut_slice();
+        slide_hash_chain(table, wsize);
+        #[cfg(verus_keep_ghost)]
+        proof! { shifted_heads = table@; }
+    }
+    {
+        let table = state.prev.as_mut_slice();
+        slide_hash_chain(table, wsize);
+        #[cfg(verus_keep_ghost)]
+        proof! { shifted_links = table@; }
+    }
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        state.head.storage_values();
+        state.prev.storage_values();
+        assert forall|i: int| 0 <= i < 65536 implies
+            #[trigger] state.head.values()[i] as int ==
+                if initial_heads[i] >= wsize { initial_heads[i] as int - wsize } else { 0 } by {
+            assert(state.head.contents()[i] == vstd::raw_ptr::MemContents::Init(shifted_heads[i]));
+            assert(shifted_heads[i] as int ==
+                if initial_heads[i] >= wsize { initial_heads[i] as int - wsize } else { 0 });
+        }
+        assert forall|i: int| 0 <= i < state.prev.capacity_spec() implies
+            #[trigger] state.prev.values()[i] as int ==
+                if initial_links[i] >= wsize { initial_links[i] as int - wsize } else { 0 } by {
+            assert(state.prev.contents()[i] == vstd::raw_ptr::MemContents::Init(shifted_links[i]));
+            assert(shifted_links[i] as int ==
+                if initial_links[i] >= wsize { initial_links[i] as int - wsize } else { 0 });
+        }
+    }
 }
 
+#[inline]
+#[cfg_attr(verus_keep_ghost, cfg_eval)]
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires old(state).window.valid(), old(state).window.storage_initialized(),
+        old(state).head.valid(), old(state).prev.valid(),
+        512 <= old(state).w_size <= 32768,
+        old(state).window.capacity_spec() == 2 * old(state).w_size,
+        old(state).w_size < old(state).strstart <= 2 * old(state).w_size,
+    ensures hash_tables_shifted(old(state), final(state)),
+        (State {
+            window: old(state).window, head: old(state).head, prev: old(state).prev,
+            strstart: old(state).strstart, match_start: old(state).match_start,
+            prev_length: old(state).prev_length, block_start: old(state).block_start,
+            insert: old(state).insert, ..*final(state)
+        }) == *old(state),
+        final(state).window.valid(), final(state).window.storage_initialized(),
+        final(state).window.capacity_spec() == old(state).window.capacity_spec(),
+        final(state).window.pointer_spec() == old(state).window.pointer_spec(),
+        final(state).window.owns_storage() == old(state).window.owns_storage(),
+        final(state).window.released() == old(state).window.released(),
+        final(state).window.values().take(old(state).w_size as int)
+            == old(state).window.values().subrange(old(state).w_size as int, 2 * old(state).w_size as int),
+        final(state).window.values().skip(old(state).w_size as int)
+            == old(state).window.values().skip(old(state).w_size as int),
+        final(state).strstart == old(state).strstart - old(state).w_size,
+        final(state).match_start as int == if old(state).match_start >= old(state).w_size {
+            old(state).match_start as int - old(state).w_size
+        } else { 0 },
+        final(state).prev_length == if old(state).match_start >= old(state).w_size {
+            old(state).prev_length
+        } else { 0 },
+        final(state).insert == if old(state).insert <= final(state).strstart {
+            old(state).insert
+        } else { final(state).strstart },
+        final(state).block_start as int == if old(state).block_start as int - old(state).w_size >= isize::MIN as int {
+            old(state).block_start as int - old(state).w_size
+        } else { old(state).block_start as int - old(state).w_size + usize::MAX as int + 1 },
+        forall|input: Seq<u8>, position: nat|
+            #[trigger] crate::encoder_match_prefix_specs::full_lz_window(input,
+                old(state).window.values(), old(state).strstart as nat, position, old(state).lookahead as nat)
+            ==> crate::encoder_match_prefix_specs::full_lz_window(input,
+                final(state).window.values(), final(state).strstart as nat, position, final(state).lookahead as nat),
+))]
+pub(super) fn slide_match_window(state: &mut State) {
+    #[cfg(verus_keep_ghost)]
+    proof! { state.window.storage_values(); }
+    #[cfg(verus_keep_ghost)]
+    proof_decl! {
+        let ghost window = state.window.values();
+        let ghost start = state.strstart;
+        let ghost lookahead = state.lookahead;
+    }
+    let wsize = state.w_size;
+    state.window.shift(
+        wsize,
+        &mut state.match_start,
+        &mut state.prev_length,
+        &mut state.strstart,
+        &mut state.block_start,
+        &mut state.insert,
+    );
+    slide_hash(state);
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        state.window.storage_values();
+        assert forall|input: Seq<u8>, position: nat|
+            #[trigger] crate::encoder_match_prefix_specs::full_lz_window(
+                input, window, start as nat, position, lookahead as nat)
+            implies crate::encoder_match_prefix_specs::full_lz_window(
+                input, state.window.values(), state.strstart as nat, position, state.lookahead as nat) by {
+            crate::encoder_match_prefix_proofs::full_lz_slide(
+                input, window, state.window.values(), start as nat, position,
+                lookahead as nat, wsize as nat);
+        }
+    }
+}
+
+#[cfg_attr(verus_keep_ghost, verus_spec(
+    requires old(table).len() % 32 == 0,
+    ensures final(table).len() == old(table).len(),
+        forall|i: int| 0 <= i < old(table).len() ==>
+            #[trigger] final(table)@[i] as int ==
+                if old(table)@[i] >= wsize { old(table)@[i] as int - wsize } else { 0 },
+))]
 fn slide_hash_chain(table: &mut [u16], wsize: u16) {
     #[cfg(target_arch = "x86_64")]
     if crate::cpu_features::is_enabled_avx2_and_bmi2() {
@@ -38,6 +194,16 @@ fn slide_hash_chain(table: &mut [u16], wsize: u16) {
 }
 
 mod rust {
+    #[cfg(verus_keep_ghost)]
+    use vstd::prelude::*;
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(table).len() % 32 == 0,
+        ensures final(table).len() == old(table).len(),
+            forall|i: int| 0 <= i < old(table).len() ==>
+                #[trigger] final(table)@[i] as int ==
+                    if old(table)@[i] >= wsize { old(table)@[i] as int - wsize } else { 0 },
+    ))]
     pub fn slide_hash_chain(table: &mut [u16], wsize: u16) {
         // 32 means that 4 128-bit values can be processed per iteration. That appear to be the
         // optimal amount on x86_64 (SSE) and aarch64 (NEON).
@@ -128,6 +294,117 @@ mod tests {
         rust::slide_hash_chain(&mut input, WSIZE);
 
         assert_eq!(input, OUTPUT);
+    }
+
+    #[test]
+    fn state_window_slide_preserves_exact_bytes_and_cursors() {
+        use crate::deflate::{DeflateConfig, DeflateStream};
+
+        for bits in 9..=15 {
+            for retained_match in [false, true] {
+                let mut stream = DeflateStream::new(DeflateConfig {
+                    window_bits: -bits,
+                    ..Default::default()
+                });
+                let state = &mut stream.state;
+                let width = state.w_size;
+                for (i, byte) in state.window.filled_mut().iter_mut().enumerate() {
+                    *byte = (i % 251) as u8;
+                }
+                for (i, cell) in state.head.as_mut_slice().iter_mut().enumerate() {
+                    *cell = (i * 131) as u16;
+                }
+                for (i, cell) in state.prev.as_mut_slice().iter_mut().enumerate() {
+                    *cell = (i * 257) as u16;
+                }
+                state.strstart = 2 * width - crate::deflate::MIN_LOOKAHEAD;
+                state.match_start = if retained_match {
+                    width + 17
+                } else {
+                    width - 1
+                } as u16;
+                state.prev_length = 258;
+                state.block_start = if retained_match { 0 } else { isize::MIN };
+                state.insert = width;
+                state.lookahead = 4;
+                state.ins_h = u32::MAX;
+                let block_start = state.block_start;
+                let input = state.window.filled().to_vec();
+                let head = state.head.as_slice().to_vec();
+                let prev = state.prev.as_slice().to_vec();
+                let window_pointer = state.window.filled().as_ptr();
+                let head_pointer = state.head.as_ptr();
+                let prev_pointer = state.prev.as_ptr();
+
+                slide_match_window(state);
+
+                assert_eq!(state.window.filled().as_ptr(), window_pointer);
+                assert_eq!(state.head.as_ptr(), head_pointer);
+                assert_eq!(state.prev.as_ptr(), prev_pointer);
+                assert_eq!(&state.window.filled()[..width], &input[width..]);
+                assert_eq!(&state.window.filled()[width..], &input[width..]);
+                assert_eq!(state.strstart, width - crate::deflate::MIN_LOOKAHEAD);
+                assert_eq!(state.match_start, if retained_match { 17 } else { 0 });
+                assert_eq!(state.prev_length, if retained_match { 258 } else { 0 });
+                assert_eq!(state.block_start, block_start.wrapping_sub(width as isize));
+                assert_eq!(state.insert, state.strstart);
+                assert_eq!(state.lookahead, 4);
+                assert_eq!(state.ins_h, u32::MAX);
+                assert_eq!(state.head.as_slice().len(), head.len());
+                assert_eq!(state.prev.as_slice().len(), prev.len());
+                for (after, before) in state.head.as_slice().iter().zip(head) {
+                    assert_eq!(*after, before.saturating_sub(width as u16));
+                }
+                for (after, before) in state.prev.as_slice().iter().zip(prev) {
+                    assert_eq!(*after, before.saturating_sub(width as u16));
+                }
+                let _ = crate::deflate::end(&mut stream);
+            }
+        }
+    }
+
+    #[test]
+    fn state_slide_hash_preserves_storage_and_non_hash_fields() {
+        use crate::deflate::{DeflateConfig, DeflateStream};
+
+        for bits in 9..=15 {
+            let mut stream = DeflateStream::new(DeflateConfig {
+                window_bits: -bits,
+                ..Default::default()
+            });
+            let state = &mut stream.state;
+            let width = state.w_size as u16;
+            state.window.filled_mut().fill(0xa5);
+            state.strstart = state.w_size + 17;
+            state.match_start = 19;
+            state.ins_h = u32::MAX;
+            for (i, cell) in state.head.as_mut_slice().iter_mut().enumerate() {
+                *cell = (i * 131) as u16;
+            }
+            for (i, cell) in state.prev.as_mut_slice().iter_mut().enumerate() {
+                *cell = (i * 257) as u16;
+            }
+            let head = state.head.as_slice().to_vec();
+            let prev = state.prev.as_slice().to_vec();
+            let head_pointer = state.head.as_ptr();
+            let prev_pointer = state.prev.as_ptr();
+            slide_hash(state);
+            assert_eq!(state.head.as_ptr(), head_pointer);
+            assert_eq!(state.prev.as_ptr(), prev_pointer);
+            assert_eq!(state.head.as_slice().len(), head.len());
+            assert_eq!(state.prev.as_slice().len(), prev.len());
+            for (after, before) in state.head.as_slice().iter().zip(head) {
+                assert_eq!(*after, before.saturating_sub(width));
+            }
+            for (after, before) in state.prev.as_slice().iter().zip(prev) {
+                assert_eq!(*after, before.saturating_sub(width));
+            }
+            assert_eq!(state.strstart, state.w_size + 17);
+            assert_eq!(state.match_start, 19);
+            assert_eq!(state.ins_h, u32::MAX);
+            assert!(state.window.filled().iter().all(|byte| *byte == 0xa5));
+            let _ = crate::deflate::end(&mut stream);
+        }
     }
 
     #[test]

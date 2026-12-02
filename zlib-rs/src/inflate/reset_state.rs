@@ -31,6 +31,7 @@ use vstd::prelude::*;
         final(history).contents() == old(history).contents(),
         final(history).storage_initialized() == old(history).storage_initialized(),
         final(history).released() == old(history).released(),
+        final(history).owns_storage() == old(history).owns_storage(),
         old(history).ring_valid() ==> final(history).ring_valid(),
         match result {
             Ok(()) => *final(wrap) as int == reset_config::wrapper(bits)
@@ -72,6 +73,7 @@ pub(crate) fn configure_window(
         final(window).contents() == old(window).contents(),
         final(window).storage_initialized() == old(window).storage_initialized(),
         final(window).released() == old(window).released(),
+        final(window).owns_storage() == old(window).owns_storage(),
         old(window).ring_valid() ==> final(window).ring_valid(),
         *final(error) == None,
 ))]

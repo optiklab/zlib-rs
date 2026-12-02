@@ -134,6 +134,125 @@ pub(crate) proof fn append(
     reveal_with_fuel(model::prefix, 2);
 }
 
+pub(crate) proof fn record_extent(
+    literals: Seq<u16>, distances: Seq<u16>, source: Seq<bool>,
+    before: Seq<u8>, after: Seq<u8>,
+)
+    requires model::record(literals, distances, source, before, after),
+    ensures source.len() > 0, after.len() > before.len(),
+{
+}
+
+pub(crate) proof fn record_symbol(
+    literals: Seq<u16>, distances: Seq<u16>, source: Seq<bool>,
+    before: Seq<u8>, after: Seq<u8>,
+) -> (symbol: int)
+    requires model::record(literals, distances, source, before, after),
+    ensures 0 <= symbol <= 285, symbol != 256,
+        decode::source_prefix(literals, symbol, source),
+{
+    if exists|symbol: int| 0 <= symbol < 256
+        && #[trigger] decode::source_prefix(literals, symbol, source)
+    {
+        choose|symbol: int| 0 <= symbol < 256
+            && #[trigger] decode::source_prefix(literals, symbol, source)
+    } else {
+        let (ls, ds, left, right, count, offset) =
+            choose|ls: nat, ds: nat, left: Seq<bool>, right: Seq<bool>, count: usize, offset: usize|
+                257 <= ls <= 285 && ds <= 29
+                    && #[trigger] decode::source_prefix(literals, ls as int, left)
+                    && #[trigger] decode::source_prefix(distances, ds as int, right)
+                    && left.len() == literals[ls as int] + h::length_extra(ls)
+                    && right.len() == distances[ds as int] + h::distance_extra(ds)
+                    && #[trigger] crate::payload_extra_specs::length_value(
+                        ls, left.skip(literals[ls as int] as int), count)
+                    && #[trigger] crate::payload_distance_extra_specs::distance_value(
+                        ds, right.skip(distances[ds as int] as int), offset)
+                    && source == left + right
+                    && 3 <= count <= 258 && 1 <= offset <= 32768 && offset <= before.len()
+                    && after == model::copied(before, offset as nat, count as nat);
+        crate::payload_decode_proofs::source_prefix_extend(literals, ls as int, left, right);
+        ls as int
+    }
+}
+
+pub(crate) proof fn prefix_extent(
+    literals: Seq<u16>, distances: Seq<u16>, source: Seq<bool>,
+    before: Seq<u8>, after: Seq<u8>,
+)
+    requires model::prefix(literals, distances, source, before, after),
+    ensures before.len() <= after.len(), (source.len() == 0) == (before.len() == after.len()),
+    decreases source.len(),
+{
+    if source.len() != 0 {
+        let (split, middle) = choose|split: nat, middle: Seq<u8>| split < source.len()
+            && model::prefix(literals, distances, source.take(split as int), before, middle)
+            && #[trigger] model::record(literals, distances, source.skip(split as int), middle, after);
+        prefix_extent(literals, distances, source.take(split as int), before, middle);
+        record_extent(literals, distances, source.skip(split as int), middle, after);
+    }
+}
+
+pub(crate) proof fn prefix_first(
+    literals: Seq<u16>, distances: Seq<u16>, source: Seq<bool>,
+    before: Seq<u8>, after: Seq<u8>,
+) -> (first: (nat, Seq<u8>))
+    requires model::prefix(literals, distances, source, before, after), source.len() > 0,
+    ensures 0 < first.0 <= source.len(),
+        model::record(literals, distances, source.take(first.0 as int), before, first.1),
+        model::prefix(literals, distances, source.skip(first.0 as int), first.1, after),
+    decreases source.len(),
+{
+    hide(model::record);
+    let (split, middle) = choose|split: nat, middle: Seq<u8>| split < source.len()
+        && model::prefix(literals, distances, source.take(split as int), before, middle)
+        && #[trigger] model::record(literals, distances, source.skip(split as int), middle, after);
+    if split == 0 {
+        assert(middle == before);
+        assert(source.take(source.len() as int) =~= source);
+        assert(source.skip(source.len() as int) =~= Seq::<bool>::empty());
+        (source.len(), after)
+    } else {
+        let first = prefix_first(literals, distances, source.take(split as int), before, middle);
+        let left = source.take(split as int).skip(first.0 as int);
+        let right = source.skip(split as int);
+        assert(source.take(split as int).take(first.0 as int) =~= source.take(first.0 as int));
+        assert(left + right =~= source.skip(first.0 as int));
+        append(literals, distances, left, right, first.1, middle, after);
+        first
+    }
+}
+
+pub(crate) proof fn payload_first(
+    literals: Seq<u16>, distances: Seq<u16>, source: Seq<bool>,
+    before: Seq<u8>, after: Seq<u8>,
+) -> (first: Option<(nat, Seq<u8>)>)
+    requires model::payload(literals, distances, source, before, after),
+    ensures match first {
+        None => before == after && source.len() == literals[256]
+            && decode::source_prefix(literals, 256, source),
+        Some((split, middle)) => 0 < split < source.len()
+            && model::record(literals, distances, source.take(split as int), before, middle)
+            && model::payload(literals, distances, source.skip(split as int), middle, after),
+    },
+{
+    hide(model::record);
+    let end = source.len() - literals[256];
+    let body = source.take(end);
+    if body.len() == 0 {
+        assert(before == after);
+        assert(source.skip(end) =~= source);
+        None
+    } else {
+        let first = prefix_first(literals, distances, body, before, after);
+        let rest = source.skip(first.0 as int);
+        assert(body.take(first.0 as int) =~= source.take(first.0 as int));
+        assert(rest.take(rest.len() - literals[256]) =~= body.skip(first.0 as int));
+        assert(rest.skip(rest.len() - literals[256]) =~= source.skip(end));
+        Some(first)
+    }
+}
+
 pub(crate) proof fn prefix(
     literals: Seq<u16>, distances: Seq<u16>, literal_counts: Seq<u16>, distance_counts: Seq<u16>,
     records: Seq<(u16, u8)>, words: Seq<(u64, u8)>, before: Seq<u8>,

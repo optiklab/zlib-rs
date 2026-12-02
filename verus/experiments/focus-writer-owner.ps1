@@ -1,6 +1,7 @@
 param(
     [string]$VerusRoot = 'Q:\src\verus',
     [string]$BuildDirectory,
+    [string]$TargetDirectory,
     [Parameter(Mandatory)]
     [string]$Solver,
     [string]$Module = 'writer_owned',
@@ -62,8 +63,10 @@ if ($Module -eq 'stored_state_cases' -or $Module.StartsWith('stored_state_cases:
     $root += "`n#[path = r`"$(Join-Path $repo 'verus\experiments\stored_state_cases.rs')`"]`nmod stored_state_cases;`n"
 }
 if ($Module -eq 'stored_history_cases' -or $Module.StartsWith('stored_history_cases::') -or
-    $Module -eq 'stored_stream_cases' -or $Module.StartsWith('stored_stream_cases::')) {
-    $streamCase = $Module -eq 'stored_stream_cases' -or $Module.StartsWith('stored_stream_cases::')
+    $Module -eq 'stored_stream_cases' -or $Module.StartsWith('stored_stream_cases::') -or
+    $Module -eq 'raw_window_input_cases') {
+    $streamCase = $Module -eq 'stored_stream_cases' -or $Module.StartsWith('stored_stream_cases::') -or
+        $Module -eq 'raw_window_input_cases'
     $caseName = if ($streamCase) { 'stored_stream_cases' } else { 'stored_history_cases' }
     $cApiPath = if ($streamCase) { 'verus\c_api.rs' } else { 'zlib-rs\src\c_api\header.rs' }
     $windowPattern = '(?m)#\[path = r"[^"]+"\]\r?\nmod encoder_window_owned;'
@@ -90,6 +93,10 @@ if ($Module -eq 'stored_history_cases' -or $Module.StartsWith('stored_history_ca
     if ($streamCase) {
         $root += "`n#[path = r`"$(Join-Path $repo 'zlib-rs\src\allocate\callbacks.rs')`"]`nmod allocate;`n"
         $root += "`n#[path = r`"$(Join-Path $repo 'zlib-rs\src\deflate\output_cursor.rs')`"]`nmod output_cursor;`n"
+        $root += "`nuse encoder_window_owned as encoder_window;`n"
+        foreach ($case in @('raw_input_copy_cases', 'raw_window_input_cases')) {
+            $root += "`n#[path = r`"$(Join-Path $PSScriptRoot "$case.rs")`"]`nmod $case;`n"
+        }
     }
 }
 if ($Module -eq 'stored_state_probe') {
@@ -155,10 +162,12 @@ $libraryHash = (Get-FileHash -LiteralPath (Join-Path $libraryBin 'vstd.vir')).Ha
 $solverHash = (Get-FileHash -LiteralPath $env:VERUS_Z3_PATH).Hash
 $selection = [Text.Encoding]::UTF8.GetBytes("$Module`n$Function`n$WindowOwner`n$GzipStrings`n$HeaderStorage`n$AllocationCallbackProbe`n$RawInputCopy`n$SpinoffAll`n$driverHash`n$libraryHash`n$solverHash")
 $selectionHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($selection)).Substring(0, 16)
-$targetDirectory = Join-Path $verus "target\writer-focus-$selectionHash"
+if (-not $TargetDirectory) {
+    $TargetDirectory = Join-Path $verus "target\writer-focus-$selectionHash"
+}
 $moduleFlag = if ($Function) { '--verify-only-module' } else { '--verify-module' }
 $arguments = @($moduleFlag, $Module, '--rlimit', '40', '--num-threads', '2')
 if ($Function) { $arguments += @('--verify-function', $Function) }
 if ($SpinoffAll) { $arguments += @('-V', 'spinoff-all') }
-& cargo verus focus --manifest-path $manifestPath --offline --target-dir $targetDirectory --target $Target -- @arguments
+& cargo verus focus --manifest-path $manifestPath --offline --target-dir $TargetDirectory --target $Target -- @arguments
 exit $LASTEXITCODE

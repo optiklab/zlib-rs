@@ -39,5 +39,9 @@ pub(crate) const STD_MIN_MATCH: usize = 3;
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 pub(crate) const STD_MAX_MATCH: usize = 258;
 
+/// The minimum wanted match length, affects deflate_quick, deflate_fast, deflate_medium and deflate_slow
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(crate) const WANT_MIN_MATCH: usize = 4;
+
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 pub(crate) const MIN_LOOKAHEAD: usize = STD_MAX_MATCH + STD_MIN_MATCH + 1;

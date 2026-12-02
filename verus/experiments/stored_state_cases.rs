@@ -1,9 +1,28 @@
 use crate::{
-    bit_writer_owned::BitWriter, encoder_window_owned::Window, hash_chain, hash_head,
-    hash_value, symbol_buffer_owned::SymBuf, tree_desc::TreeDesc,
-    tree_parameters::{BL_CODES, D_CODES, HEAP_SIZE},
+    bit_writer_owned::BitWriter, encoder_window_owned::Window, pending_owned::Pending, hash_chain, hash_head,
+    hash_value, static_tree_desc::StaticTreeDesc, symbol_buffer_owned::SymBuf, tree_desc::TreeDesc,
+    tree_parameters::{BL_CODES, D_CODES, HEAP_SIZE, MIN_LOOKAHEAD, STD_MAX_MATCH, STD_MIN_MATCH},
 };
 use vstd::{prelude::*, raw_slice::PointsToSlice};
+use crate::{hash_batch, hash_input, hash_insert, hash_roll_batch};
+#[cfg(target_arch = "x86")]
+use crate::hash_slide;
+
+#[cfg(target_arch = "x86")]
+#[path = "../../zlib-rs/src/deflate/slide_hash.rs"]
+mod slide_hash;
+
+#[path = "../../zlib-rs/src/deflate/hash_calc.rs"]
+mod hash_calc;
+
+#[path = "../../zlib-rs/src/deflate/level_config.rs"]
+mod level_config;
+
+#[path = "../../zlib-rs/src/deflate/allocation_layout.rs"]
+mod allocation_layout;
+
+#[path = "../../zlib-rs/src/deflate/allocation_partition.rs"]
+mod allocation_partition;
 
 #[path = "../../zlib-rs/src/deflate/state.rs"]
 mod state;

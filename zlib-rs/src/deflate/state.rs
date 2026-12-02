@@ -1,8 +1,16 @@
+#[cfg(verus_keep_ghost)]
+use super::hash_calc;
 use super::{
-    hash_chain, hash_head, hash_value, BitWriter, SymBuf, TreeDesc, Window, BL_CODES, D_CODES,
-    HEAP_SIZE,
+    hash_calc::{RollHashCalc, StandardHashCalc},
+    hash_chain, hash_head, hash_value, BitWriter, StaticTreeDesc, SymBuf, TreeDesc, Window,
+    BL_CODES, D_CODES, HEAP_SIZE, MIN_LOOKAHEAD, STD_MAX_MATCH, STD_MIN_MATCH,
 };
 use crate::c_api::gz_header;
+#[cfg(verus_keep_ghost)]
+use crate::{
+    encoder_heap_initial_specs as frequency, encoder_history_specs as tokens,
+    encoder_symbol_specs as storage,
+};
 use core::ptr::NonNull;
 #[cfg(verus_keep_ghost)]
 use vstd::{prelude::*, raw_slice::PointsToSlice};
@@ -19,6 +27,21 @@ pub(crate) const MAX_STORED: usize = 65535;
 pub enum HashCalcVariant {
     Standard,
     Roll,
+}
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+impl HashCalcVariant {
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        ensures result == if max_chain_length > 1024 { Self::Roll } else { Self::Standard },
+    ))]
+    /// Rolling hash is used by the level-nine slow algorithm.
+    pub fn for_max_chain_length(max_chain_length: u16) -> Self {
+        if max_chain_length > 1024 {
+            Self::Roll
+        } else {
+            Self::Standard
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
@@ -157,9 +180,242 @@ pub(crate) struct State<'a> {
     pub(super) bl_desc: TreeDesc<{ 2 * BL_CODES + 1 }>, /* Huffman tree for bit lengths */
 }
 
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+pub(super) struct StateStorage<'a> {
+    pub window: Window<'a>,
+    pub prev: hash_chain::HashChain<'a>,
+    pub head: hash_head::HashHead<'a, HASH_SIZE>,
+    pub pending: super::Pending<'a>,
+    pub sym_buf: SymBuf<'a>,
+    pub allocation_start: NonNull<u8>,
+    pub total_allocation_size: usize,
+}
+
+#[cfg_attr(verus_keep_ghost, verus_verify)]
+impl<'a> State<'a> {
+    #[inline(always)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).token_tally_ready(),
+        ensures final(self).same_non_match_tally_state(old(self)),
+            final(self).d_desc == old(self).d_desc, final(self).matches == old(self).matches,
+            final(self).sym_buf.valid(), final(self).sym_buf.storage_initialized(),
+            final(self).sym_buf.capacity_spec() == old(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.pointer_spec() == old(self).sym_buf.pointer_spec(),
+            final(self).sym_buf.owns_storage() == old(self).sym_buf.owns_storage(),
+            final(self).sym_buf.released() == old(self).sym_buf.released(),
+            final(self).sym_buf.filled_spec() == old(self).sym_buf.filled_spec() + 3,
+            final(self).sym_buf.filled_spec() + 3 <= final(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.records() == old(self).sym_buf.records().push((0u16, unmatched)),
+            storage::valid_records(final(self).sym_buf.records()),
+            storage::zero_tail(final(self).sym_buf.values(), final(self).sym_buf.filled_spec() as nat),
+            storage::literal_histogram(final(self).l_desc.dyn_tree@, final(self).sym_buf.records()),
+            storage::length_histogram(final(self).l_desc.dyn_tree@, final(self).sym_buf.records()),
+            storage::distance_histogram(final(self).d_desc.dyn_tree@, final(self).sym_buf.records()),
+            final(self).l_desc.dyn_tree@[256].a == 1,
+            frequency::frequency_sum(final(self).l_desc.dyn_tree@, 286)
+                == final(self).sym_buf.filled_spec() / 3 + 1,
+            result == (final(self).sym_buf.filled_spec() == final(self).sym_buf.capacity_spec() - 3),
+            !result ==> final(self).token_tally_ready(),
+            forall|input: Seq<u8>, origin: nat, position: nat|
+                #[trigger] tokens::prefix(input, origin, old(self).sym_buf.records(), position)
+                    && position < input.len() && input[position as int] == unmatched ==>
+                    tokens::prefix(input, origin, final(self).sym_buf.records(), position + 1),
+    ))]
+    pub(super) fn tally_lit(&mut self, unmatched: u8) -> bool {
+        Self::tally_lit_help(&mut self.sym_buf, &mut self.l_desc, unmatched)
+    }
+
+    #[inline]
+    #[cfg_attr(verus_keep_ghost, cfg_eval)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).token_tally_ready(),
+            old(self).window.valid(), old(self).window.storage_initialized(),
+            0 < old(self).strstart <= old(self).window.capacity_spec(),
+        ensures final(self).same_non_match_tally_state(old(self)),
+            final(self).d_desc == old(self).d_desc, final(self).matches == old(self).matches,
+            final(self).sym_buf.valid(), final(self).sym_buf.storage_initialized(),
+            final(self).sym_buf.capacity_spec() == old(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.pointer_spec() == old(self).sym_buf.pointer_spec(),
+            final(self).sym_buf.owns_storage() == old(self).sym_buf.owns_storage(),
+            final(self).sym_buf.released() == old(self).sym_buf.released(),
+            final(self).sym_buf.filled_spec() == old(self).sym_buf.filled_spec() + 3,
+            final(self).sym_buf.filled_spec() + 3 <= final(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.records() == old(self).sym_buf.records().push(
+                (0u16, old(self).window.values()[old(self).strstart as int - 1])),
+            storage::valid_records(final(self).sym_buf.records()),
+            storage::zero_tail(final(self).sym_buf.values(), final(self).sym_buf.filled_spec() as nat),
+            storage::literal_histogram(final(self).l_desc.dyn_tree@, final(self).sym_buf.records()),
+            storage::length_histogram(final(self).l_desc.dyn_tree@, final(self).sym_buf.records()),
+            storage::distance_histogram(final(self).d_desc.dyn_tree@, final(self).sym_buf.records()),
+            final(self).l_desc.dyn_tree@[256].a == 1,
+            frequency::frequency_sum(final(self).l_desc.dyn_tree@, 286)
+                == final(self).sym_buf.filled_spec() / 3 + 1,
+            result == (final(self).sym_buf.filled_spec() == final(self).sym_buf.capacity_spec() - 3),
+            !result ==> final(self).token_tally_ready(),
+            forall|input: Seq<u8>, origin: nat, position: nat|
+                crate::encoder_match_prefix_specs::full_lz_window(input,
+                    old(self).window.values(), old(self).strstart as nat, position + 1, old(self).lookahead as nat)
+                    && #[trigger] tokens::prefix(input, origin, old(self).sym_buf.records(), position)
+                    ==> tokens::prefix(input, origin, final(self).sym_buf.records(), position + 1),
+    ))]
+    pub(super) fn tally_previous_literal(&mut self) -> bool {
+        let literal = self.window.filled()[self.strstart - 1];
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            assert forall|input: Seq<u8>, position: nat|
+                #[trigger] crate::encoder_match_prefix_specs::full_lz_window(input,
+                    self.window.values(), self.strstart as nat, position, self.lookahead as nat)
+                implies position > 0 && position <= input.len()
+                    && input[position as int - 1] == literal by {
+                crate::encoder_match_prefix_proofs::full_lz_previous(
+                    input, self.window.values(), self.strstart as nat, position, self.lookahead as nat);
+            }
+        }
+        self.tally_lit(literal)
+    }
+
+    #[cfg_attr(verus_keep_ghost, cfg_eval)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(sym_buf).valid(), old(sym_buf).storage_initialized(),
+            old(sym_buf).filled_spec() + 6 <= old(sym_buf).capacity_spec(),
+            storage::zero_tail(old(sym_buf).values(), old(sym_buf).filled_spec() as nat),
+            old(l_desc).dyn_tree@[256].a == 1,
+            frequency::frequency_sum(old(l_desc).dyn_tree@, 286)
+                == old(sym_buf).filled_spec() / 3 + 1,
+        ensures final(sym_buf).valid(), final(sym_buf).storage_initialized(),
+            final(sym_buf).capacity_spec() == old(sym_buf).capacity_spec(),
+            final(sym_buf).pointer_spec() == old(sym_buf).pointer_spec(),
+            final(sym_buf).owns_storage() == old(sym_buf).owns_storage(),
+            final(sym_buf).released() == old(sym_buf).released(),
+            final(sym_buf).filled_spec() == old(sym_buf).filled_spec() + 3,
+            final(sym_buf).filled_spec() + 3 <= final(sym_buf).capacity_spec(),
+            final(sym_buf).records() == old(sym_buf).records().push((0u16, unmatched)),
+            storage::valid_records(old(sym_buf).records())
+                ==> storage::valid_records(final(sym_buf).records()),
+            storage::zero_tail(final(sym_buf).values(), final(sym_buf).filled_spec() as nat),
+            final(l_desc).stat_desc == old(l_desc).stat_desc,
+            final(l_desc).max_code == old(l_desc).max_code,
+            final(l_desc).dyn_tree@[256].a == 1,
+            frequency::frequency_sum(final(l_desc).dyn_tree@, 286)
+                == final(sym_buf).filled_spec() / 3 + 1,
+            storage::literal_histogram(old(l_desc).dyn_tree@, old(sym_buf).records())
+                ==> storage::literal_histogram(final(l_desc).dyn_tree@, final(sym_buf).records()),
+            storage::length_histogram(old(l_desc).dyn_tree@, old(sym_buf).records())
+                ==> storage::length_histogram(final(l_desc).dyn_tree@, final(sym_buf).records()),
+            forall|distance: Seq<crate::Value>|
+                #[trigger] storage::distance_histogram(distance, old(sym_buf).records())
+                    ==> storage::distance_histogram(distance, final(sym_buf).records()),
+            result == (final(sym_buf).filled_spec() == final(sym_buf).capacity_spec() - 3),
+            !result ==> final(sym_buf).filled_spec() + 6 <= final(sym_buf).capacity_spec(),
+            forall|input: Seq<u8>, origin: nat, position: nat|
+                #[trigger] tokens::prefix(input, origin, old(sym_buf).records(), position)
+                    && position < input.len() && input[position as int] == unmatched ==>
+                    tokens::prefix(input, origin, final(sym_buf).records(), position + 1),
+    ))]
+    // This helper is to work around an ownership issue in algorithm/medium.
+    pub(super) fn tally_lit_help(
+        sym_buf: &mut SymBuf,
+        l_desc: &mut TreeDesc<HEAP_SIZE>,
+        unmatched: u8,
+    ) -> bool {
+        #[cfg(not(verus_keep_ghost))]
+        const _VERIFY: () = {
+            // Verify during compilation that even the largest possible value
+            // of unmatched will fit within the expected range.
+            assert!(
+                u8::MAX as usize <= STD_MAX_MATCH - STD_MIN_MATCH,
+                "tally_lit: bad literal"
+            );
+        };
+        #[cfg(verus_keep_ghost)]
+        proof! { assert(u8::MAX as usize <= STD_MAX_MATCH - STD_MIN_MATCH); }
+
+        sym_buf.tally_lit(&mut l_desc.dyn_tree, unmatched)
+    }
+}
+
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> State<'a> {
+    pub(super) open spec fn current_match(&self, length: usize, start: u16) -> bool {
+        length <= 258 && length <= self.lookahead && (start as usize) < self.strstart
+            && self.strstart - start <= self.w_size - MIN_LOOKAHEAD
+            && crate::encoder_match_prefix_specs::matching(
+                self.window.values().subrange(self.strstart as int, self.strstart as int + 258),
+                self.window.values().subrange(start as int, start as int + 258), length as nat)
+    }
+
+    pub(super) open spec fn deferred_match(&self) -> bool {
+        3 <= self.prev_length <= 258 && 0 < self.strstart
+            && self.match_start as int + 1 < self.strstart
+            && self.prev_length as int <= self.lookahead as int + 1
+            && self.strstart as int - 1 - self.match_start <= self.w_size - MIN_LOOKAHEAD
+            && crate::encoder_match_prefix_specs::matching(
+                self.window.values().subrange(self.strstart as int - 1, self.strstart as int + 257),
+                self.window.values().subrange(self.match_start as int, self.match_start as int + 258),
+                self.prev_length as nat)
+    }
+
+    pub(super) open spec fn block_initialized(&self) -> bool {
+        self.sym_buf.valid() && self.sym_buf.storage_initialized()
+            && self.sym_buf.filled_spec() == 0
+            && storage::zero_tail(self.sym_buf.values(), 0)
+            && self.sym_buf.records() == Seq::<(u16, u8)>::empty()
+            && frequency::frequency_sum(self.l_desc.dyn_tree@, 286) == 1
+            && frequency::frequency_sum(self.d_desc.dyn_tree@, 30) == 0
+            && storage::literal_histogram(self.l_desc.dyn_tree@, self.sym_buf.records())
+            && storage::length_histogram(self.l_desc.dyn_tree@, self.sym_buf.records())
+            && storage::distance_histogram(self.d_desc.dyn_tree@, self.sym_buf.records())
+            && self.opt_len == 0 && self.static_len == 0 && self.matches == 0
+            && (forall|node: int| 0 <= node < 286 ==>
+                #[trigger] self.l_desc.dyn_tree@[node].a == if node == 256 { 1int } else { 0int })
+            && (forall|node: int| 0 <= node < 30 ==> #[trigger] self.d_desc.dyn_tree@[node].a == 0)
+            && (forall|node: int| 0 <= node < 19 ==> #[trigger] self.bl_desc.dyn_tree@[node].a == 0)
+    }
+
+    #[verifier::prophetic]
+    pub(super) open spec fn same_non_match_tally_state(&self, before: &Self) -> bool {
+        Self {
+            sym_buf: before.sym_buf, matches: before.matches,
+            l_desc: before.l_desc, d_desc: before.d_desc, ..*self
+        } == *before
+            && self.l_desc.stat_desc == before.l_desc.stat_desc
+            && self.d_desc.stat_desc == before.d_desc.stat_desc
+            && self.l_desc.max_code == before.l_desc.max_code
+            && self.d_desc.max_code == before.d_desc.max_code
+    }
+
+    pub(super) open spec fn token_tally_ready(&self) -> bool {
+        self.sym_buf.valid() && self.sym_buf.storage_initialized()
+            && self.sym_buf.filled_spec() + 6 <= self.sym_buf.capacity_spec()
+            && storage::zero_tail(self.sym_buf.values(), self.sym_buf.filled_spec() as nat)
+            && storage::valid_records(self.sym_buf.records())
+            && self.l_desc.dyn_tree@[256].a == 1
+            && frequency::frequency_sum(self.l_desc.dyn_tree@, 286)
+                == self.sym_buf.filled_spec() / 3 + 1
+            && frequency::frequency_sum(self.d_desc.dyn_tree@, 30)
+                <= self.sym_buf.filled_spec() / 3
+            && storage::literal_histogram(self.l_desc.dyn_tree@, self.sym_buf.records())
+            && storage::length_histogram(self.l_desc.dyn_tree@, self.sym_buf.records())
+            && storage::distance_histogram(self.d_desc.dyn_tree@, self.sym_buf.records())
+            && MIN_LOOKAHEAD <= self.w_size <= 32768
+    }
+
+    #[verifier::prophetic]
+    pub(super) open spec fn same_non_tree_state(&self, before: &Self) -> bool {
+        Self {
+            bit_writer: before.bit_writer, sym_buf: before.sym_buf,
+            l_desc: before.l_desc, d_desc: before.d_desc, bl_desc: before.bl_desc,
+            opt_len: before.opt_len, static_len: before.static_len, matches: before.matches,
+            ..*self
+        } == *before
+    }
+
+    pub(super) open spec fn stored_finish_fits(&self, available_in: u32, available_out: u32) -> bool {
+        let payload = self.strstart as int - self.block_start + available_in;
+        0 <= payload <= MAX_STORED && payload + 5 <= available_out
+    }
+
     pub(super) open spec fn stored_buffered_selection(
         &self, available_in: u32, no_flush: bool, finish: bool,
     ) -> Option<(usize, bool)> {
@@ -238,6 +494,671 @@ impl<'a> State<'a> {
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 impl<'a> State<'a> {
+    #[inline(always)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).token_tally_ready(),
+            1 <= dist, dist - 1 < old(self).w_size - MIN_LOOKAHEAD, len < 256,
+        ensures final(self).same_non_match_tally_state(old(self)),
+            final(self).sym_buf.valid(), final(self).sym_buf.storage_initialized(),
+            final(self).sym_buf.capacity_spec() == old(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.pointer_spec() == old(self).sym_buf.pointer_spec(),
+            final(self).sym_buf.owns_storage() == old(self).sym_buf.owns_storage(),
+            final(self).sym_buf.released() == old(self).sym_buf.released(),
+            final(self).sym_buf.filled_spec() == old(self).sym_buf.filled_spec() + 3,
+            final(self).sym_buf.filled_spec() + 3 <= final(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.records()
+                == old(self).sym_buf.records().push((dist as u16, len as u8)),
+            storage::valid_records(final(self).sym_buf.records()),
+            storage::zero_tail(final(self).sym_buf.values(), final(self).sym_buf.filled_spec() as nat),
+            storage::literal_histogram(final(self).l_desc.dyn_tree@, final(self).sym_buf.records()),
+            storage::length_histogram(final(self).l_desc.dyn_tree@, final(self).sym_buf.records()),
+            storage::distance_histogram(final(self).d_desc.dyn_tree@, final(self).sym_buf.records()),
+            final(self).l_desc.dyn_tree@[256].a == 1,
+            frequency::frequency_sum(final(self).l_desc.dyn_tree@, 286)
+                == final(self).sym_buf.filled_spec() / 3 + 1,
+            frequency::frequency_sum(final(self).d_desc.dyn_tree@, 30)
+                == frequency::frequency_sum(old(self).d_desc.dyn_tree@, 30) + 1,
+            final(self).matches as int ==
+                if old(self).matches < 255 { old(self).matches as int + 1 } else { 255 },
+            result == (final(self).sym_buf.filled_spec() == final(self).sym_buf.capacity_spec() - 3),
+            !result ==> final(self).token_tally_ready(),
+            forall|input: Seq<u8>, origin: nat, position: nat|
+                #[trigger] tokens::prefix(input, origin, old(self).sym_buf.records(), position)
+                    && dist <= position && position + len + 3 <= input.len()
+                    && input.take(position as int)
+                        + crate::match_copy_specs::repeated(
+                            input.take(position as int), dist as nat, len as nat + 3)
+                        == input.take((position + len + 3) as int) ==>
+                    tokens::prefix(input, origin, final(self).sym_buf.records(), (position + len + 3) as nat),
+    ))]
+    pub(super) fn tally_dist(&mut self, dist: usize, len: usize) -> bool {
+        self.sym_buf.tally_match(
+            &mut self.l_desc.dyn_tree,
+            &mut self.d_desc.dyn_tree,
+            &mut self.matches,
+            self.w_size,
+            dist,
+            len,
+        )
+    }
+
+    #[inline]
+    #[cfg_attr(verus_keep_ghost, cfg_eval)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).token_tally_ready(),
+            old(self).window.valid(), old(self).window.storage_initialized(),
+            old(self).prev_match as int + 1 < old(self).strstart,
+            old(self).strstart as int + 257 <= old(self).window.capacity_spec(),
+            old(self).strstart as int - 1 - old(self).prev_match <= old(self).w_size - MIN_LOOKAHEAD,
+            3 <= old(self).prev_length <= 258,
+            old(self).prev_length as int <= old(self).lookahead as int + 1,
+        ensures final(self).same_non_match_tally_state(old(self)),
+            final(self).sym_buf.valid(), final(self).sym_buf.storage_initialized(),
+            final(self).sym_buf.capacity_spec() == old(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.pointer_spec() == old(self).sym_buf.pointer_spec(),
+            final(self).sym_buf.owns_storage() == old(self).sym_buf.owns_storage(),
+            final(self).sym_buf.released() == old(self).sym_buf.released(),
+            final(self).sym_buf.filled_spec() == old(self).sym_buf.filled_spec() + 3,
+            final(self).sym_buf.filled_spec() + 3 <= final(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.records() == old(self).sym_buf.records().push(
+                ((old(self).strstart - 1 - old(self).prev_match) as u16,
+                    (old(self).prev_length - 3) as u8)),
+            storage::valid_records(final(self).sym_buf.records()),
+            storage::zero_tail(final(self).sym_buf.values(), final(self).sym_buf.filled_spec() as nat),
+            storage::literal_histogram(final(self).l_desc.dyn_tree@, final(self).sym_buf.records()),
+            storage::length_histogram(final(self).l_desc.dyn_tree@, final(self).sym_buf.records()),
+            storage::distance_histogram(final(self).d_desc.dyn_tree@, final(self).sym_buf.records()),
+            final(self).l_desc.dyn_tree@[256].a == 1,
+            frequency::frequency_sum(final(self).l_desc.dyn_tree@, 286)
+                == final(self).sym_buf.filled_spec() / 3 + 1,
+            frequency::frequency_sum(final(self).d_desc.dyn_tree@, 30)
+                == frequency::frequency_sum(old(self).d_desc.dyn_tree@, 30) + 1,
+            final(self).matches as int ==
+                if old(self).matches < 255 { old(self).matches as int + 1 } else { 255 },
+            result == (final(self).sym_buf.filled_spec() == final(self).sym_buf.capacity_spec() - 3),
+            !result ==> final(self).token_tally_ready(),
+            forall|input: Seq<u8>, origin: nat, position: nat|
+                crate::encoder_match_prefix_specs::full_lz_window(input,
+                    old(self).window.values(), old(self).strstart as nat, position + 1, old(self).lookahead as nat)
+                    && #[trigger] tokens::prefix(input, origin, old(self).sym_buf.records(), position)
+                    && crate::encoder_match_prefix_specs::matching(
+                        old(self).window.values().subrange(old(self).strstart as int - 1, old(self).strstart as int + 257),
+                        old(self).window.values().subrange(old(self).prev_match as int, old(self).prev_match as int + 258),
+                        old(self).prev_length as nat)
+                    ==> tokens::prefix(input, origin, final(self).sym_buf.records(),
+                        position + old(self).prev_length as nat),
+    ))]
+    pub(super) fn tally_previous_match(&mut self) -> bool {
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            self.window.storage_values();
+            assert forall|input: Seq<u8>, position: nat|
+                #[trigger] crate::encoder_match_prefix_specs::full_lz_window(input,
+                    self.window.values(), self.strstart as nat, position, self.lookahead as nat)
+                && crate::encoder_match_prefix_specs::matching(
+                    self.window.values().subrange(self.strstart as int - 1, self.strstart as int + 257),
+                    self.window.values().subrange(self.prev_match as int, self.prev_match as int + 258),
+                    self.prev_length as nat)
+                implies position > 0
+                    && 0 < self.strstart as int - 1 - self.prev_match <= position - 1
+                    && input.take((position - 1) as int)
+                        + crate::match_copy_specs::repeated(input.take((position - 1) as int),
+                            (self.strstart - 1 - self.prev_match) as nat, self.prev_length as nat)
+                        == input.take((position - 1 + self.prev_length) as int) by {
+                crate::encoder_match_prefix_proofs::full_lz_previous_match(
+                    input, self.window.values(), self.strstart as nat, position, self.lookahead as nat,
+                    self.prev_match as nat, self.prev_length as nat);
+            }
+        }
+        self.tally_dist(
+            self.strstart - 1 - self.prev_match as usize,
+            self.prev_length as usize - STD_MIN_MATCH,
+        )
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires self.w_size > 0,
+        ensures result as int == self.w_size as int - 1, result < self.w_size,
+    ))]
+    pub(super) fn w_mask(&self) -> usize {
+        self.w_size - 1
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires self.w_size >= MIN_LOOKAHEAD,
+        ensures result as int + MIN_LOOKAHEAD == self.w_size,
+    ))]
+    pub(super) fn max_dist(&self) -> usize {
+        self.w_size - MIN_LOOKAHEAD
+    }
+
+    #[inline]
+    #[cfg_attr(verus_keep_ghost, cfg_eval)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).window.valid(), count <= old(self).lookahead,
+            old(self).strstart as int + old(self).lookahead <= old(self).window.capacity_spec(),
+        ensures final(self).strstart as int == old(self).strstart as int + count,
+            final(self).lookahead as int == old(self).lookahead as int - count,
+            (Self { strstart: old(self).strstart, lookahead: old(self).lookahead, ..*final(self) }) == *old(self),
+            forall|input: Seq<u8>, position: nat|
+                #[trigger] crate::encoder_match_prefix_specs::full_lz_window(input,
+                    old(self).window.values(), old(self).strstart as nat, position, old(self).lookahead as nat)
+                ==> crate::encoder_match_prefix_specs::full_lz_window(input,
+                    final(self).window.values(), final(self).strstart as nat,
+                    position + count as nat, final(self).lookahead as nat),
+    ))]
+    pub(super) fn advance_match_input(&mut self, count: usize) {
+        #[cfg(verus_keep_ghost)]
+        proof_decl! {
+            let ghost window = self.window.values();
+            let ghost start = self.strstart;
+            let ghost lookahead = self.lookahead;
+        }
+        self.strstart += count;
+        self.lookahead -= count;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            assert forall|input: Seq<u8>, position: nat|
+                #[trigger] crate::encoder_match_prefix_specs::full_lz_window(
+                    input, window, start as nat, position, lookahead as nat)
+                implies crate::encoder_match_prefix_specs::full_lz_window(
+                    input, self.window.values(), self.strstart as nat,
+                    position + count as nat, self.lookahead as nat) by {
+                crate::encoder_match_prefix_proofs::full_lz_advance(
+                    input, window, start as nat, position, lookahead as nat, count as nat);
+            }
+        }
+    }
+
+    #[inline]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).window.valid(), old(self).lookahead > 0,
+            old(self).strstart as int + old(self).lookahead <= old(self).window.capacity_spec(),
+            length <= STD_MAX_MATCH,
+            length >= STD_MIN_MATCH ==>
+                old(self).current_match(length, old(self).match_start),
+        ensures final(self).prev_length == length,
+            final(self).strstart as int == old(self).strstart as int + 1,
+            final(self).lookahead as int + 1 == old(self).lookahead,
+            (Self { prev_length: old(self).prev_length, strstart: old(self).strstart,
+                lookahead: old(self).lookahead, ..*final(self) }) == *old(self),
+            length >= STD_MIN_MATCH ==> final(self).deferred_match(),
+            forall|input: Seq<u8>, position: nat|
+                #[trigger] crate::encoder_match_prefix_specs::full_lz_window(input,
+                    old(self).window.values(), old(self).strstart as nat, position, old(self).lookahead as nat)
+                ==> crate::encoder_match_prefix_specs::full_lz_window(input,
+                    final(self).window.values(), final(self).strstart as nat,
+                    position + 1, final(self).lookahead as nat),
+    ))]
+    pub(super) fn defer_match_input(&mut self, length: usize) {
+        self.prev_length = length as u16;
+        self.advance_match_input(1);
+    }
+
+    #[inline(always)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        ensures result < HASH_SIZE,
+            match self.hash_calc_variant {
+                HashCalcVariant::Standard =>
+                    result as nat == ((val as nat * 2654435761) % 4294967296) / 65536,
+                HashCalcVariant::Roll => result < 32768
+                    && result == ((h << 5u32) ^ val) & 32767u32,
+            },
+    ))]
+    pub(super) fn update_hash(&self, h: u32, val: u32) -> u32 {
+        match self.hash_calc_variant {
+            HashCalcVariant::Standard => hash_value::standard_index(val),
+            HashCalcVariant::Roll => hash_value::rolling_index(h, val),
+        }
+    }
+
+    #[inline(always)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).head.valid(), old(self).prev.valid(),
+            0 < old(self).w_size <= old(self).prev.capacity_spec(),
+            old(self).window.valid(), old(self).window.storage_initialized(),
+            match old(self).hash_calc_variant {
+                HashCalcVariant::Standard => string as int + 4 <= old(self).window.capacity_spec(),
+                HashCalcVariant::Roll => string as int + 3 <= old(self).window.capacity_spec(),
+            },
+        ensures match old(self).hash_calc_variant {
+            HashCalcVariant::Standard => hash_calc::standard_inserted(old(self), final(self), string,
+                hash_calc::standard_word(old(self).window.values(), string), result),
+            HashCalcVariant::Roll => hash_calc::rolling_inserted(old(self), final(self), string, result),
+        },
+    ))]
+    pub(super) fn quick_insert_string(&mut self, string: usize) -> u16 {
+        match self.hash_calc_variant {
+            HashCalcVariant::Standard => StandardHashCalc::quick_insert_string(self, string),
+            HashCalcVariant::Roll => RollHashCalc::quick_insert_string(self, string),
+        }
+    }
+
+    #[inline(always)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).head.valid(), old(self).prev.valid(),
+            0 < old(self).w_size <= old(self).prev.capacity_spec(),
+            old(self).window.valid(), old(self).window.storage_initialized(),
+            old(self).window.capacity_spec() <= 65536,
+            match old(self).hash_calc_variant {
+                HashCalcVariant::Standard => string <= old(self).window.capacity_spec()
+                    && count <= usize::MAX - 3,
+                HashCalcVariant::Roll => string as int + count + 2 <= old(self).window.capacity_spec(),
+            },
+        ensures match old(self).hash_calc_variant {
+            HashCalcVariant::Standard =>
+                hash_calc::standard_batch_inserted(old(self), final(self), string, count),
+            HashCalcVariant::Roll =>
+                hash_calc::rolling_batch_inserted(old(self), final(self), string, count),
+        },
+    ))]
+    pub(super) fn insert_string(&mut self, string: usize, count: usize) {
+        match self.hash_calc_variant {
+            HashCalcVariant::Standard => StandardHashCalc::insert_string(self, string, count),
+            HashCalcVariant::Roll => RollHashCalc::insert_string(self, string, count),
+        }
+    }
+
+    #[inline]
+    #[cfg_attr(verus_keep_ghost, cfg_eval)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).head.valid(), old(self).prev.valid(),
+            0 < old(self).w_size <= old(self).prev.capacity_spec(),
+            old(self).window.valid(), old(self).window.storage_initialized(),
+            old(self).strstart as int + STD_MAX_MATCH + 2 <= old(self).window.capacity_spec() <= 65536,
+            old(self).strstart as int + old(self).lookahead <= old(self).window.capacity_spec(),
+            3 <= old(self).prev_length <= 258,
+            old(self).prev_length as int - 1 <= old(self).lookahead,
+            max_insert as int == old(self).strstart as int + old(self).lookahead - STD_MIN_MATCH,
+        ensures hash_calc::hash_storage(old(self), final(self)),
+            (Self {
+                head: old(self).head, prev: old(self).prev, ins_h: old(self).ins_h,
+                strstart: old(self).strstart, lookahead: old(self).lookahead,
+                prev_length: old(self).prev_length, match_available: old(self).match_available,
+                ..*final(self)
+            }) == *old(self),
+            final(self).strstart as int == old(self).strstart as int + old(self).prev_length - 1,
+            final(self).lookahead as int == old(self).lookahead as int - old(self).prev_length + 1,
+            final(self).prev_length == 0, !final(self).match_available,
+            ({
+                let count = if max_insert > old(self).strstart {
+                    vstd::math::min(old(self).prev_length as int - 2, max_insert as int - old(self).strstart) as nat
+                } else { 0nat };
+                match old(self).hash_calc_variant {
+                    HashCalcVariant::Standard =>
+                        final(self).ins_h == old(self).ins_h
+                        && (final(self).head.values(), final(self).prev.values()) == super::hash_batch::prefix(
+                            old(self).window.values(), old(self).strstart as int + 1,
+                            (old(self).w_size - 1) as usize, old(self).head.values(), old(self).prev.values(), count),
+                    HashCalcVariant::Roll =>
+                        (final(self).head.values(), final(self).prev.values(), final(self).ins_h)
+                            == super::hash_roll_batch::prefix(old(self).window.values(),
+                                old(self).strstart as int + 1, (old(self).w_size - 1) as usize,
+                                old(self).head.values(), old(self).prev.values(), old(self).ins_h, count),
+                }
+            }),
+            forall|input: Seq<u8>, position: nat|
+                #[trigger] crate::encoder_match_prefix_specs::full_lz_window(input,
+                    old(self).window.values(), old(self).strstart as nat, position, old(self).lookahead as nat)
+                ==> crate::encoder_match_prefix_specs::full_lz_window(input,
+                    final(self).window.values(), final(self).strstart as nat,
+                    (position + old(self).prev_length - 1) as nat, final(self).lookahead as nat),
+    ))]
+    pub(super) fn finish_previous_match(&mut self, max_insert: usize) {
+        #[cfg(verus_keep_ghost)]
+        proof_decl! {
+            let ghost window = self.window.values();
+            let ghost start = self.strstart;
+            let ghost lookahead = self.lookahead;
+            let ghost length = self.prev_length;
+        }
+        self.prev_length -= 1;
+        self.lookahead -= self.prev_length as usize;
+        let mov_fwd = self.prev_length as usize - 1;
+        if max_insert > self.strstart {
+            let insert_cnt = Ord::min(mov_fwd, max_insert - self.strstart);
+            self.insert_string(self.strstart + 1, insert_cnt);
+        } else {
+            #[cfg(verus_keep_ghost)]
+            proof! {
+                reveal_with_fuel(super::hash_batch::prefix, 1);
+                reveal_with_fuel(super::hash_roll_batch::prefix, 1);
+            }
+        }
+        self.prev_length = 0;
+        self.match_available = false;
+        self.strstart += mov_fwd + 1;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            assert forall|input: Seq<u8>, position: nat|
+                #[trigger] crate::encoder_match_prefix_specs::full_lz_window(
+                    input, window, start as nat, position, lookahead as nat)
+                implies crate::encoder_match_prefix_specs::full_lz_window(
+                    input, self.window.values(), self.strstart as nat,
+                    (position + length - 1) as nat, self.lookahead as nat) by {
+                crate::encoder_match_prefix_proofs::full_lz_advance(
+                    input, window, start as nat, position, lookahead as nat, (length - 1) as nat);
+            }
+        }
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires storage.pending.valid(),
+        ensures result.window == storage.window, result.prev == storage.prev,
+            result.head == storage.head, result.sym_buf == storage.sym_buf,
+            result.bit_writer.pending == storage.pending,
+            result.bit_writer.bit_buffer == self.bit_writer.bit_buffer,
+            result.bit_writer.bits_valid == self.bit_writer.bits_valid,
+            result.bit_writer.bits_used == self.bit_writer.bits_used,
+            result.allocation_start == storage.allocation_start,
+            result.total_allocation_size == storage.total_allocation_size,
+            result.gzhead.is_none(),
+            (Self {
+                window: self.window, prev: self.prev, head: self.head,
+                sym_buf: self.sym_buf, bit_writer: self.bit_writer,
+                allocation_start: self.allocation_start,
+                total_allocation_size: self.total_allocation_size,
+                gzhead: self.gzhead, ..result
+            }) == *self,
+    ))]
+    pub(super) fn clone_with_storage(&self, storage: StateStorage<'a>) -> Self {
+        let mut bit_writer = BitWriter::from_pending(storage.pending);
+        bit_writer.bit_buffer = self.bit_writer.bit_buffer;
+        bit_writer.bits_valid = self.bit_writer.bits_valid;
+        bit_writer.bits_used = self.bit_writer.bits_used;
+        Self {
+            status: self.status,
+            bit_writer,
+            last_flush: self.last_flush,
+            wrap: self.wrap,
+            strategy: self.strategy,
+            level: self.level,
+            good_match: self.good_match,
+            nice_match: self.nice_match,
+            l_desc: self.l_desc.copy_for_state(),
+            d_desc: self.d_desc.copy_for_state(),
+            bl_desc: self.bl_desc.copy_for_state(),
+            prev_match: self.prev_match,
+            match_available: self.match_available,
+            strstart: self.strstart,
+            match_start: self.match_start,
+            prev_length: self.prev_length,
+            max_chain_length: self.max_chain_length,
+            max_lazy_match: self.max_lazy_match,
+            block_start: self.block_start,
+            block_open: self.block_open,
+            window: storage.window,
+            sym_buf: storage.sym_buf,
+            lit_bufsize: self.lit_bufsize,
+            window_size: self.window_size,
+            matches: self.matches,
+            opt_len: self.opt_len,
+            static_len: self.static_len,
+            insert: self.insert,
+            w_size: self.w_size,
+            lookahead: self.lookahead,
+            prev: storage.prev,
+            head: storage.head,
+            ins_h: self.ins_h,
+            hash_calc_variant: self.hash_calc_variant,
+            crc_fold: self.crc_fold,
+            gzhead: None,
+            gzindex: self.gzindex,
+            allocation_start: storage.allocation_start,
+            total_allocation_size: storage.total_allocation_size,
+            _cache_line_0: (),
+            _cache_line_1: (),
+            _cache_line_2: (),
+            _cache_line_3: (),
+            _padding_0: self._padding_0,
+        }
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires storage.pending.valid(),
+        ensures
+            result.window == storage.window, result.prev == storage.prev,
+            result.head == storage.head, result.sym_buf == storage.sym_buf,
+            result.bit_writer.valid(), result.bit_writer.pending == storage.pending,
+            result.bit_writer.bit_buffer == 0, result.bit_writer.bits_valid == 0,
+            result.bit_writer.bits_used == 0,
+            result.w_size == w_size, result.lit_bufsize == lit_bufsize,
+            result.level == level, result.wrap == wrap, result.strategy == strategy,
+            result.status == Status::Init, result.last_flush == 0,
+            result.strstart == 0, result.block_start == 0, result.block_open == 0,
+            result.window_size == 0, result.insert == 0, result.matches == 0,
+            result.opt_len == 0, result.static_len == 0, result.lookahead == 0,
+            result.ins_h == 0, result.max_chain_length == 0, result.max_lazy_match == 0,
+            result.good_match == 0, result.nice_match == 0,
+            result.match_start == 0, result.prev_match == 0, !result.match_available,
+            result.prev_length == 0, result.hash_calc_variant == HashCalcVariant::Standard,
+            result.gzhead.is_none(), result.gzindex == 0, result.crc_fold == crc_fold,
+            result.allocation_start == storage.allocation_start,
+            result.total_allocation_size == storage.total_allocation_size,
+            result.l_desc.max_code == 0, result.d_desc.max_code == 0, result.bl_desc.max_code == 0,
+    ))]
+    pub(super) fn from_allocated_storage(
+        storage: StateStorage<'a>,
+        w_size: usize,
+        lit_bufsize: usize,
+        level: i8,
+        wrap: i8,
+        strategy: Strategy,
+        crc_fold: crate::crc32::Crc32Fold,
+    ) -> Self {
+        Self {
+            status: Status::Init,
+            w_size,
+            window: storage.window,
+            prev: storage.prev,
+            head: storage.head,
+            bit_writer: BitWriter::from_pending(storage.pending),
+            lit_bufsize,
+            sym_buf: storage.sym_buf,
+            level,
+            strategy,
+            last_flush: 0,
+            wrap,
+            strstart: 0,
+            block_start: 0,
+            block_open: 0,
+            window_size: 0,
+            insert: 0,
+            matches: 0,
+            opt_len: 0,
+            static_len: 0,
+            lookahead: 0,
+            ins_h: 0,
+            max_chain_length: 0,
+            max_lazy_match: 0,
+            good_match: 0,
+            nice_match: 0,
+            l_desc: TreeDesc::empty(),
+            d_desc: TreeDesc::empty(),
+            bl_desc: TreeDesc::empty(),
+            crc_fold,
+            gzhead: None,
+            gzindex: 0,
+            match_start: 0,
+            prev_match: 0,
+            match_available: false,
+            prev_length: 0,
+            allocation_start: storage.allocation_start,
+            total_allocation_size: storage.total_allocation_size,
+            hash_calc_variant: HashCalcVariant::Standard,
+            _cache_line_0: (),
+            _cache_line_1: (),
+            _cache_line_2: (),
+            _cache_line_3: (),
+            _padding_0: [0; 16],
+        }
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).w_size <= usize::MAX / 2,
+        ensures final(self).window_size == 2 * old(self).w_size,
+            (Self { window_size: old(self).window_size, ..*final(self) }) == *old(self),
+    ))]
+    pub(super) fn initialize_window_size(&mut self) {
+        self.window_size = 2 * self.w_size;
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires 0 <= level <= 9,
+        ensures final(self).level == level,
+            final(self).good_match == super::level_config::parameters(level as int).0,
+            final(self).max_lazy_match == super::level_config::parameters(level as int).1,
+            final(self).nice_match == super::level_config::parameters(level as int).2,
+            final(self).max_chain_length == super::level_config::parameters(level as int).3,
+            final(self).hash_calc_variant
+                == if level == 9 { HashCalcVariant::Roll } else { HashCalcVariant::Standard },
+            (Self {
+                level: old(self).level, good_match: old(self).good_match,
+                max_lazy_match: old(self).max_lazy_match, nice_match: old(self).nice_match,
+                max_chain_length: old(self).max_chain_length,
+                hash_calc_variant: old(self).hash_calc_variant, ..*final(self)
+            }) == *old(self),
+    ))]
+    pub(super) fn configure_level(&mut self, level: i8) {
+        let config = super::level_config::get(level);
+        self.max_lazy_match = config.max_lazy;
+        self.good_match = config.good_length;
+        self.nice_match = config.nice_length;
+        self.max_chain_length = config.max_chain;
+        self.hash_calc_variant = HashCalcVariant::for_max_chain_length(self.max_chain_length);
+        self.level = level;
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).head.valid(), old(self).w_size <= usize::MAX / 2,
+            0 <= old(self).level <= 9,
+        ensures final(self).window_size == 2 * old(self).w_size,
+            final(self).strstart == 0, final(self).block_start == 0,
+            final(self).lookahead == 0, final(self).insert == 0,
+            final(self).prev_length == 0, !final(self).match_available,
+            final(self).match_start == 0, final(self).ins_h == 0,
+            final(self).good_match == super::level_config::parameters(old(self).level as int).0,
+            final(self).max_lazy_match == super::level_config::parameters(old(self).level as int).1,
+            final(self).nice_match == super::level_config::parameters(old(self).level as int).2,
+            final(self).max_chain_length == super::level_config::parameters(old(self).level as int).3,
+            final(self).hash_calc_variant == if old(self).level == 9 {
+                HashCalcVariant::Roll
+            } else { HashCalcVariant::Standard },
+            final(self).head.valid(),
+            final(self).head.pointer_spec() == old(self).head.pointer_spec(),
+            final(self).head.owns_storage() == old(self).head.owns_storage(),
+            final(self).head.released() == old(self).head.released(),
+            forall|i: int| 0 <= i < HASH_SIZE ==>
+                #[trigger] final(self).head.contents()[i] == vstd::raw_ptr::MemContents::Init(0u16),
+            (Self {
+                head: old(self).head, window_size: old(self).window_size,
+                strstart: old(self).strstart, block_start: old(self).block_start,
+                lookahead: old(self).lookahead, insert: old(self).insert,
+                prev_length: old(self).prev_length, match_available: old(self).match_available,
+                match_start: old(self).match_start, ins_h: old(self).ins_h,
+                good_match: old(self).good_match, max_lazy_match: old(self).max_lazy_match,
+                nice_match: old(self).nice_match, max_chain_length: old(self).max_chain_length,
+                hash_calc_variant: old(self).hash_calc_variant, ..*final(self)
+            }) == *old(self),
+    ))]
+    pub(super) fn initialize_match_state(&mut self) {
+        self.initialize_window_size();
+        self.head.clear();
+        self.configure_level(self.level);
+        self.reset_match_positions();
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        ensures final(self).strstart == 0, final(self).block_start == 0,
+            final(self).lookahead == 0, final(self).insert == 0,
+            final(self).prev_length == 0, !final(self).match_available,
+            final(self).match_start == 0, final(self).ins_h == 0,
+            (Self {
+                strstart: old(self).strstart, block_start: old(self).block_start,
+                lookahead: old(self).lookahead, insert: old(self).insert,
+                prev_length: old(self).prev_length, match_available: old(self).match_available,
+                match_start: old(self).match_start, ins_h: old(self).ins_h, ..*final(self)
+            }) == *old(self),
+    ))]
+    pub(super) fn reset_match_positions(&mut self) {
+        self.strstart = 0;
+        self.block_start = 0;
+        self.lookahead = 0;
+        self.insert = 0;
+        self.prev_length = 0;
+        self.match_available = false;
+        self.match_start = 0;
+        self.ins_h = 0;
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).sym_buf.valid(), old(self).bit_writer.pending.valid(),
+        ensures final(self).same_non_tree_state(old(self)), final(self).block_initialized(),
+            final(self).bit_writer.valid(),
+            final(self).bit_writer.pending == old(self).bit_writer.pending,
+            final(self).bit_writer.bit_buffer == 0, final(self).bit_writer.bits_valid == 0,
+            final(self).bit_writer.bits_used == 0,
+            final(self).sym_buf.pointer_spec() == old(self).sym_buf.pointer_spec(),
+            final(self).sym_buf.capacity_spec() == old(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.owns_storage() == old(self).sym_buf.owns_storage(),
+            final(self).sym_buf.released() == old(self).sym_buf.released(),
+            crate::static_tree_desc::literal_ready(final(self).l_desc.stat_desc),
+            crate::static_tree_desc::distance_ready(final(self).d_desc.stat_desc),
+            crate::static_tree_desc::code_lengths_ready(final(self).bl_desc.stat_desc),
+            final(self).l_desc.max_code == old(self).l_desc.max_code,
+            final(self).d_desc.max_code == old(self).d_desc.max_code,
+            final(self).bl_desc.max_code == old(self).bl_desc.max_code,
+    ))]
+    pub(super) fn zng_tr_init(&mut self) {
+        #[cfg(verus_keep_ghost)]
+        proof! { crate::bit_flush_proofs::zero_clean(); }
+        self.l_desc.stat_desc = &StaticTreeDesc::L;
+
+        self.d_desc.stat_desc = &StaticTreeDesc::D;
+
+        self.bl_desc.stat_desc = &StaticTreeDesc::BL;
+
+        self.bit_writer.bit_buffer = 0;
+        self.bit_writer.bits_valid = 0;
+        self.bit_writer.bits_used = 0;
+
+        #[cfg(feature = "ZLIB_DEBUG")]
+        {
+            self.bit_writer.compressed_len = 0;
+            self.bit_writer.bits_sent = 0;
+        }
+
+        // Initialize the first block of the first file:
+        self.init_block();
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).sym_buf.valid(),
+        ensures final(self).same_non_tree_state(old(self)), final(self).block_initialized(),
+            final(self).bit_writer == old(self).bit_writer,
+            final(self).sym_buf.pointer_spec() == old(self).sym_buf.pointer_spec(),
+            final(self).sym_buf.capacity_spec() == old(self).sym_buf.capacity_spec(),
+            final(self).sym_buf.owns_storage() == old(self).sym_buf.owns_storage(),
+            final(self).sym_buf.released() == old(self).sym_buf.released(),
+            final(self).l_desc.stat_desc == old(self).l_desc.stat_desc,
+            final(self).d_desc.stat_desc == old(self).d_desc.stat_desc,
+            final(self).bl_desc.stat_desc == old(self).bl_desc.stat_desc,
+            final(self).l_desc.max_code == old(self).l_desc.max_code,
+            final(self).d_desc.max_code == old(self).d_desc.max_code,
+            final(self).bl_desc.max_code == old(self).bl_desc.max_code,
+    ))]
+    /// Initializes a new block.
+    pub(super) fn init_block(&mut self) {
+        self.sym_buf.initialize_state_block(
+            &mut self.l_desc.dyn_tree,
+            &mut self.d_desc.dyn_tree,
+            &mut self.bl_desc.dyn_tree,
+            &mut self.opt_len,
+            &mut self.static_len,
+            &mut self.matches,
+        );
+    }
+
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>
         requires self.bit_writer.bits_valid <= 64, minimum > 0,
             self.strstart <= isize::MAX,

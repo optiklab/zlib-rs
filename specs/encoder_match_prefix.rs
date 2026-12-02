@@ -2,6 +2,102 @@ use vstd::prelude::*;
 
 verus! {
 
+pub(crate) open spec fn chain_budget(chain: u16) -> nat {
+    if chain == 0 { 65536 } else { chain as nat }
+}
+
+pub(crate) open spec fn prefix8(left: Seq<u8>, right: Seq<u8>) -> nat {
+    if left[0] != right[0] { 0 }
+    else if left[1] != right[1] { 1 }
+    else if left[2] != right[2] { 2 }
+    else if left[3] != right[3] { 3 }
+    else if left[4] != right[4] { 4 }
+    else if left[5] != right[5] { 5 }
+    else if left[6] != right[6] { 6 }
+    else if left[7] != right[7] { 7 }
+    else { 8 }
+}
+
+#[verifier::opaque]
+pub(crate) open spec fn ordered_chain(
+    prev: Seq<u16>, current: u16, limit: u16, budget: nat,
+) -> bool
+    decreases budget,
+{
+    if budget <= 1 {
+        true
+    } else {
+        let next = prev[((current as usize) & ((prev.len() - 1) as usize)) as int];
+        next <= current && (next <= limit
+            || ordered_chain(prev, next, limit, (budget - 1) as nat))
+    }
+}
+
+pub(crate) open spec fn recent_links(links: Seq<u16>, upper: nat) -> bool {
+    0 < links.len() <= 32768 && 1 <= upper <= 65536
+        && forall|i: int| 1 <= i < upper && upper <= i + links.len() ==>
+            (#[trigger] links[((i as usize) & ((links.len() - 1) as usize)) as int] as int) < i
+}
+
+pub(crate) open spec fn hash_window_width(width: nat) -> bool {
+    width == 512 || width == 1024 || width == 2048 || width == 4096
+        || width == 8192 || width == 16384 || width == 32768
+}
+
+#[verifier::opaque]
+pub(crate) open spec fn probe_search(
+    window: Seq<u8>, prev: Seq<u16>, scan: usize, offset: usize,
+    match_offset: u16, current: u16, chain: u16, limit: u16,
+) -> (bool, u16, u16)
+    decreases chain_budget(chain),
+{
+    let candidate = current as int - match_offset;
+    if window.subrange(candidate + offset, candidate + offset + 8)
+            == window.subrange(scan as int + offset, scan as int + offset + 8)
+        && window.subrange(candidate, candidate + 8)
+            == window.subrange(scan as int, scan as int + 8)
+    {
+        (true, current, chain)
+    } else if chain == 1 {
+        (false, current, 0)
+    } else {
+        let remaining = if chain == 0 { 65535u16 } else { (chain - 1) as u16 };
+        let next = prev[((current as usize) & ((prev.len() - 1) as usize)) as int];
+        if next <= limit {
+            (false, next, remaining)
+        } else {
+            probe_search(window, prev, scan, offset, match_offset, next, remaining, limit)
+        }
+    }
+}
+
+#[verifier::opaque]
+pub(crate) open spec fn prefix_search(
+    window: Seq<u8>, prev: Seq<u16>, scan: usize, best: usize,
+    match_offset: u16, current: u16, chain: u16, limit: u16,
+) -> (Option<usize>, u16, u16)
+    decreases chain_budget(chain),
+{
+    let candidate = current as int - match_offset;
+    let count = prefix8(window.subrange(scan as int, scan as int + 8),
+        window.subrange(candidate, candidate + 8));
+    if count == 8 {
+        (Some(0), current, chain)
+    } else if count > best {
+        (Some(count as usize), current, chain)
+    } else if chain == 1 {
+        (None, current, 0)
+    } else {
+        let remaining = if chain == 0 { 65535u16 } else { (chain - 1) as u16 };
+        let next = prev[((current as usize) & ((prev.len() - 1) as usize)) as int];
+        if next <= limit {
+            (None, next, remaining)
+        } else {
+            prefix_search(window, prev, scan, best, match_offset, next, remaining, limit)
+        }
+    }
+}
+
 pub(crate) open spec fn matching(left: Seq<u8>, right: Seq<u8>, count: nat) -> bool {
     count <= left.len() && count <= right.len()
         && forall|index: int| 0 <= index < count ==> #[trigger] left[index] == right[index]
@@ -27,6 +123,25 @@ pub(crate) open spec fn window_pair(
     0 < distance <= position && position + left.len() <= input.len() && right.len() == left.len()
         && left == input.subrange(position as int, (position + left.len()) as int)
         && right == input.subrange((position - distance) as int, (position - distance + right.len()) as int)
+}
+
+pub(crate) open spec fn lz_window(
+    input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
+) -> bool {
+    let readable = if lookahead < 258 { lookahead } else { 258 };
+    start <= position && position + lookahead <= input.len()
+        && start + readable <= window.len()
+        && window.take((start + readable) as int)
+            == input.subrange((position - start) as int, (position + readable) as int)
+}
+
+pub(crate) open spec fn full_lz_window(
+    input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
+) -> bool {
+    start <= position && position + lookahead <= input.len()
+        && start + lookahead <= window.len()
+        && window.take((start + lookahead) as int)
+            == input.subrange((position - start) as int, (position + lookahead) as int)
 }
 
 pub(crate) open spec fn rle_tail_window(input: Seq<u8>, tail: Seq<u8>, position: nat, byte: u8) -> bool {

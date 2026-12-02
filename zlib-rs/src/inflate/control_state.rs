@@ -17,6 +17,121 @@ impl State<'_> {
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
 impl State<'_> {
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).bit_reader.valid(), 16 <= old(self).bit_reader.count(),
+        ensures final(self).same_control_payload(&State {
+                bit_reader: final(self).bit_reader, wbits: final(self).wbits,
+                dmax: final(self).dmax, gzip_flags: final(self).gzip_flags,
+                checksum: final(self).checksum, ..*old(self)
+            }),
+            final(self).mode == old(self).mode, final(self).error_message == old(self).error_message,
+            final(self).bit_reader.valid(),
+            final(self).bit_reader.source() == old(self).bit_reader.source(),
+            final(self).bit_reader.remaining() == old(self).bit_reader.remaining(),
+            final(self).bit_reader.consumed() == old(self).bit_reader.consumed(),
+            final(self).bit_reader.original_input() == old(self).bit_reader.original_input(),
+            final(self).bit_reader.pointer() == old(self).bit_reader.pointer(),
+            old(self).bit_reader.cache_valid() ==> final(self).bit_reader.cache_valid(),
+            old(self).bit_reader.clean_cache() ==> final(self).bit_reader.clean_cache(),
+            old(self).bit_reader.count() <= 32 ==> final(self).bit_reader.count() <= 32,
+            final(self).wbits == crate::zlib_header_specs::window(
+                old(self).bit_reader.word(), old(self).wbits, old(self).wrap & 1 != 0),
+            match crate::zlib_header_specs::decode(
+                old(self).bit_reader.word(), old(self).wbits, old(self).wrap & 1 != 0) {
+                Ok((length, dictionary)) => result == Ok(dictionary)
+                    && final(self).bit_reader.word() == 0 && final(self).bit_reader.count() == 0
+                    && final(self).dmax == (1usize << length)
+                    && final(self).gzip_flags == 0 && final(self).checksum == 1,
+                Err(message) => result == Err(message)
+                    && final(self).bit_reader.word() == old(self).bit_reader.word()
+                        >> (crate::zlib_header_specs::consumed(
+                            old(self).bit_reader.word(), old(self).wrap & 1 != 0) as u8)
+                    && final(self).bit_reader.count() == old(self).bit_reader.count() as int
+                        - crate::zlib_header_specs::consumed(
+                            old(self).bit_reader.word(), old(self).wrap & 1 != 0)
+                    && final(self).dmax == old(self).dmax
+                    && final(self).gzip_flags == old(self).gzip_flags
+                    && final(self).checksum == old(self).checksum,
+            },
+            crate::bit_specs::buffered_bits(final(self).bit_reader.word(), final(self).bit_reader.count())
+                + crate::bit_specs::input_bits(final(self).bit_reader.source())
+                == (crate::bit_specs::buffered_bits(old(self).bit_reader.word(), old(self).bit_reader.count())
+                    + crate::bit_specs::input_bits(old(self).bit_reader.source())).skip(
+                        if result.is_ok() { old(self).bit_reader.count() as int }
+                        else { crate::zlib_header_specs::consumed(
+                            old(self).bit_reader.word(), old(self).wrap & 1 != 0) as int }),
+    ))]
+    pub(super) fn start_zlib_header(&mut self) -> Result<bool, &'static str> {
+        self.bit_reader.start_zlib_header(
+            &mut self.wbits,
+            &mut self.dmax,
+            &mut self.gzip_flags,
+            &mut self.checksum,
+            ((self.wrap & 1) != 0, crate::ADLER32_INITIAL_VALUE as _),
+        )
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).bit_reader.cache_valid(),
+        ensures final(self).same_control_payload(&State {
+                bit_reader: final(self).bit_reader, checksum: final(self).checksum, ..*old(self)
+            }),
+            final(self).mode == old(self).mode, final(self).error_message == old(self).error_message,
+            final(self).bit_reader.cache_valid(), final(self).bit_reader.count() < 32,
+            final(self).bit_reader.original_input() == old(self).bit_reader.original_input(),
+            old(self).bit_reader.clean_cache() ==> final(self).bit_reader.clean_cache(),
+            final(self).bit_reader.remaining() <= old(self).bit_reader.remaining(),
+            old(self).bit_reader.remaining() - final(self).bit_reader.remaining() <= 4,
+            old(self).bit_reader.remaining() - final(self).bit_reader.remaining()
+                == if old(self).bit_reader.remaining()
+                    < crate::bit_specs::needed_bytes(old(self).bit_reader.count(), 32) {
+                    old(self).bit_reader.remaining()
+                } else { crate::bit_specs::needed_bytes(old(self).bit_reader.count(), 32) },
+            final(self).bit_reader.consumed() == old(self).bit_reader.consumed()
+                + old(self).bit_reader.remaining() - final(self).bit_reader.remaining(),
+            final(self).bit_reader.source() == old(self).bit_reader.source().skip(
+                old(self).bit_reader.remaining() as int - final(self).bit_reader.remaining() as int),
+            result == (old(self).bit_reader.count() as int + 8 * old(self).bit_reader.remaining() >= 32),
+            if result {
+                final(self).bit_reader.word() == 0 && final(self).bit_reader.count() == 0
+                    && Some(final(self).checksum) == crate::wrapper_word_specs::identifier(
+                        crate::bit_specs::buffered_bits(old(self).bit_reader.word(), old(self).bit_reader.count())
+                            + crate::bit_specs::input_bits(old(self).bit_reader.source()))
+                    && (old(self).bit_reader.count() <= 32 && old(self).bit_reader.count() % 8 == 0 ==>
+                        old(self).bit_reader.count() as int + 8 * (old(self).bit_reader.remaining() as int
+                            - final(self).bit_reader.remaining() as int) == 32)
+                    && (crate::bit_specs::buffered_bits(old(self).bit_reader.word(), old(self).bit_reader.count())
+                        + crate::bit_specs::input_bits(old(self).bit_reader.source())).skip(
+                            old(self).bit_reader.count() as int + 8 * (old(self).bit_reader.remaining() as int
+                                - final(self).bit_reader.remaining() as int))
+                        == crate::bit_specs::input_bits(final(self).bit_reader.source())
+            } else {
+                final(self).bit_reader.remaining() == 0 && final(self).checksum == old(self).checksum
+                    && final(self).bit_reader.count() == old(self).bit_reader.count() as int
+                        + 8 * old(self).bit_reader.remaining()
+                    && crate::bit_specs::buffered_bits(final(self).bit_reader.word(), final(self).bit_reader.count())
+                        == crate::bit_specs::buffered_bits(old(self).bit_reader.word(), old(self).bit_reader.count())
+                            + crate::bit_specs::input_bits(old(self).bit_reader.source())
+            },
+    ))]
+    pub(super) fn read_zlib_identifier(&mut self) -> bool {
+        self.bit_reader.read_zlib_identifier(&mut self.checksum)
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        ensures result == (old(self).flags.0 & 2 != 0),
+            final(self).same_control_payload(&State { checksum: final(self).checksum, ..*old(self) }),
+            final(self).mode == old(self).mode, final(self).error_message == old(self).error_message,
+            final(self).checksum == if result { 1u32 } else { old(self).checksum },
+    ))]
+    pub(super) fn resume_dictionary(&mut self) -> bool {
+        if !self.flags.contains(Flags::HAVE_DICT) {
+            return false;
+        }
+        self.checksum = crate::ADLER32_INITIAL_VALUE as _;
+        true
+    }
+
     /// Stored in the `z_stream.data_type` field.
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>
         requires self.bit_reader.count() < 64,
@@ -58,6 +173,8 @@ impl State<'_> {
             final(self).window.have_spec() == if written >= old(self).window.size_spec() - old(self).window.have_spec() {
                 old(self).window.size_spec()
             } else { (old(self).window.have_spec() + written) as usize },
+            final(self).window.next_spec() as int == if written >= old(self).window.size_spec() { 0 }
+                else { (old(self).window.next_spec() as int + written) % old(self).window.size_spec() as int },
             final(self).window.history() == (old(self).window.history() + old(self).writer.bytes().take(written as int))
                 .skip(old(self).window.have_spec() as int + written as int - final(self).window.have_spec()),
             final(self).window.contents().skip(final(self).window.size_spec() as int)
@@ -66,6 +183,402 @@ impl State<'_> {
     pub(super) fn append_output_history(&mut self, written: usize) {
         self.window
             .append_without_checksum(&self.writer.filled()[..written]);
+    }
+
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).writer.valid(), written <= old(self).writer.filled_spec(),
+            old(self).window.valid(), old(self).window.ring_valid(), old(self).window.storage_initialized(),
+        ensures final(self).same_control_payload(&State {
+                window: final(self).window, checksum: final(self).checksum, ..*old(self)
+            }),
+            final(self).mode == old(self).mode, final(self).error_message == old(self).error_message,
+            final(self).window.valid(), final(self).window.ring_valid(), final(self).window.storage_initialized(),
+            final(self).window.capacity_spec() == old(self).window.capacity_spec(),
+            final(self).window.size_spec() == old(self).window.size_spec(),
+            final(self).window.pointer_spec() == old(self).window.pointer_spec(),
+            final(self).window.released() == old(self).window.released(),
+            final(self).window.owns_storage() == old(self).window.owns_storage(),
+            final(self).window.have_spec() == if written >= old(self).window.size_spec() - old(self).window.have_spec() {
+                old(self).window.size_spec()
+            } else { (old(self).window.have_spec() + written) as usize },
+            final(self).window.next_spec() as int == if written >= old(self).window.size_spec() { 0 }
+                else { (old(self).window.next_spec() as int + written) % old(self).window.size_spec() as int },
+            final(self).window.history() == (old(self).window.history() + old(self).writer.bytes().take(written as int))
+                .skip(old(self).window.have_spec() as int + written as int - final(self).window.have_spec()),
+            final(self).window.contents().skip(final(self).window.size_spec() as int)
+                == old(self).window.contents().skip(old(self).window.size_spec() as int),
+            final(self).checksum as int ==
+                crate::specs::scalar_update(old(self).checksum, old(self).writer.bytes().take(written as int)),
+    ))]
+    pub(super) fn append_output_history_adler(&mut self, written: usize) {
+        self.window
+            .append_with_adler(&self.writer.filled()[..written], &mut self.checksum);
+    }
+
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).writer.valid(), written <= old(self).writer.filled_spec(),
+            old(self).window.valid(), old(self).window.ring_valid(), old(self).window.storage_initialized(),
+            old(self).gzip_flags == 0,
+        ensures final(self).same_control_payload(&State {
+                window: final(self).window, checksum: final(self).checksum, ..*old(self)
+            }),
+            final(self).mode == old(self).mode, final(self).error_message == old(self).error_message,
+            *final(adler) == final(self).checksum as crate::c_api::z_checksum,
+            final(self).window.valid(), final(self).window.ring_valid(), final(self).window.storage_initialized(),
+            final(self).window.capacity_spec() == old(self).window.capacity_spec(),
+            final(self).window.size_spec() == old(self).window.size_spec(),
+            final(self).window.pointer_spec() == old(self).window.pointer_spec(),
+            final(self).window.released() == old(self).window.released(),
+            final(self).window.owns_storage() == old(self).window.owns_storage(),
+            {
+                let update = old(self).window.size_spec() != 0 || written != 0
+                    && !matches!(old(self).mode, Mode::Bad | Mode::Mem | Mode::Sync)
+                    && (!matches!(old(self).mode, Mode::Check | Mode::Length | Mode::Bad | Mode::Mem | Mode::Sync)
+                        || !matches!(old(self).flush, InflateFlush::Finish));
+                &&& final(self).checksum as int == if update && old(self).wrap & 4 != 0 {
+                    crate::specs::scalar_update(old(self).checksum, old(self).writer.bytes().take(written as int))
+                } else { old(self).checksum as int }
+                &&& if update {
+                    final(self).window.have_spec() == if written >= old(self).window.size_spec() - old(self).window.have_spec() {
+                        old(self).window.size_spec()
+                    } else { (old(self).window.have_spec() + written) as usize }
+                    && final(self).window.next_spec() as int == if written >= old(self).window.size_spec() { 0 }
+                        else { (old(self).window.next_spec() as int + written) % old(self).window.size_spec() as int }
+                    && final(self).window.history() ==
+                        (old(self).window.history() + old(self).writer.bytes().take(written as int))
+                            .skip(old(self).window.have_spec() as int + written as int - final(self).window.have_spec())
+                    && final(self).window.contents().skip(final(self).window.size_spec() as int)
+                        == old(self).window.contents().skip(old(self).window.size_spec() as int)
+                } else { final(self).window == old(self).window }
+            },
+    ))]
+    pub(super) fn finish_adler_history(
+        &mut self,
+        written: usize,
+        adler: &mut crate::c_api::z_checksum,
+    ) {
+        #[cfg(verus_keep_ghost)]
+        proof! { self.window.history_frame(); }
+        if super::stream_accounting::window_update_required(
+            self.window.size(),
+            self.mode,
+            self.flush,
+            written,
+        ) {
+            if self.wrap & 4 != 0 {
+                self.append_output_history_adler(written);
+            } else {
+                self.append_output_history(written);
+            }
+        }
+        *adler = self.checksum as crate::c_api::z_checksum;
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).bit_reader.valid(), old(self).writer.valid(),
+            old(next_in).addr() as nat + old(self).bit_reader.consumed()
+                == old(self).bit_reader.pointer().addr(),
+            old(self).bit_reader.remaining() <= u32::MAX,
+            old(self).writer.capacity_spec() <= u32::MAX,
+            old(self).writer.capacity_spec() - old(self).writer.filled_spec()
+                <= old(self).out_available <= old(self).writer.capacity_spec(),
+            old(self).window.valid(), old(self).window.ring_valid(), old(self).window.storage_initialized(),
+            old(self).gzip_flags == 0,
+        ensures final(self).same_control_payload(&State {
+                total: final(self).total, window: final(self).window,
+                checksum: final(self).checksum, ..*old(self)
+            }),
+            final(self).mode == old(self).mode, final(self).error_message == old(self).error_message,
+            result.0 == old(self).bit_reader.consumed(),
+            result.1 == old(self).writer.filled_spec()
+                - (old(self).writer.capacity_spec() - old(self).out_available),
+            result.1 <= old(self).writer.filled_spec(),
+            *final(total_in) as nat == (*old(total_in) as nat + result.0 as nat)
+                % (core::ffi::c_ulong::MAX as nat + 1),
+            final(self).total as nat == (old(self).total as nat + result.1 as nat) % (usize::MAX as nat + 1),
+            *final(total_out) as nat == final(self).total as nat % (core::ffi::c_ulong::MAX as nat + 1),
+            *final(avail_in) == old(self).bit_reader.remaining(),
+            *final(next_in) == old(self).bit_reader.pointer() as *mut u8,
+            *final(avail_out) == old(self).writer.capacity_spec() - old(self).writer.filled_spec(),
+            final(next_out)@.provenance == old(self).writer.pointer_spec()@.provenance,
+            final(next_out).addr() == old(self).writer.pointer_spec().addr() + old(self).writer.filled_spec(),
+            forall|base: nat|
+                #[trigger] super::output_count::accounts(base, old(self).total,
+                    (old(self).writer.capacity_spec() - old(self).out_available) as nat) ==>
+                    super::output_count::accounts(base, final(self).total, old(self).writer.filled_spec() as nat),
+            *final(adler) == final(self).checksum as crate::c_api::z_checksum,
+            final(self).window.valid(), final(self).window.ring_valid(), final(self).window.storage_initialized(),
+            final(self).window.capacity_spec() == old(self).window.capacity_spec(),
+            final(self).window.size_spec() == old(self).window.size_spec(),
+            final(self).window.pointer_spec() == old(self).window.pointer_spec(),
+            final(self).window.released() == old(self).window.released(),
+            final(self).window.owns_storage() == old(self).window.owns_storage(),
+            {
+                let update = old(self).window.size_spec() != 0 || result.1 != 0
+                    && !matches!(old(self).mode, Mode::Bad | Mode::Mem | Mode::Sync)
+                    && (!matches!(old(self).mode, Mode::Check | Mode::Length | Mode::Bad | Mode::Mem | Mode::Sync)
+                        || !matches!(old(self).flush, InflateFlush::Finish));
+                &&& final(self).checksum as int == if update && old(self).wrap & 4 != 0 {
+                    crate::specs::scalar_update(old(self).checksum, old(self).writer.bytes().take(result.1 as int))
+                } else { old(self).checksum as int }
+                &&& if update {
+                    final(self).window.have_spec() == if result.1 >= old(self).window.size_spec() - old(self).window.have_spec() {
+                        old(self).window.size_spec()
+                    } else { (old(self).window.have_spec() + result.1) as usize }
+                    && final(self).window.next_spec() as int == if result.1 >= old(self).window.size_spec() { 0 }
+                        else { (old(self).window.next_spec() as int + result.1) % old(self).window.size_spec() as int }
+                    && final(self).window.history() ==
+                        (old(self).window.history() + old(self).writer.bytes().take(result.1 as int))
+                            .skip(old(self).window.have_spec() as int + result.1 as int - final(self).window.have_spec())
+                    && final(self).window.contents().skip(final(self).window.size_spec() as int)
+                        == old(self).window.contents().skip(old(self).window.size_spec() as int)
+                } else { final(self).window == old(self).window }
+            },
+    ))]
+    pub(super) fn settle_adler_output(
+        &mut self,
+        next_in: &mut *mut u8,
+        avail_in: &mut u32,
+        total_in: &mut core::ffi::c_ulong,
+        next_out: &mut *mut u8,
+        avail_out: &mut u32,
+        total_out: &mut core::ffi::c_ulong,
+        adler: &mut crate::c_api::z_checksum,
+    ) -> (usize, usize) {
+        let counts = super::stream_accounting::settle(
+            &self.bit_reader,
+            &mut self.writer,
+            self.out_available,
+            &mut self.total,
+            next_in,
+            avail_in,
+            total_in,
+            next_out,
+            avail_out,
+            total_out,
+        );
+        self.finish_adler_history(counts.1, adler);
+        counts
+    }
+
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).writer.valid(), old(self).bit_reader.valid(),
+            32 <= old(self).bit_reader.count(), old(self).gzip_flags == 0,
+        ensures final(self).same_control_payload(&State {
+                bit_reader: final(self).bit_reader, checksum: final(self).checksum,
+                total: final(self).total, out_available: final(self).out_available, ..*old(self)
+            }),
+            final(self).mode == old(self).mode, final(self).error_message == old(self).error_message,
+            final(self).total as nat ==
+                (old(self).total as nat + old(self).writer.filled_spec() as nat) % (usize::MAX as nat + 1),
+            final(self).out_available == old(self).writer.capacity_spec() - old(self).writer.filled_spec(),
+            final(self).checksum as int == if old(self).wrap & 4 != 0 {
+                crate::specs::scalar_update(old(self).checksum, old(self).writer.bytes())
+            } else { old(self).checksum as int },
+            result == (old(self).wrap & 4 == 0 ||
+                crate::wrapper_word_specs::checksum_word(old(self).bit_reader.word(), 0) == final(self).checksum),
+            final(self).bit_reader.valid(),
+            final(self).bit_reader.pointer() == old(self).bit_reader.pointer(),
+            final(self).bit_reader.original_input() == old(self).bit_reader.original_input(),
+            final(self).bit_reader.remaining() == old(self).bit_reader.remaining(),
+            final(self).bit_reader.consumed() == old(self).bit_reader.consumed(),
+            final(self).bit_reader.source() == old(self).bit_reader.source(),
+            old(self).bit_reader.cache_valid() ==> final(self).bit_reader.cache_valid(),
+            old(self).bit_reader.clean_cache() ==> final(self).bit_reader.clean_cache(),
+            if result {
+                final(self).bit_reader.word() == 0 && final(self).bit_reader.count() == 0
+                    && final(self).bit_reader.cache_valid() && final(self).bit_reader.clean_cache()
+            } else { final(self).bit_reader == old(self).bit_reader },
+    ))]
+    pub(super) fn finish_adler_checksum(&mut self) -> bool {
+        #[cfg(verus_keep_ghost)]
+        proof! { self.writer.storage_len(); }
+        let (total, remaining) =
+            super::output_count::checkpoint(self.total, self.writer.capacity(), self.writer.len());
+        self.total = total;
+        if self.wrap & 4 != 0 {
+            self.update_adler_checksum_from_output();
+        }
+        let given_checksum =
+            super::wrapper_word::checksum_word(self.bit_reader.hold(), self.gzip_flags);
+        self.out_available = remaining;
+        if self.wrap & 4 != 0 && given_checksum != self.checksum {
+            return false;
+        }
+        self.bit_reader.init_bits();
+        true
+    }
+
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).writer.valid(), old(self).bit_reader.cache_valid(), old(self).gzip_flags == 0,
+        ensures final(self).same_control_payload(&State {
+                bit_reader: final(self).bit_reader, checksum: final(self).checksum,
+                total: final(self).total, out_available: final(self).out_available, ..*old(self)
+            }),
+            final(self).bit_reader.pointer().addr() == old(self).bit_reader.pointer().addr() as int
+                + old(self).bit_reader.remaining() - final(self).bit_reader.remaining(),
+            final(self).mode == old(self).mode, final(self).error_message == old(self).error_message,
+            final(self).bit_reader.cache_valid(),
+            old(self).bit_reader.clean_cache() ==> final(self).bit_reader.clean_cache(),
+            final(self).bit_reader.original_input() == old(self).bit_reader.original_input(),
+            final(self).bit_reader.remaining() <= old(self).bit_reader.remaining(),
+            old(self).bit_reader.remaining() - final(self).bit_reader.remaining() <= 4,
+            old(self).bit_reader.remaining() - final(self).bit_reader.remaining()
+                == if old(self).bit_reader.remaining()
+                    < crate::bit_specs::needed_bytes(old(self).bit_reader.count(), 32) {
+                    old(self).bit_reader.remaining()
+                } else { crate::bit_specs::needed_bytes(old(self).bit_reader.count(), 32) },
+            final(self).bit_reader.consumed() == old(self).bit_reader.consumed()
+                + old(self).bit_reader.remaining() - final(self).bit_reader.remaining(),
+            final(self).bit_reader.source() == old(self).bit_reader.source().skip(
+                old(self).bit_reader.remaining() as int - final(self).bit_reader.remaining() as int),
+            result.is_some() == (old(self).bit_reader.count() as int
+                + 8 * old(self).bit_reader.remaining() >= 32),
+            if result.is_some() {
+                final(self).total as nat ==
+                    (old(self).total as nat + old(self).writer.filled_spec() as nat) % (usize::MAX as nat + 1)
+                    && final(self).out_available == old(self).writer.capacity_spec() - old(self).writer.filled_spec()
+                    && final(self).checksum as int == if old(self).wrap & 4 != 0 {
+                        crate::specs::scalar_update(old(self).checksum, old(self).writer.bytes())
+                    } else { old(self).checksum as int }
+                    && result == Some(old(self).wrap & 4 == 0 ||
+                        crate::wrapper_word_specs::identifier(
+                            crate::bit_specs::buffered_bits(old(self).bit_reader.word(), old(self).bit_reader.count())
+                                + crate::bit_specs::input_bits(old(self).bit_reader.source()))
+                            == Some(final(self).checksum))
+                    && (old(self).bit_reader.count() <= 32 && old(self).bit_reader.count() % 8 == 0 ==>
+                        old(self).bit_reader.count() as int + 8 * (old(self).bit_reader.remaining() as int
+                            - final(self).bit_reader.remaining() as int) == 32)
+            } else {
+                final(self).total == old(self).total && final(self).out_available == old(self).out_available
+                    && final(self).checksum == old(self).checksum
+                    && final(self).bit_reader.remaining() == 0 && final(self).bit_reader.count() < 32
+            },
+            if result == Some(true) {
+                final(self).bit_reader.word() == 0 && final(self).bit_reader.count() == 0
+                    && final(self).bit_reader.clean_cache()
+            } else {
+                final(self).bit_reader.count() == old(self).bit_reader.count() as int
+                    + 8 * (old(self).bit_reader.remaining() as int - final(self).bit_reader.remaining() as int)
+                    && crate::bit_specs::buffered_bits(final(self).bit_reader.word(), final(self).bit_reader.count())
+                        == crate::bit_specs::buffered_bits(old(self).bit_reader.word(), old(self).bit_reader.count())
+                            + crate::bit_specs::input_bits(old(self).bit_reader.source()).take(
+                                8 * (old(self).bit_reader.remaining() as int - final(self).bit_reader.remaining() as int))
+            },
+    ))]
+    pub(super) fn read_adler_checksum(&mut self) -> Option<bool> {
+        #[cfg(verus_keep_ghost)]
+        proof_decl! {
+            let ghost input = self.bit_reader.source();
+            let ghost remaining = self.bit_reader.remaining();
+            let ghost source = crate::bit_specs::buffered_bits(self.bit_reader.word(), self.bit_reader.count())
+                + crate::bit_specs::input_bits(input);
+        }
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            self.bit_reader.input_frame();
+            crate::bit_proofs::needed_bytes_bounds(self.bit_reader.count(), 32);
+            assert(self.bit_reader.count() as int
+                + 8 * crate::bit_specs::needed_bytes(self.bit_reader.count(), 32) <= 64);
+        }
+        if self.bit_reader.need_bits(32).is_err() {
+            return None;
+        }
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            crate::bit_proofs::input_suffix(input, remaining as int - self.bit_reader.remaining() as int);
+            assert(crate::bit_specs::buffered_bits(self.bit_reader.word(), self.bit_reader.count())
+                + crate::bit_specs::input_bits(self.bit_reader.source()) =~= source);
+            crate::bit_proofs::numeric_field(self.bit_reader.word(), self.bit_reader.count(), 32,
+                source, crate::bit_specs::input_bits(self.bit_reader.source()));
+            let word = self.bit_reader.word();
+            assert((word & (((1u64 << 32u8) - 1) as u64)) == word as u32 as u64) by (bit_vector);
+            assert(Some(crate::wrapper_word_specs::checksum_word(word, 0))
+                == crate::wrapper_word_specs::identifier(source));
+        }
+        Some(self.finish_adler_checksum())
+    }
+
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires old(self).writer.valid(), old(self).bit_reader.cache_valid(), old(self).gzip_flags == 0,
+        ensures final(self).same_control_payload(&State {
+                bit_reader: final(self).bit_reader, checksum: final(self).checksum,
+                total: final(self).total, out_available: final(self).out_available, ..*old(self)
+            }),
+            final(self).bit_reader.pointer().addr() == old(self).bit_reader.pointer().addr() as int
+                + old(self).bit_reader.remaining() - final(self).bit_reader.remaining(),
+            final(self).bit_reader.cache_valid(),
+            old(self).bit_reader.clean_cache() ==> final(self).bit_reader.clean_cache(),
+            final(self).bit_reader.original_input() == old(self).bit_reader.original_input(),
+            final(self).bit_reader.remaining() <= old(self).bit_reader.remaining(),
+            old(self).bit_reader.remaining() - final(self).bit_reader.remaining() <= 4,
+            old(self).bit_reader.remaining() - final(self).bit_reader.remaining()
+                == if old(self).bit_reader.remaining()
+                    < crate::bit_specs::needed_bytes(old(self).bit_reader.count(), 32) {
+                    old(self).bit_reader.remaining()
+                } else { crate::bit_specs::needed_bytes(old(self).bit_reader.count(), 32) },
+            final(self).bit_reader.consumed() == old(self).bit_reader.consumed()
+                + old(self).bit_reader.remaining() - final(self).bit_reader.remaining(),
+            final(self).bit_reader.source() == old(self).bit_reader.source().skip(
+                old(self).bit_reader.remaining() as int - final(self).bit_reader.remaining() as int),
+            {
+                let ready = old(self).bit_reader.count() as int + 8 * old(self).bit_reader.remaining() >= 32;
+                let checksum = if old(self).wrap & 4 != 0 {
+                    crate::specs::scalar_update(old(self).checksum, old(self).writer.bytes())
+                } else { old(self).checksum as int };
+                let identifier = crate::wrapper_word_specs::identifier(
+                    crate::bit_specs::buffered_bits(old(self).bit_reader.word(), old(self).bit_reader.count())
+                        + crate::bit_specs::input_bits(old(self).bit_reader.source()));
+                &&& result == if !ready { ReturnCode::Ok }
+                    else if old(self).wrap & 4 == 0 || identifier == Some(checksum as u32) { ReturnCode::StreamEnd }
+                    else { ReturnCode::DataError }
+                &&& if ready {
+                    final(self).total as nat ==
+                        (old(self).total as nat + old(self).writer.filled_spec() as nat) % (usize::MAX as nat + 1)
+                        && final(self).out_available == old(self).writer.capacity_spec() - old(self).writer.filled_spec()
+                        && final(self).checksum as int == checksum
+                } else {
+                    final(self).total == old(self).total && final(self).out_available == old(self).out_available
+                        && final(self).checksum == old(self).checksum
+                        && final(self).bit_reader.remaining() == 0 && final(self).bit_reader.count() < 32
+                }
+            },
+            final(self).mode == match result {
+                ReturnCode::Ok => Mode::Check,
+                ReturnCode::StreamEnd => Mode::Done,
+                _ => Mode::Bad,
+            },
+            final(self).error_message == if result == ReturnCode::DataError {
+                Some("incorrect data check\0")
+            } else { old(self).error_message },
+            if result == ReturnCode::StreamEnd {
+                final(self).bit_reader.word() == 0 && final(self).bit_reader.count() == 0
+                    && final(self).bit_reader.clean_cache()
+            } else {
+                final(self).bit_reader.count() == old(self).bit_reader.count() as int
+                    + 8 * (old(self).bit_reader.remaining() as int - final(self).bit_reader.remaining() as int)
+                    && crate::bit_specs::buffered_bits(final(self).bit_reader.word(), final(self).bit_reader.count())
+                        == crate::bit_specs::buffered_bits(old(self).bit_reader.word(), old(self).bit_reader.count())
+                            + crate::bit_specs::input_bits(old(self).bit_reader.source()).take(
+                                8 * (old(self).bit_reader.remaining() as int - final(self).bit_reader.remaining() as int))
+            },
+    ))]
+    pub(super) fn finish_zlib_trailer(&mut self) -> ReturnCode {
+        match self.read_adler_checksum() {
+            None => self.publish_dispatch(Mode::Check, ReturnCode::Ok),
+            Some(false) => {
+                let result = self.bad("incorrect data check\0");
+                self.publish_dispatch(Mode::Bad, result)
+            }
+            Some(true) => self.finish_stream_length(),
+        }
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>

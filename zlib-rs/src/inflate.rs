@@ -1,7 +1,7 @@
 #![allow(non_snake_case)] // TODO ultimately remove this
 #![allow(clippy::missing_safety_doc)] // obviously needs to be fixed long-term
 
-use core::ffi::{c_char, c_int, c_long, c_ulong};
+use core::ffi::{c_long, c_ulong};
 use core::marker::PhantomData;
 use core::mem::MaybeUninit;
 use core::ops::ControlFlow;
@@ -51,6 +51,7 @@ mod stored_dispatch;
 mod stored_length;
 mod stored_start;
 mod stored_state;
+mod stream;
 mod stream_accounting;
 mod supplied_io;
 mod type_dispatch;
@@ -66,7 +67,6 @@ use crate::allocate::Allocator;
 use crate::c_api::internal_state;
 use crate::cpu_features::CpuFeatures;
 use crate::{
-    adler32::adler32,
     c_api::{gz_header, z_checksum, z_size, z_stream},
     inflate::writer::Writer,
     traceln, Code, InflateFlush, ReturnCode, DEF_WBITS, MAX_WBITS, MIN_WBITS,
@@ -87,23 +87,7 @@ use self::{
 
 const INFLATE_STRICT: bool = false;
 
-// SAFETY: This struct must have the same layout as [`z_stream`], so that casts and transmutations
-// between the two can work without UB.
-#[repr(C)]
-pub struct InflateStream<'a> {
-    pub(crate) next_in: *mut crate::c_api::Bytef,
-    pub(crate) avail_in: crate::c_api::uInt,
-    pub(crate) total_in: crate::c_api::z_size,
-    pub(crate) next_out: *mut crate::c_api::Bytef,
-    pub(crate) avail_out: crate::c_api::uInt,
-    pub(crate) total_out: crate::c_api::z_size,
-    pub(crate) msg: *mut c_char,
-    pub(crate) state: &'a mut State<'a>,
-    pub(crate) alloc: Allocator<'a>,
-    pub(crate) data_type: c_int,
-    pub(crate) adler: crate::c_api::z_checksum,
-    pub(crate) reserved: crate::c_api::uLong,
-}
+pub use stream::InflateStream;
 
 unsafe impl Sync for InflateStream<'_> {}
 unsafe impl Send for InflateStream<'_> {}
@@ -674,13 +658,7 @@ impl State<'_> {
                             header.done = -1;
                         }
 
-                        let dictionary = match self.bit_reader.start_zlib_header(
-                            &mut self.wbits,
-                            &mut self.dmax,
-                            &mut self.gzip_flags,
-                            &mut self.checksum,
-                            ((self.wrap & 1) != 0, crate::ADLER32_INITIAL_VALUE as _),
-                        ) {
+                        let dictionary = match self.start_zlib_header() {
                             Ok(header) => header,
                             Err(message) => {
                                 mode = Mode::Bad;
@@ -960,36 +938,29 @@ impl State<'_> {
                     }
                     Mode::Check => {
                         if self.checksum_required() {
+                            if self.gzip_flags == 0 {
+                                return self.finish_zlib_trailer();
+                            }
                             need_bits!(self, 32);
-
                             let (total, remaining) = output_count::checkpoint(
                                 self.total,
                                 self.writer.capacity(),
                                 self.writer.len(),
                             );
                             self.total = total;
-
                             if self.wrap & 4 != 0 {
-                                if self.gzip_flags != 0 {
-                                    self.crc_fold.fold(self.writer.filled(), self.checksum);
-                                    self.checksum = self.crc_fold.finish();
-                                } else {
-                                    self.checksum = adler32(self.checksum, self.writer.filled());
-                                }
+                                self.crc_fold.fold(self.writer.filled(), self.checksum);
+                                self.checksum = self.crc_fold.finish();
                             }
-
                             let given_checksum = wrapper_word::checksum_word(
                                 self.bit_reader.hold(),
                                 self.gzip_flags,
                             );
-
                             self.out_available = remaining;
-
                             if self.wrap & 4 != 0 && given_checksum != self.checksum {
                                 mode = Mode::Bad;
                                 break 'label self.bad("incorrect data check\0");
                             }
-
                             self.bit_reader.init_bits();
                         }
 
@@ -1176,16 +1147,13 @@ impl State<'_> {
                         break 'blk Mode::Len_;
                     }
                     Mode::Dict => {
-                        if !self.flags.contains(Flags::HAVE_DICT) {
+                        if !self.resume_dictionary() {
                             break 'label self.inflate_leave(ReturnCode::NeedDict);
                         }
-
-                        self.checksum = crate::ADLER32_INITIAL_VALUE as _;
-
                         break 'blk Mode::Type;
                     }
                     Mode::DictId => {
-                        if !self.bit_reader.read_zlib_identifier(&mut self.checksum) {
+                        if !self.read_zlib_identifier() {
                             self.mode = mode;
                             return self.inflate_leave(ReturnCode::Ok);
                         }
@@ -1611,13 +1579,7 @@ pub fn init(stream: &mut z_stream, config: InflateConfig) -> ReturnCode {
 
 pub fn reset_with_config(stream: &mut InflateStream, config: InflateConfig) -> ReturnCode {
     const { assert!(MIN_WBITS == 8 && MAX_WBITS == 15) };
-    if let Err(trace) = reset_state::configure_window(
-        config.window_bits,
-        &mut stream.state.wrap,
-        &mut stream.state.wbits,
-        &mut stream.state.window,
-        &mut stream.state.error_message,
-    ) {
+    if let Err(trace) = stream.state.configure_reset_window(config.window_bits) {
         if trace {
             traceln!("invalid windowBits");
         }
@@ -1628,7 +1590,7 @@ pub fn reset_with_config(stream: &mut InflateStream, config: InflateConfig) -> R
 }
 
 pub fn reset(stream: &mut InflateStream) -> ReturnCode {
-    reset_state::window(&mut stream.state.window, &mut stream.state.error_message);
+    stream.state.reset_window();
 
     reset_keep(stream)
 }
@@ -1638,25 +1600,11 @@ pub fn reset_keep(stream: &mut InflateStream) -> ReturnCode {
         assert!(crate::ADLER32_INITIAL_VALUE == 1);
         assert!(Flags::IS_LAST_BLOCK.0 == 1 && Flags::HAVE_DICT.0 == 2 && Flags::SANE.0 == 4);
     }
-    let state = &mut stream.state;
-    reset_state::keep(
+    stream.state.reset_keep_fields(
         &mut stream.total_in,
         &mut stream.total_out,
-        &mut state.total,
         &mut stream.msg,
-        state.wrap,
         &mut stream.adler,
-        &mut state.mode,
-        &mut state.next,
-        &mut state.len_table,
-        &mut state.dist_table,
-        &mut state.checksum,
-        &mut state.flags.0,
-        &mut state.gzip_flags,
-        &mut state.dmax,
-        &mut state.head,
-        &mut state.bit_reader,
-        &mut state.back,
     )
 }
 
@@ -1665,7 +1613,7 @@ pub fn codes_used(stream: &InflateStream) -> usize {
 }
 
 pub unsafe fn inflate(stream: &mut InflateStream, flush: InflateFlush) -> ReturnCode {
-    if stream.next_out.is_null() || (stream.next_in.is_null() && stream.avail_in != 0) {
+    if !stream.entry_pointers_valid() {
         return ReturnCode::StreamError;
     }
 
@@ -1678,52 +1626,57 @@ pub unsafe fn inflate(stream: &mut InflateStream, flush: InflateFlush) -> Return
 
     let err = state.dispatch();
 
-    let (in_read, out_written) = stream_accounting::settle(
-        &state.bit_reader,
-        &mut state.writer,
-        state.out_available,
-        &mut state.total,
-        &mut stream.next_in,
-        &mut stream.avail_in,
-        &mut stream.total_in,
-        &mut stream.next_out,
-        &mut stream.avail_out,
-        &mut stream.total_out,
-    );
-
-    stream.adler = state.checksum as z_checksum;
-
-    let must_update_window = stream_accounting::window_update_required(
-        state.window.size(),
-        state.mode,
-        state.flush,
-        out_written,
-    );
-
-    let update_checksum = state.wrap & 4 != 0;
-
-    if must_update_window {
-        if update_checksum {
-            state.window.extend(
-                &state.writer.filled()[..out_written],
-                state.gzip_flags,
-                update_checksum,
-                &mut state.checksum,
-                &mut state.crc_fold,
-            );
-        } else {
-            state.append_output_history(out_written);
+    let (in_read, out_written) = if state.gzip_flags == 0 {
+        stream.settle_adler_output()
+    } else if cfg!(target_arch = "x86") && state.writer.len() == 0 {
+        // Empty scalar CRC folds are identities; keep SIMD accumulator handling unchanged.
+        stream.settle_empty_output()
+    } else {
+        let state = &mut stream.state;
+        let counts = stream_accounting::settle(
+            &state.bit_reader,
+            &mut state.writer,
+            state.out_available,
+            &mut state.total,
+            &mut stream.next_in,
+            &mut stream.avail_in,
+            &mut stream.total_in,
+            &mut stream.next_out,
+            &mut stream.avail_out,
+            &mut stream.total_out,
+        );
+        let out_written = counts.1;
+        let must_update_window = stream_accounting::window_update_required(
+            state.window.size(),
+            state.mode,
+            state.flush,
+            out_written,
+        );
+        let update_checksum = state.wrap & 4 != 0;
+        if must_update_window {
+            if update_checksum {
+                state.window.extend(
+                    &state.writer.filled()[..out_written],
+                    state.gzip_flags,
+                    update_checksum,
+                    &mut state.checksum,
+                    &mut state.crc_fold,
+                );
+            } else {
+                state.append_output_history(out_written);
+            }
         }
-    }
+        stream.adler = state.checksum as z_checksum;
+        counts
+    };
 
+    let state = &mut stream.state;
     if let Some(msg) = state.error_message {
         assert!(msg.ends_with('\0'));
         stream.msg = msg.as_ptr() as *mut u8 as *mut core::ffi::c_char;
     }
 
-    stream.data_type = state.decoding_state();
-
-    stream_accounting::finish_code(err, flush, in_read, out_written)
+    stream.finish_status(err, flush, in_read, out_written)
 }
 
 fn syncsearch(mut got: usize, buf: &[u8]) -> (usize, usize) {
@@ -1894,20 +1847,7 @@ pub fn set_dictionary(stream: &mut InflateStream, dictionary: &[u8]) -> ReturnCo
     const {
         assert!(Flags::HAVE_DICT.0 == 2);
     }
-    let identifier = if matches!(stream.state.mode, Mode::Dict) {
-        adler32(1, dictionary)
-    } else {
-        0
-    };
-    dictionary::install(
-        &mut stream.state.window,
-        &mut stream.state.flags.0,
-        stream.state.wrap,
-        stream.state.mode,
-        stream.state.checksum,
-        identifier,
-        dictionary,
-    )
+    stream.state.set_dictionary(dictionary)
 }
 
 pub fn end<'a>(stream: &'a mut InflateStream<'_>) -> &'a mut z_stream {
@@ -1967,6 +1907,901 @@ pub unsafe fn get_dictionary(stream: &InflateStream<'_>, dictionary: *mut u8) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zlib_adler_trailer_checks_only_initialized_output() {
+        for (frame, expected, checksum) in [
+            (
+                &b"\x78\x01\x01\x00\x00\xff\xff\x00\x00\x00\x01"[..],
+                &b""[..],
+                1,
+            ),
+            (
+                &b"\x78\x01\x01\x03\x00\xfc\xffabc\x02\x4d\x01\x27"[..],
+                &b"abc"[..],
+                0x024d_0127,
+            ),
+        ] {
+            for input_chunk in [1, frame.len()] {
+                for check in [false, true] {
+                    for (capacity, corrupt) in [(1, false), (1, true), (16, false), (16, true)] {
+                        let mut input = frame.to_vec();
+                        if corrupt {
+                            *input.last_mut().unwrap() ^= 1;
+                        }
+                        let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                        assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
+                        let mut decoded = Vec::new();
+                        let mut finished = false;
+                        for _ in 0..=input.len() + expected.len() {
+                            let consumed = stream.total_in as usize;
+                            stream.next_in = input[consumed..].as_mut_ptr();
+                            let offered = input_chunk.min(input.len() - consumed) as u32;
+                            stream.avail_in = offered;
+                            let mut output = [0xa5; 16];
+                            stream.next_out = output.as_mut_ptr();
+                            stream.avail_out = capacity;
+                            let flush = if capacity == 1 || input_chunk == 1 {
+                                InflateFlush::NoFlush
+                            } else {
+                                InflateFlush::Finish
+                            };
+                            let result = unsafe { inflate(&mut stream, flush) };
+                            let written = (capacity - stream.avail_out) as usize;
+                            let total_read = stream.total_in as usize;
+                            assert!(
+                                total_read >= consumed && total_read - consumed <= offered as usize
+                            );
+                            assert_eq!(stream.avail_in, offered - (total_read - consumed) as u32);
+                            assert_eq!(stream.next_in, input[total_read..].as_mut_ptr());
+                            assert_eq!(stream.next_out, output[written..].as_mut_ptr());
+                            decoded.extend_from_slice(&output[..written]);
+                            assert_eq!(stream.total_out as usize, decoded.len());
+                            assert_eq!(&decoded, &expected[..decoded.len()]);
+                            assert_eq!(
+                                stream.state.checksum,
+                                if check {
+                                    crate::adler32::adler32(1, &decoded)
+                                } else {
+                                    1
+                                }
+                            );
+                            assert_eq!(stream.adler, stream.state.checksum as z_checksum);
+                            assert!(output[written..].iter().all(|byte| *byte == 0xa5));
+                            if result != ReturnCode::Ok {
+                                assert_eq!(
+                                    result,
+                                    if corrupt && check {
+                                        ReturnCode::DataError
+                                    } else {
+                                        ReturnCode::StreamEnd
+                                    }
+                                );
+                                finished = true;
+                                break;
+                            }
+                        }
+                        assert!(finished);
+                        assert_eq!(decoded, expected);
+                        assert_eq!(stream.state.checksum, if check { checksum } else { 1 });
+                        assert_eq!(stream.total_in as usize, input.len());
+                        end(&mut stream);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_adler_trailer_finish_resupply_checks_once() {
+        for length in [0usize, 3, 32767, 32768, 32769, 65535] {
+            let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            let (mut a, mut b) = (1u32, 0u32);
+            for &byte in &payload {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            let checksum = (b << 16) | a;
+            for offered in 0..4 {
+                for check in [false, true] {
+                    for corrupt in [false, true] {
+                        let mut input = vec![0x78, 0x01, 0x01];
+                        input.extend_from_slice(&(length as u16).to_le_bytes());
+                        input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                        input.extend_from_slice(&payload);
+                        input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
+                        input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                        let mut output = vec![0xa5; length + 17];
+                        let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                        assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
+                        stream.next_in = input.as_mut_ptr();
+                        stream.avail_in = (7 + length + offered) as u32;
+                        stream.next_out = output.as_mut_ptr();
+                        stream.avail_out = output.len() as u32;
+                        assert_eq!(
+                            unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                            ReturnCode::BufError
+                        );
+                        assert_eq!(stream.total_in as usize, 7 + length + offered);
+                        assert_eq!(stream.total_out as usize, length);
+                        assert_eq!(stream.adler, if check { checksum as z_checksum } else { 1 });
+                        assert_eq!((stream.avail_in, stream.avail_out), (0, 17));
+                        assert_eq!(stream.data_type, (64 + 8 * offered) as i32);
+                        assert!(matches!(stream.state.mode, Mode::Check));
+                        assert_eq!(stream.state.window.size(), 32768);
+                        stream.avail_in = (input.len() - (7 + length + offered)) as u32;
+                        assert_eq!(
+                            unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                            if corrupt && check {
+                                ReturnCode::DataError
+                            } else {
+                                ReturnCode::StreamEnd
+                            }
+                        );
+                        assert_eq!(stream.total_in as usize, 11 + length);
+                        assert_eq!(stream.total_out as usize, length);
+                        assert_eq!(stream.adler, if check { checksum as z_checksum } else { 1 });
+                        assert_eq!((stream.avail_in, stream.avail_out), (3, 17));
+                        assert_eq!(stream.next_in, input[11 + length..].as_mut_ptr());
+                        assert_eq!(stream.next_out, output[length..].as_mut_ptr());
+                        assert_eq!(&output[..length], payload);
+                        assert!(output[length..].iter().all(|byte| *byte == 0xa5));
+                        end(&mut stream);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_output_finish_resupply_checks_once() {
+        let rfc_adler = |bytes: &[u8]| {
+            let (mut a, mut b) = (1u32, 0u32);
+            for &byte in bytes {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            (b << 16) | a
+        };
+        for length in [1usize, 3, 32767, 32768, 32769, 65535] {
+            let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            let checksum = rfc_adler(&payload);
+            let mut capacities = vec![0, 1, 31, 255, 32767, 32768, 32769, length - 1];
+            capacities.retain(|capacity| *capacity < length);
+            capacities.sort_unstable();
+            capacities.dedup();
+            for capacity in capacities {
+                for check in [false, true] {
+                    for corrupt in [false, true] {
+                        let mut input = vec![0x78, 0x01, 0x01];
+                        input.extend_from_slice(&(length as u16).to_le_bytes());
+                        input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                        input.extend_from_slice(&payload);
+                        input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
+                        input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                        let mut output = vec![0xa5; capacity + 17];
+                        let mut last_output = vec![0xa5; length - capacity + 17];
+                        let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                        assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
+                        stream.next_in = input.as_mut_ptr();
+                        stream.avail_in = input.len() as u32;
+                        stream.next_out = output.as_mut_ptr();
+                        stream.avail_out = capacity as u32;
+                        assert_eq!(
+                            unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                            ReturnCode::BufError
+                        );
+                        assert!(matches!(stream.state.mode, Mode::CopyBlock));
+                        assert_eq!(stream.state.length, length - capacity);
+                        assert_eq!(stream.total_in as usize, 7 + capacity);
+                        assert_eq!(stream.total_out as usize, capacity);
+                        assert_eq!(stream.avail_in as usize, input.len() - 7 - capacity);
+                        assert_eq!(stream.avail_out, 0);
+                        assert_eq!(stream.data_type, 320);
+                        assert_eq!(
+                            stream.adler,
+                            if check {
+                                rfc_adler(&payload[..capacity]) as z_checksum
+                            } else {
+                                1
+                            }
+                        );
+                        assert_eq!(stream.state.window.have(), capacity.min(32768));
+                        assert_eq!(
+                            stream.state.window.next(),
+                            if capacity >= 32768 { 0 } else { capacity }
+                        );
+                        assert_eq!(stream.next_in, input[7 + capacity..].as_mut_ptr());
+                        assert_eq!(stream.next_out, output[capacity..].as_mut_ptr());
+                        assert_eq!(&output[..capacity], &payload[..capacity]);
+                        assert!(output[capacity..].iter().all(|byte| *byte == 0xa5));
+                        stream.next_in = input[7 + capacity..].as_mut_ptr();
+                        stream.next_out = last_output.as_mut_ptr();
+                        stream.avail_out = last_output.len() as u32;
+                        assert_eq!(
+                            unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                            if corrupt && check {
+                                ReturnCode::DataError
+                            } else {
+                                ReturnCode::StreamEnd
+                            }
+                        );
+                        assert_eq!(stream.total_in as usize, 11 + length);
+                        assert_eq!(stream.total_out as usize, length);
+                        assert_eq!(stream.adler, if check { checksum as z_checksum } else { 1 });
+                        assert_eq!((stream.avail_in, stream.avail_out), (3, 17));
+                        assert_eq!(stream.data_type, if corrupt && check { 96 } else { 64 });
+                        assert_eq!(stream.next_in, input[11 + length..].as_mut_ptr());
+                        assert_eq!(
+                            stream.next_out,
+                            last_output[length - capacity..].as_mut_ptr()
+                        );
+                        assert_eq!(&output[..capacity], &payload[..capacity]);
+                        assert!(output[capacity..].iter().all(|byte| *byte == 0xa5));
+                        assert_eq!(&last_output[..length - capacity], &payload[capacity..]);
+                        assert!(last_output[length - capacity..]
+                            .iter()
+                            .all(|byte| *byte == 0xa5));
+                        assert_eq!(&input[11 + length..], &[0x55, 0xaa, 0x33]);
+                        end(&mut stream);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_output_schedule_checks_each_prefix() {
+        for length in [1usize, 3, 32767, 32768, 32769, 65535] {
+            let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            let (mut a, mut b) = (1u32, 0u32);
+            let mut checksums = vec![1u32];
+            for &byte in &payload {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+                checksums.push((b << 16) | a);
+            }
+            let schedules = [
+                vec![0, 0, 1, 0, 31, 255, 32767, 0, 32768, length + 17, 64],
+                vec![length.min(32) - 1, 0, 1, 0, 257, 32768, length + 17, 64],
+                vec![0, 32769, 0, 32767, length + 17, 64],
+                vec![0, 16384, 16384, 0, 16384, 16384, length + 17, 64],
+                [[0, 257].repeat(260), vec![length + 17, 64]].concat(),
+            ];
+            for capacities in schedules {
+                for check in [false, true] {
+                    for corrupt in [false, true] {
+                        let mut input = vec![0x78, 0x01, 0x01];
+                        input.extend_from_slice(&(length as u16).to_le_bytes());
+                        input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                        input.extend_from_slice(&payload);
+                        input.extend_from_slice(
+                            &(checksums[length] ^ u32::from(corrupt)).to_be_bytes(),
+                        );
+                        input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                        let mut outputs: Vec<Vec<u8>> = capacities
+                            .iter()
+                            .map(|&capacity| vec![0xa5; capacity + 17])
+                            .collect();
+                        let mut written = vec![0; outputs.len()];
+                        let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                        assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
+                        stream.next_in = input.as_mut_ptr();
+                        stream.avail_in = input.len() as u32;
+                        let mut copied = 0;
+                        let mut completed = false;
+                        for (index, output) in outputs.iter_mut().enumerate() {
+                            let before = copied;
+                            if index != 0 {
+                                stream.next_in = input[7 + copied..].as_mut_ptr();
+                            }
+                            stream.next_out = output.as_mut_ptr();
+                            stream.avail_out = capacities[index] as u32;
+                            let code = unsafe { inflate(&mut stream, InflateFlush::Finish) };
+                            let amount = capacities[index].min(length - copied);
+                            copied += amount;
+                            written[index] = amount;
+                            let finished = copied == length;
+                            let rejected = finished && check && corrupt;
+                            assert_eq!(
+                                code,
+                                if rejected {
+                                    ReturnCode::DataError
+                                } else if finished {
+                                    ReturnCode::StreamEnd
+                                } else {
+                                    ReturnCode::BufError
+                                }
+                            );
+                            let consumed = 7 + copied + if finished { 4 } else { 0 };
+                            assert_eq!(stream.total_in as usize, consumed);
+                            assert_eq!(stream.total_out as usize, copied);
+                            assert_eq!(stream.state.total, copied);
+                            assert_eq!(
+                                stream.adler,
+                                if check {
+                                    checksums[copied] as z_checksum
+                                } else {
+                                    1
+                                }
+                            );
+                            assert_eq!(stream.next_in, input[consumed..].as_mut_ptr());
+                            assert_eq!(stream.avail_in as usize, input.len() - consumed);
+                            assert_eq!(stream.next_out, output[amount..].as_mut_ptr());
+                            assert_eq!(stream.avail_out as usize, capacities[index] - amount);
+                            assert_eq!(
+                                stream.data_type,
+                                if rejected {
+                                    96
+                                } else if finished {
+                                    64
+                                } else {
+                                    320
+                                }
+                            );
+                            assert_eq!(
+                                stream.state.window.have(),
+                                if finished { before } else { copied }.min(32768)
+                            );
+                            if !finished {
+                                assert!(matches!(stream.state.mode, Mode::CopyBlock));
+                                assert_eq!(stream.state.length, length - copied);
+                            } else {
+                                completed = true;
+                                break;
+                            }
+                        }
+                        assert!(completed);
+                        let mut offset = 0;
+                        for (output, amount) in outputs.iter().zip(written) {
+                            assert_eq!(&output[..amount], &payload[offset..offset + amount]);
+                            assert!(output[amount..].iter().all(|&byte| byte == 0xa5));
+                            offset += amount;
+                        }
+                        assert_eq!(offset, length);
+                        assert_eq!(&input[11 + length..], &[0x55, 0xaa, 0x33]);
+                        end(&mut stream);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_io_fragment_resupply_checks_each_prefix() {
+        let rfc_adler = |bytes: &[u8]| {
+            let (mut a, mut b) = (1u32, 0u32);
+            for &byte in bytes {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            (b << 16) | a
+        };
+        for length in [1usize, 3, 32767, 32768, 32769, 65535] {
+            let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            let checksum = rfc_adler(&payload);
+            for check in [false, true] {
+                for corrupt in [false, true] {
+                    let mut input = vec![0x78, 0x01, 0x01];
+                    input.extend_from_slice(&(length as u16).to_le_bytes());
+                    input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                    input.extend_from_slice(&payload);
+                    input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
+                    input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                    let mut empty_output = [0xa5];
+                    let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                    assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
+                    stream.next_in = input.as_mut_ptr();
+                    stream.avail_in = input.len() as u32;
+                    stream.next_out = empty_output.as_mut_ptr();
+                    stream.avail_out = 0;
+                    assert_eq!(
+                        unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                        ReturnCode::BufError
+                    );
+                    assert_eq!(stream.total_in, 7);
+                    assert_eq!(stream.total_out, 0);
+                    let offers = [
+                        (0, 0),
+                        (0, 31),
+                        (1, 0),
+                        (1, 1),
+                        (3, 7),
+                        (17, 5),
+                        (1000, 257),
+                        (32768, 32767),
+                        (0, 32768),
+                    ];
+                    let mut outputs = Vec::new();
+                    let mut copied = 0;
+                    for index in 0..=offers.len() {
+                        let final_call = index == offers.len();
+                        let (offered, capacity) = if final_call {
+                            (input.len() - 7 - copied, length - copied + 17)
+                        } else {
+                            (offers[index].0.min(length - copied - 1), offers[index].1)
+                        };
+                        let mut output = vec![0xa5; capacity + 17];
+                        stream.next_in = input[7 + copied..].as_mut_ptr();
+                        stream.avail_in = offered as u32;
+                        stream.next_out = output.as_mut_ptr();
+                        stream.avail_out = capacity as u32;
+                        let code = unsafe { inflate(&mut stream, InflateFlush::Finish) };
+                        let amount = offered.min(capacity).min(length - copied);
+                        copied += amount;
+                        assert_eq!(
+                            code,
+                            if !final_call {
+                                ReturnCode::BufError
+                            } else if check && corrupt {
+                                ReturnCode::DataError
+                            } else {
+                                ReturnCode::StreamEnd
+                            }
+                        );
+                        let consumed = amount + if final_call { 4 } else { 0 };
+                        assert_eq!(
+                            stream.total_in as usize,
+                            7 + copied + if final_call { 4 } else { 0 }
+                        );
+                        assert_eq!(stream.total_out as usize, copied);
+                        assert_eq!(stream.state.total, copied);
+                        assert_eq!(stream.avail_in as usize, offered - consumed);
+                        assert_eq!(stream.avail_out as usize, capacity - amount);
+                        assert_eq!(
+                            stream.next_in,
+                            input[stream.total_in as usize..].as_mut_ptr()
+                        );
+                        assert_eq!(stream.next_out, output[amount..].as_mut_ptr());
+                        assert_eq!(
+                            stream.adler,
+                            if check {
+                                rfc_adler(&payload[..copied]) as z_checksum
+                            } else {
+                                1
+                            }
+                        );
+                        assert_eq!(
+                            stream.data_type,
+                            if !final_call {
+                                320
+                            } else if check && corrupt {
+                                96
+                            } else {
+                                64
+                            }
+                        );
+                        if !final_call {
+                            assert!(matches!(stream.state.mode, Mode::CopyBlock));
+                            assert_eq!(stream.state.length, length - copied);
+                            assert_eq!(stream.state.window.have(), copied.min(32768));
+                        }
+                        outputs.push((output, amount));
+                    }
+                    assert_eq!(copied, length);
+                    let mut offset = 0;
+                    for (output, amount) in outputs {
+                        assert_eq!(&output[..amount], &payload[offset..offset + amount]);
+                        assert!(output[amount..].iter().all(|&byte| byte == 0xa5));
+                        offset += amount;
+                    }
+                    assert_eq!(offset, length);
+                    assert_eq!(empty_output, [0xa5]);
+                    assert_eq!(&input[11 + length..], &[0x55, 0xaa, 0x33]);
+                    end(&mut stream);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_io_schedule_crosses_payload_and_trailer() {
+        let rfc_adler = |bytes: &[u8]| {
+            let (mut a, mut b) = (1u32, 0u32);
+            for &byte in bytes {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            (b << 16) | a
+        };
+        for length in [1usize, 3, 32767, 32768, 32769, 65535] {
+            let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            let checksum = rfc_adler(&payload);
+            for prefix in 0..4 {
+                let schedules = [
+                    vec![(0, 0), (1, 0), (length + prefix, length + 17)],
+                    vec![(0, 17), (length - 1, length), (0, 0), (1 + prefix, 17)],
+                ];
+                for schedule in schedules {
+                    for check in [false, true] {
+                        for corrupt in [false, true] {
+                            let mut input = vec![0x78, 0x01, 0x01];
+                            input.extend_from_slice(&(length as u16).to_le_bytes());
+                            input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                            input.extend_from_slice(&payload);
+                            input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
+                            input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                            let mut empty_output = [0xa5];
+                            let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                            assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
+                            stream.next_in = input.as_mut_ptr();
+                            stream.avail_in = input.len() as u32;
+                            stream.next_out = empty_output.as_mut_ptr();
+                            stream.avail_out = 0;
+                            assert_eq!(
+                                unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                                ReturnCode::BufError
+                            );
+                            assert_eq!(stream.total_in, 7);
+                            assert_eq!(stream.total_out, 0);
+                            let mut offers = schedule.clone();
+                            offers.extend([(0, 0), (1, 0), (0, 17), (1, 17), (0, 0), (7, 0)]);
+                            let mut outputs = Vec::new();
+                            let (mut consumed, mut decoded) = (0, 0);
+                            for (offered, capacity) in offers {
+                                let offered = offered.min(input.len() - 7 - consumed);
+                                let mut output = vec![0xa5; capacity + 17];
+                                stream.next_in = input[7 + consumed..].as_mut_ptr();
+                                stream.avail_in = offered as u32;
+                                stream.next_out = output.as_mut_ptr();
+                                stream.avail_out = capacity as u32;
+                                let amount = offered.min(capacity).min(length - decoded);
+                                let used = if amount < length - decoded {
+                                    amount
+                                } else {
+                                    offered.min(length + 4 - consumed)
+                                };
+                                let code = unsafe { inflate(&mut stream, InflateFlush::Finish) };
+                                consumed += used;
+                                decoded += amount;
+                                let done = consumed == length + 4;
+                                assert_eq!(
+                                    code,
+                                    if !done {
+                                        ReturnCode::BufError
+                                    } else if check && corrupt {
+                                        ReturnCode::DataError
+                                    } else {
+                                        ReturnCode::StreamEnd
+                                    }
+                                );
+                                assert_eq!(stream.total_in as usize, 7 + consumed);
+                                assert_eq!(stream.total_out as usize, decoded);
+                                assert_eq!(stream.state.total, decoded);
+                                assert_eq!(stream.avail_in as usize, offered - used);
+                                assert_eq!(stream.avail_out as usize, capacity - amount);
+                                assert_eq!(stream.next_in, input[7 + consumed..].as_mut_ptr());
+                                assert_eq!(stream.next_out, output[amount..].as_mut_ptr());
+                                assert_eq!(
+                                    stream.adler,
+                                    if check {
+                                        rfc_adler(&payload[..decoded]) as z_checksum
+                                    } else {
+                                        1
+                                    }
+                                );
+                                assert_eq!(
+                                    stream.data_type,
+                                    if decoded < length {
+                                        320
+                                    } else if !done {
+                                        (64 + 8 * (consumed - length)) as i32
+                                    } else if check && corrupt {
+                                        96
+                                    } else {
+                                        64
+                                    }
+                                );
+                                if !done {
+                                    assert_eq!(stream.state.window.size(), 32768);
+                                    assert_eq!(stream.state.window.have(), decoded.min(32768));
+                                    if decoded < length {
+                                        assert!(matches!(stream.state.mode, Mode::CopyBlock));
+                                    } else {
+                                        assert!(matches!(stream.state.mode, Mode::Check));
+                                    }
+                                }
+                                outputs.push((output, amount));
+                                if done {
+                                    break;
+                                }
+                            }
+                            assert_eq!((consumed, decoded), (length + 4, length));
+                            let mut offset = 0;
+                            for (output, amount) in outputs {
+                                assert_eq!(&output[..amount], &payload[offset..offset + amount]);
+                                assert!(output[amount..].iter().all(|&byte| byte == 0xa5));
+                                offset += amount;
+                            }
+                            assert_eq!(offset, length);
+                            assert_eq!(empty_output, [0xa5]);
+                            assert_eq!(&input[11 + length..], &[0x55, 0xaa, 0x33]);
+                            end(&mut stream);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_header_fragments_preserve_empty_exit() {
+        let schedules: &[&[u32]] = &[
+            &[0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 1],
+            &[],
+            &[0, 0, 0],
+            &[u32::MAX],
+            &[1, u32::MAX, 0, 2],
+        ];
+        for offers in schedules {
+            for length in [1usize, 3, 32769] {
+                let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+                let (mut a, mut b) = (1u32, 0u32);
+                for &byte in &payload {
+                    a = (a + u32::from(byte)) % 65521;
+                    b = (b + a) % 65521;
+                }
+                let checksum = (b << 16) | a;
+                for seed in [0, 1, u32::MAX, 0x76543210] {
+                    for check in [false, true] {
+                        for corrupt in [false, true] {
+                            let mut input = vec![0x78, 0x01, 0x01];
+                            input.extend_from_slice(&(length as u16).to_le_bytes());
+                            input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                            input.extend_from_slice(&payload);
+                            input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
+                            input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                            let mut output = vec![0xa5; length + 17];
+                            let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                            assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
+                            stream.state.crc_fold = Crc32Fold::new_with_initial(seed);
+                            let initial_crc = stream.state.crc_fold.finish();
+                            let mut consumed = 0;
+                            for (call, offered) in
+                                offers.iter().copied().chain([u32::MAX; 2]).enumerate()
+                            {
+                                if consumed == 7 {
+                                    break;
+                                }
+                                let phase_remaining = if consumed < 2 {
+                                    2 - consumed
+                                } else {
+                                    7 - consumed
+                                };
+                                let offered = offered.min(phase_remaining as u32);
+                                let capacity = (call % 3) as u32;
+                                stream.next_in = input[consumed..].as_mut_ptr();
+                                stream.avail_in = offered;
+                                stream.next_out = output.as_mut_ptr();
+                                stream.avail_out = capacity;
+                                assert_eq!(
+                                    unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                                    ReturnCode::BufError
+                                );
+                                consumed += offered as usize;
+                                assert_eq!(stream.total_in as usize, consumed);
+                                assert_eq!((stream.total_out, stream.state.total), (0, 0));
+                                assert_eq!((stream.avail_in, stream.avail_out), (0, capacity));
+                                assert_eq!(stream.next_in, input[consumed..].as_mut_ptr());
+                                assert_eq!(stream.next_out, output.as_mut_ptr());
+                                assert_eq!(stream.adler, 1);
+                                assert_eq!(stream.state.checksum, 1);
+                                assert_eq!(stream.state.crc_fold.finish(), initial_crc);
+                                assert_eq!(stream.state.window.have(), 0);
+                                assert_eq!(stream.state.window.size(), 32768);
+                                assert_eq!(
+                                    stream.data_type,
+                                    match consumed {
+                                        0 | 2 => 0,
+                                        1 => 8,
+                                        3..=6 => (64 + 8 * (consumed - 3)) as i32,
+                                        7 => 320,
+                                        _ => unreachable!(),
+                                    }
+                                );
+                                if consumed < 2 {
+                                    assert!(matches!(stream.state.mode, Mode::Head));
+                                }
+                                assert!(output.iter().all(|&byte| byte == 0xa5));
+                            }
+                            assert_eq!(consumed, 7);
+                            assert!(matches!(stream.state.mode, Mode::CopyBlock));
+                            for (offered, capacity) in
+                                [(0, 0), (1, 0), (2, 1), (u32::MAX, u32::MAX)]
+                            {
+                                let read = stream.total_in as usize;
+                                let written = stream.total_out as usize;
+                                stream.next_in = input[read..].as_mut_ptr();
+                                stream.avail_in = offered.min((input.len() - read) as u32);
+                                stream.next_out = output[written..].as_mut_ptr();
+                                stream.avail_out = capacity.min((output.len() - written) as u32);
+                                let code = unsafe { inflate(&mut stream, InflateFlush::Finish) };
+                                assert_eq!(
+                                    code,
+                                    if offered != u32::MAX {
+                                        ReturnCode::BufError
+                                    } else if check && corrupt {
+                                        ReturnCode::DataError
+                                    } else {
+                                        ReturnCode::StreamEnd
+                                    }
+                                );
+                                assert_eq!(
+                                    &output[..stream.total_out as usize],
+                                    &payload[..stream.total_out as usize]
+                                );
+                                assert!(output[stream.total_out as usize..]
+                                    .iter()
+                                    .all(|&byte| byte == 0xa5));
+                                assert_eq!(stream.state.crc_fold.finish(), initial_crc);
+                            }
+                            assert_eq!(stream.total_in as usize, 11 + length);
+                            assert_eq!(stream.total_out as usize, length);
+                            assert_eq!(stream.state.total, length);
+                            assert_eq!(
+                                stream.adler,
+                                if check { checksum as z_checksum } else { 1 }
+                            );
+                            assert_eq!(stream.state.crc_fold.finish(), initial_crc);
+                            assert_eq!((stream.avail_in, stream.avail_out), (3, 17));
+                            assert_eq!(&output[..length], payload);
+                            assert!(output[length..].iter().all(|&byte| byte == 0xa5));
+                            end(&mut stream);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_complete_call_checks_bytes_metadata_and_trailer() {
+        for length in [0usize, 1, 31, 255, 256, 16379, 65535] {
+            let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            let (mut a, mut b) = (1u32, 0u32);
+            for &byte in &payload {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            let checksum = (b << 16) | a;
+            for corrupt in [false, true] {
+                let mut input = vec![0x78, 0x01, 0x01];
+                input.extend_from_slice(&(length as u16).to_le_bytes());
+                input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                input.extend_from_slice(&payload);
+                input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
+                let member_length = input.len();
+                input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                let mut output = vec![0xa5; length + 17];
+                let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                stream.next_in = input.as_mut_ptr();
+                stream.avail_in = input.len() as u32;
+                stream.next_out = output.as_mut_ptr();
+                stream.avail_out = output.len() as u32;
+                assert_eq!(
+                    unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                    if corrupt {
+                        ReturnCode::DataError
+                    } else {
+                        ReturnCode::StreamEnd
+                    }
+                );
+                assert_eq!(&output[..length], payload);
+                assert!(output[length..].iter().all(|byte| *byte == 0xa5));
+                assert_eq!(stream.total_in as usize, member_length);
+                assert_eq!(stream.total_out as usize, length);
+                assert_eq!(stream.avail_in, 3);
+                assert_eq!(stream.avail_out, 17);
+                assert_eq!(stream.next_in, input[member_length..].as_mut_ptr());
+                assert_eq!(stream.next_out, output[length..].as_mut_ptr());
+                assert_eq!(stream.adler, checksum as z_checksum);
+                assert_eq!(stream.data_type, if corrupt { 96 } else { 64 });
+                assert!(if corrupt {
+                    matches!(stream.state.mode, Mode::Bad)
+                } else {
+                    matches!(stream.state.mode, Mode::Done)
+                });
+                assert_eq!(stream.msg.is_null(), !corrupt);
+                end(&mut stream);
+
+                output.fill(0xa5);
+                let mut next_in = input.as_mut_ptr();
+                let mut avail_in = input.len() as u32;
+                let mut next_out = output.as_mut_ptr();
+                let mut avail_out = output.len() as u32;
+                let mut total_in = 0;
+                let mut total_out = 0;
+                let mut message = core::ptr::null_mut();
+                let mut adler = 0;
+                {
+                    let mut state =
+                        State::new_with_crc(&[], Writer::new(&mut output), Crc32Fold::default());
+                    assert_eq!(state.configure_reset_window(15), Ok(()));
+                    assert_eq!(
+                        state.reset_keep_fields(
+                            &mut total_in,
+                            &mut total_out,
+                            &mut message,
+                            &mut adler
+                        ),
+                        ReturnCode::Ok
+                    );
+                    // The input remains initialized and live throughout the composed call.
+                    unsafe {
+                        state.prepare_call_input(input.as_ptr(), input.len(), InflateFlush::Finish);
+                    }
+                    assert!(state.bit_reader.need_bits(16).is_ok());
+                    assert_eq!(state.start_zlib_header(), Ok(false));
+                    state.publish_dispatch(Mode::TypeDo, ReturnCode::Ok);
+                    assert!(matches!(
+                        state.advance_block_type(),
+                        type_dispatch::TypeAction::Advance {
+                            next: Mode::Stored,
+                            last: true
+                        }
+                    ));
+                    assert!(matches!(
+                        state.advance_stored(Mode::Stored),
+                        stored_dispatch::StoredAction::Advance(Mode::CopyBlock)
+                    ));
+                    assert!(matches!(
+                        state.advance_stored(Mode::CopyBlock),
+                        stored_dispatch::StoredAction::Advance(Mode::Type)
+                    ));
+                    assert!(matches!(
+                        state.advance_block_type(),
+                        type_dispatch::TypeAction::Advance {
+                            next: Mode::Check,
+                            last: true
+                        }
+                    ));
+                    state.publish_dispatch(Mode::Check, ReturnCode::Ok);
+                    let code = state.finish_zlib_trailer();
+                    let (consumed, written) = state.settle_adler_output(
+                        &mut next_in,
+                        &mut avail_in,
+                        &mut total_in,
+                        &mut next_out,
+                        &mut avail_out,
+                        &mut total_out,
+                        &mut adler,
+                    );
+                    assert_eq!(
+                        stream_accounting::finish_code(code, state.flush, consumed, written),
+                        if corrupt {
+                            ReturnCode::DataError
+                        } else {
+                            ReturnCode::StreamEnd
+                        }
+                    );
+                    assert_eq!(state.decoding_state(), if corrupt { 96 } else { 64 });
+                    assert!(if corrupt {
+                        matches!(state.mode, Mode::Bad)
+                    } else {
+                        matches!(state.mode, Mode::Done)
+                    });
+                    assert_eq!(
+                        state.error_message,
+                        if corrupt {
+                            Some("incorrect data check\0")
+                        } else {
+                            None
+                        }
+                    );
+                }
+                assert_eq!(&output[..length], payload);
+                assert!(output[length..].iter().all(|byte| *byte == 0xa5));
+                assert_eq!(
+                    (total_in as usize, total_out as usize),
+                    (member_length, length)
+                );
+                assert_eq!((avail_in, avail_out), (3, 17));
+                assert_eq!(next_in, input[member_length..].as_mut_ptr());
+                assert_eq!(next_out, output[length..].as_mut_ptr());
+                assert_eq!(adler, checksum as z_checksum);
+            }
+        }
+    }
 
     #[test]
     fn back_init_rejects_invalid_widths_before_shift_and_preserves_stream() {

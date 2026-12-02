@@ -81,6 +81,7 @@ impl<'a> Window<'a> {
     pub proof fn history_frame(&self)
         requires self.valid(), self.ring_valid(), self.storage_initialized(),
         ensures self.capacity_spec() == 0 || self.capacity_spec() >= 64,
+            self.contents().len() == self.capacity_spec(),
             self.next_spec() <= self.have_spec() <= self.size_spec(),
             self.history().len() == self.have_spec(),
     {
@@ -511,6 +512,8 @@ impl<'a> Window<'a> {
             final(self).have_spec() == if input.len() >= old(self).size_spec() - old(self).have_spec() {
                 old(self).size_spec()
             } else { (old(self).have_spec() + input.len()) as usize },
+            final(self).next_spec() as int == if input.len() >= old(self).size_spec() { 0 }
+                else { (old(self).next_spec() as int + input.len()) % old(self).size_spec() as int },
             final(self).history() == (old(self).history() + input@)
                 .skip(old(self).have_spec() as int + input.len() as int - final(self).have_spec()),
             final(self).contents().skip(final(self).size_spec() as int)
@@ -541,6 +544,74 @@ impl<'a> Window<'a> {
                 )
             };
             window_append::append(buffer, &mut self.have, &mut self.next, size, input);
+            #[cfg(verus_keep_ghost)]
+            proof! { after_values = buffer@; }
+        }
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            assert(self.permission@.current().values(0, size as nat) =~= after_values.take(size as int));
+            assert forall|i: int| size <= i < self.buf.length() implies
+                #[trigger] self.contents()[i] == before_contents[i] by {
+                assert(after_values.skip(size as int)[i - size]
+                    == before_values.skip(size as int)[i - size]);
+                assert(before_contents[i].is_init());
+            }
+            assert(self.contents().skip(size as int) =~= before_contents.skip(size as int));
+        }
+    }
+
+    #[cfg(any(not(verus_keep_ghost), target_arch = "x86"))]
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).valid(), old(self).ring_valid(), old(self).storage_initialized(),
+        ensures final(self).valid(), final(self).ring_valid(), final(self).storage_initialized(),
+            final(self).capacity_spec() == old(self).capacity_spec(),
+            final(self).size_spec() == old(self).size_spec(),
+            final(self).pointer_spec() == old(self).pointer_spec(),
+            final(self).released() == old(self).released(),
+            final(self).owns_storage() == old(self).owns_storage(),
+            final(self).have_spec() == if input.len() >= old(self).size_spec() - old(self).have_spec() {
+                old(self).size_spec()
+            } else { (old(self).have_spec() + input.len()) as usize },
+            final(self).next_spec() as int == if input.len() >= old(self).size_spec() { 0 }
+                else { (old(self).next_spec() as int + input.len()) % old(self).size_spec() as int },
+            final(self).history() == (old(self).history() + input@)
+                .skip(old(self).have_spec() as int + input.len() as int - final(self).have_spec()),
+            final(self).contents().skip(final(self).size_spec() as int)
+                == old(self).contents().skip(old(self).size_spec() as int),
+            *final(checksum) as int == crate::specs::scalar_update(*old(checksum), input@),
+    ))]
+    pub(crate) fn append_with_adler(&mut self, input: &[u8], checksum: &mut u32) {
+        let size = self.size();
+        #[cfg(verus_keep_ghost)]
+        proof_decl! {
+            let ghost before_contents = self.contents();
+            let ghost before_values = self.permission@.current().values(0, self.buf.length() as nat);
+            let ghost after_values;
+        }
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            assert(before_values.take(size as int)
+                =~= self.permission@.current().values(0, size as nat));
+        }
+        {
+            let buffer = unsafe {
+                slice_mut(
+                    self.buf.as_mut_ptr(),
+                    self.buf.len(),
+                    #[cfg(verus_keep_ghost)]
+                    verus_exec_expr!(Ghost(0)),
+                    #[cfg(verus_keep_ghost)]
+                    verus_exec_expr!(Tracked(self.permission.borrow_mut().borrow_mut())),
+                )
+            };
+            window_append::append_adler(
+                buffer,
+                &mut self.have,
+                &mut self.next,
+                size,
+                input,
+                checksum,
+            );
             #[cfg(verus_keep_ghost)]
             proof! { after_values = buffer@; }
         }

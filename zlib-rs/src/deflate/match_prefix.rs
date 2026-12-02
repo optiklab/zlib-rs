@@ -5,6 +5,69 @@ use vstd::prelude::*;
 
 #[inline]
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    ensures *final(chain) == if *old(chain) == 0 { 65535int } else { *old(chain) as int - 1 },
+        result == (*final(chain) > 0),
+        result ==> model::chain_budget(*final(chain)) + 1 == model::chain_budget(*old(chain)),
+        !result ==> model::chain_budget(*old(chain)) == 1,
+))]
+pub(super) fn advance_chain(chain: &mut u16) -> bool {
+    // Preserve the existing release-mode wrap when tuning supplies a zero budget.
+    *chain = chain.wrapping_sub(1);
+    *chain > 0
+}
+
+#[inline]
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    requires mask < prev.len(),
+    ensures *final(chain) == if *old(chain) == 0 { 65535int } else { *old(chain) as int - 1 },
+        result == (*final(chain) > 0 && *final(current) > limit),
+        *final(chain) > 0 ==> *final(current)
+            == prev@[(((*old(current)) as usize) & mask) as int],
+        *final(chain) == 0 ==> *final(current) == *old(current),
+        result ==> model::chain_budget(*final(chain)) + 1 == model::chain_budget(*old(chain)),
+))]
+pub(super) fn next_chain(
+    prev: &[u16],
+    mask: usize,
+    current: &mut u16,
+    chain: &mut u16,
+    limit: u16,
+) -> bool {
+    if advance_chain(chain) {
+        let index = *current as usize & mask;
+        #[cfg(verus_keep_ghost)]
+        proof! {
+            assert(index <= mask) by (bit_vector)
+                requires index == *current as usize & mask;
+        }
+        *current = prev[index];
+        *current > limit
+    } else {
+        false
+    }
+}
+
+#[inline]
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    requires 1 <= length <= 258,
+    ensures result < length,
+        result as int == length as int - if length >= 8 { 7int } else if length >= 4 { 3int } else { 1int },
+        result as int + 8 <= 259,
+        length >= 8 ==> result as int + 8 == length as int + 1,
+))]
+pub(super) fn probe_offset(length: usize) -> usize {
+    let mut offset = length - 1;
+    if length >= 4 {
+        offset -= 2;
+        if length >= 8 {
+            offset -= 4;
+        }
+    }
+    offset
+}
+
+#[inline]
+#[cfg_attr(verus_keep_ghost, verus_spec(result =>
     ensures crate::crc_word_specs::little_endian(result, 8) == bytes@,
 ))]
 pub(super) fn word8(bytes: &[u8; 8]) -> u64 {
@@ -103,6 +166,7 @@ pub(super) fn rle(byte: u8, src: &[u8]) -> usize {
 }
 
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+    requires left.len() == 256, right.len() == 256,
     ensures result <= 256, model::longest(left@, right@, result as nat),
         forall|input: Seq<u8>, position: nat, distance: nat|
             #[trigger] model::window_pair(input, left@, right@, position, distance) ==>
@@ -110,10 +174,11 @@ pub(super) fn rle(byte: u8, src: &[u8]) -> usize {
                     + crate::match_copy_specs::repeated(input.take(position as int), distance, result as nat)
                     == input.take((position + result) as int),
 ))]
-pub(super) fn compare(left: &[u8; 256], right: &[u8; 256]) -> usize {
+pub(super) fn compare(left: &[u8], right: &[u8]) -> usize {
     let mut count = 0;
     #[cfg_attr(verus_keep_ghost, verus_spec(
-        invariant count <= 256, model::matching(left@, right@, count as nat),
+        invariant left.len() == 256, right.len() == 256,
+            count <= 256, model::matching(left@, right@, count as nat),
         decreases 256 - count,
     ))]
     while count < 256 && left[count] == right[count] {

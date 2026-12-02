@@ -22,7 +22,10 @@ use vstd::prelude::*;
         forall|alphabet: huffman_specs::Alphabet, lengths: Seq<u16>, used: nat|
             #[trigger] linked_table_specs::table(alphabet, lengths, width as nat, used, table@)
                 ==> model::decoded(alphabet, lengths, table@, width, literals, *old(word), *old(count),
-                    bit_specs::input_bits(input@), result.0 as nat, *final(word), *final(count), result.1),
+                    bit_specs::input_bits(input@), result.0 as nat, *final(word), *final(count), result.1)
+                    && (forall|symbol: int| #[trigger] model::source_prefix(lengths, symbol,
+                        bit_specs::buffered_bits(*old(word), *old(count)) + bit_specs::input_bits(input@))
+                        ==> result.1.is_some()),
         match result.1 {
             Some((code, root)) => code != root_table_specs::invalid_hole() ==>
                 forall|alphabet: huffman_specs::Alphabet, lengths: Seq<u16>, used: nat|
@@ -45,8 +48,9 @@ use vstd::prelude::*;
             bit_specs::cached_suffix(*final(word), *final(count), Seq::empty()),
         match result.1 {
             Some((code, root)) => 1 <= code.bits && root as int + code.bits <= 15,
-            None => result.0 == input.len(),
+            None => result.0 == input.len() && *final(count) < 15,
         },
+        *old(count) as int + 8 * input.len() >= 15 ==> result.1.is_some(),
 ))]
 pub(crate) fn read_and_consume(
     word: &mut u64,
@@ -68,6 +72,25 @@ pub(crate) fn read_and_consume(
     proof_decl! {
         let ghost read_word = *word;
         let ghost read_count = *count;
+    }
+    #[cfg(verus_keep_ghost)]
+    proof! {
+        if outcome.is_none() {
+            let source = bit_specs::buffered_bits(before, before_count) + pending;
+            assert(pending.skip(8 * advanced as int) =~= Seq::<bool>::empty());
+            assert(bit_specs::buffered_bits(read_word, read_count) == source);
+            assert forall|alphabet: huffman_specs::Alphabet, lengths: Seq<u16>, used: nat|
+                #[trigger] linked_table_specs::table(alphabet, lengths, width as nat, used, table@)
+                    implies (forall|symbol: int| #[trigger] model::source_prefix(lengths, symbol, source)
+                        ==> outcome.is_some()) by {
+                assert forall|symbol: int| #[trigger] model::source_prefix(lengths, symbol, source)
+                    implies outcome.is_some() by {
+                    crate::payload_symbol_proofs::incomplete_source_prefix(
+                        alphabet, lengths, table@, width, used, literals, before, before_count,
+                        pending, advanced as nat, read_word, read_count, source, symbol);
+                }
+            }
+        }
     }
     if let Some((code, root)) = outcome {
         let used = root + code.bits;
@@ -122,6 +145,59 @@ pub(crate) fn read_and_consume(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn complete_fifteen_bit_symbols_do_not_report_exhaustion() {
+        let direct = vec![
+            Code {
+                op: 0,
+                bits: 15,
+                val: 65
+            };
+            1 << 15
+        ];
+        let mut linked = vec![
+            Code {
+                op: 0,
+                bits: 14,
+                val: 65
+            };
+            2 + (1 << 14)
+        ];
+        linked[..2].fill(Code {
+            op: 14,
+            bits: 1,
+            val: 2,
+        });
+        for (table, root) in [(direct.as_slice(), 15), (linked.as_slice(), 1)] {
+            for initial in [0u8, 1, 7, 8, 14, 15, 16, 63, 64] {
+                for offered in 0..=2 {
+                    let mut word = 0;
+                    let mut count = initial;
+                    let (advanced, result) = read_and_consume(
+                        &mut word,
+                        &mut count,
+                        &[0; 2][..offered],
+                        table,
+                        root,
+                        true,
+                    );
+                    assert_eq!(result.is_some(), initial as usize + 8 * offered >= 15);
+                    assert_eq!(
+                        advanced,
+                        offered.min(15usize.saturating_sub(initial as usize).div_ceil(8))
+                    );
+                    if let Some((code, dropped)) = result {
+                        assert_eq!(code.val, 65);
+                        assert_eq!(code.bits + dropped, 15);
+                        assert_eq!(count as usize, initial as usize + 8 * advanced - 15);
+                    } else {
+                        assert!(count < 15);
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn payload_decode_drops_the_full_code_only_after_completion() {

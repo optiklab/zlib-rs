@@ -10,30 +10,33 @@ use crate::{
 };
 
 use self::{
-    algorithm::CONFIGURATION_TABLE,
-    bit_writer::BitWriter,
-    hash_calc::{HashCalcVariant, RollHashCalc, StandardHashCalc},
-    pending::Pending,
-    state::Status,
-    sym_buf::SymBuf,
-    window::Window,
+    algorithm::CONFIGURATION_TABLE, allocation_layout::DeflateAllocOffsets, bit_writer::BitWriter,
+    pending::Pending, state::Status, sym_buf::SymBuf, window::Window,
 };
 
 pub(crate) use block_header::BlockType;
 #[cfg(test)]
 use code_assign::generate as gen_codes;
+#[cfg(test)]
+use state::HashCalcVariant;
 pub use state::Strategy;
-pub(crate) use state::{Pos, State, HASH_SIZE};
+pub(crate) use state::{Pos, State};
 pub(crate) use static_tree_desc::StaticTreeDesc;
 pub use stream::DeflateStream;
+pub(crate) use stream::DeflateStreamView;
 pub(crate) use tree_desc::TreeDesc;
 #[cfg(test)]
 use tree_heap::Heap;
 use tree_parameters::{BL_CODES, HEAP_SIZE, LITERALS};
-pub(crate) use tree_parameters::{D_CODES, MIN_LOOKAHEAD, STD_MAX_MATCH, STD_MIN_MATCH};
+pub(crate) use tree_parameters::{
+    D_CODES, MIN_LOOKAHEAD, STD_MAX_MATCH, STD_MIN_MATCH, WANT_MIN_MATCH,
+};
 pub(crate) use value::Value;
 
 mod algorithm;
+mod allocation_copy;
+mod allocation_layout;
+mod allocation_partition;
 mod bit_append;
 #[cfg(test)]
 mod bit_append_tests;
@@ -129,6 +132,7 @@ mod length_pipeline_tests;
 mod length_reassign;
 #[cfg(test)]
 mod length_reassign_tests;
+mod level_config;
 mod longest_match;
 #[cfg(test)]
 mod match_code_tests;
@@ -473,104 +477,57 @@ pub fn init(stream: &mut z_stream, config: DeflateConfig) -> ReturnCode {
     };
 
     let w_size = 1 << window_bits;
-    let align_offset = (allocation_start.as_ptr() as usize).next_multiple_of(64)
-        - (allocation_start.as_ptr() as usize);
-    let buf = unsafe { allocation_start.as_ptr().add(align_offset) };
+    let parts = unsafe {
+        allocation_partition::partition::<State>(
+            allocation_start.as_ptr(),
+            &allocs,
+            w_size,
+            lit_bufsize,
+        )
+    };
 
     let (window, prev, head, pending, sym_buf) = unsafe {
-        let window_ptr: *mut u8 = buf.add(allocs.window_pos);
-        window_ptr.write_bytes(0u8, 2 * w_size);
+        let window_ptr = parts.window;
+        allocation_partition::initialize_region(window_ptr, 2 * w_size, 0u8);
         let window = Window::from_raw_parts(window_ptr, window_bits);
 
-        // FIXME: write_bytes is stable for NonNull since 1.80.0
-        let prev_ptr = buf.add(allocs.prev_pos).cast::<Pos>();
-        prev_ptr.write_bytes(0, w_size);
+        let prev_ptr = parts.prev;
+        allocation_partition::initialize_region(prev_ptr, w_size, 0);
         let prev = hash_chain::HashChain::from_raw_parts(prev_ptr, w_size);
 
-        let head_ptr = buf.add(allocs.head_pos).cast::<[Pos; HASH_SIZE]>();
-        // Zero out the full array. `write_bytes` will write `1 * size_of<[Pos; HASH_SIZE]>` bytes.
-        head_ptr.write_bytes(0, 1);
+        let head_ptr = parts.head;
+        allocation_partition::initialize_region(head_ptr as *mut Pos, hash_value::HASH_SIZE, 0);
         let head = hash_head::HashHead::from_ptr(head_ptr);
 
-        let pending_ptr = buf.add(allocs.pending_pos).cast::<MaybeUninit<u8>>();
+        let pending_ptr = parts.pending.cast::<MaybeUninit<u8>>();
         let pending = Pending::from_raw_parts(pending_ptr, 4 * lit_bufsize);
 
-        let sym_buf_ptr = buf.add(allocs.sym_buf_pos);
+        let sym_buf_ptr = parts.symbols;
         let sym_buf = SymBuf::from_raw_parts(sym_buf_ptr, lit_bufsize);
 
         (window, prev, head, pending, sym_buf)
     };
 
-    let state = State {
-        status: Status::Init,
-
-        // window
+    let state = State::from_allocated_storage(
+        state::StateStorage {
+            window,
+            prev,
+            head,
+            pending,
+            sym_buf,
+            allocation_start,
+            total_allocation_size: allocs.total_size,
+        },
         w_size,
-
-        // allocated values
-        window,
-        prev,
-        head,
-        bit_writer: BitWriter::from_pending(pending),
-
-        //
         lit_bufsize,
-
-        //
-        sym_buf,
-
-        //
-        level: level as i8, // set to zero again for testing?
-        strategy,
-
-        // these fields are not set explicitly at this point
-        last_flush: 0,
+        level as i8,
         wrap,
-        strstart: 0,
-        block_start: 0,
-        block_open: 0,
-        window_size: 0,
-        insert: 0,
-        matches: 0,
-        opt_len: 0,
-        static_len: 0,
-        lookahead: 0,
-        ins_h: 0,
-        max_chain_length: 0,
-        max_lazy_match: 0,
-        good_match: 0,
-        nice_match: 0,
+        strategy,
+        Crc32Fold::new(),
+    );
 
-        //
-        l_desc: TreeDesc::EMPTY,
-        d_desc: TreeDesc::EMPTY,
-        bl_desc: TreeDesc::EMPTY,
-
-        //
-        crc_fold: Crc32Fold::new(),
-        gzhead: None,
-        gzindex: 0,
-
-        //
-        match_start: 0,
-        prev_match: 0,
-        match_available: false,
-        prev_length: 0,
-
-        allocation_start,
-        total_allocation_size: allocs.total_size,
-
-        // just provide a valid default; gets set properly later
-        hash_calc_variant: HashCalcVariant::Standard,
-        _cache_line_0: (),
-        _cache_line_1: (),
-        _cache_line_2: (),
-        _cache_line_3: (),
-        _padding_0: [0; 16],
-    };
-
-    let state_allocation = unsafe { buf.add(allocs.state_pos).cast::<State>() };
-    unsafe { state_allocation.write(state) };
+    let state_allocation = parts.state;
+    unsafe { allocation_partition::write_state(state_allocation, state) };
 
     stream.state = state_allocation.cast::<internal_state>();
 
@@ -597,14 +554,14 @@ pub fn params(stream: &mut DeflateStream, level: i32, strategy: Strategy) -> Ret
 
     let level = level as i8;
 
-    let func = CONFIGURATION_TABLE[stream.state.level as usize].func;
+    let func = CONFIGURATION_TABLE[stream.state.level as usize];
 
     let state = &mut stream.state;
 
     // FIXME: use fn_addr_eq when it's available in our MSRV. The comparison returning false here
     // is not functionally incorrect, but would be inconsistent with zlib-ng.
     #[allow(unpredictable_function_pointer_comparisons)]
-    if (strategy != state.strategy || func != CONFIGURATION_TABLE[level as usize].func)
+    if (strategy != state.strategy || func != CONFIGURATION_TABLE[level as usize])
         && state.last_flush != -2
     {
         // Flush the last buffer.
@@ -769,90 +726,47 @@ pub fn copy<'a>(
         return ReturnCode::MemError;
     };
 
-    let align_offset = (allocation_start.as_ptr() as usize).next_multiple_of(64)
-        - (allocation_start.as_ptr() as usize);
-    let buf = unsafe { allocation_start.as_ptr().add(align_offset) };
+    let parts = unsafe {
+        allocation_partition::partition::<State>(
+            allocation_start.as_ptr(),
+            &allocs,
+            w_size,
+            lit_bufsize,
+        )
+    };
 
     let (window, prev, head, pending, sym_buf) = unsafe {
-        let window_ptr: *mut u8 = buf.add(allocs.window_pos);
-        window_ptr
-            .copy_from_nonoverlapping(source_state.window.as_ptr(), source_state.window.capacity());
-        let window = Window::from_raw_parts(window_ptr, window_bits);
+        let window_ptr = parts.window;
+        let window = source_state.window.clone_to(window_ptr);
 
-        // FIXME: write_bytes is stable for NonNull since 1.80.0
-        let prev_ptr = buf.add(allocs.prev_pos).cast::<Pos>();
-        prev_ptr.copy_from_nonoverlapping(source_state.prev.as_ptr(), source_state.prev.len());
-        let prev = hash_chain::HashChain::from_raw_parts(prev_ptr, w_size);
+        let prev_ptr = parts.prev;
+        let prev = source_state.prev.clone_to(prev_ptr);
 
-        // zero out head's first element
-        let head_ptr = buf.add(allocs.head_pos).cast::<[Pos; HASH_SIZE]>();
-        head_ptr.copy_from_nonoverlapping(source_state.head.as_ptr(), 1);
-        let head = hash_head::HashHead::from_ptr(head_ptr);
+        let head_ptr = parts.head;
+        let head = source_state.head.clone_to(head_ptr);
 
-        let pending_ptr = buf.add(allocs.pending_pos);
+        let pending_ptr = parts.pending;
         let pending = source_state.bit_writer.pending.clone_to(pending_ptr);
 
-        let sym_buf_ptr = buf.add(allocs.sym_buf_pos);
+        let sym_buf_ptr = parts.symbols;
         let sym_buf = source_state.sym_buf.clone_to(sym_buf_ptr);
 
         (window, prev, head, pending, sym_buf)
     };
 
-    let mut bit_writer = BitWriter::from_pending(pending);
-    bit_writer.bit_buffer = source_state.bit_writer.bit_buffer;
-    bit_writer.bits_valid = source_state.bit_writer.bits_valid;
-    bit_writer.bits_used = source_state.bit_writer.bits_used;
-
-    let dest_state = State {
-        status: source_state.status,
-        bit_writer,
-        last_flush: source_state.last_flush,
-        wrap: source_state.wrap,
-        strategy: source_state.strategy,
-        level: source_state.level,
-        good_match: source_state.good_match,
-        nice_match: source_state.nice_match,
-        l_desc: source_state.l_desc.clone(),
-        d_desc: source_state.d_desc.clone(),
-        bl_desc: source_state.bl_desc.clone(),
-        prev_match: source_state.prev_match,
-        match_available: source_state.match_available,
-        strstart: source_state.strstart,
-        match_start: source_state.match_start,
-        prev_length: source_state.prev_length,
-        max_chain_length: source_state.max_chain_length,
-        max_lazy_match: source_state.max_lazy_match,
-        block_start: source_state.block_start,
-        block_open: source_state.block_open,
+    let dest_state = source_state.clone_with_storage(state::StateStorage {
         window,
-        sym_buf,
-        lit_bufsize: source_state.lit_bufsize,
-        window_size: source_state.window_size,
-        matches: source_state.matches,
-        opt_len: source_state.opt_len,
-        static_len: source_state.static_len,
-        insert: source_state.insert,
-        w_size: source_state.w_size,
-        lookahead: source_state.lookahead,
         prev,
         head,
-        ins_h: source_state.ins_h,
-        hash_calc_variant: source_state.hash_calc_variant,
-        crc_fold: source_state.crc_fold,
-        gzhead: None,
-        gzindex: source_state.gzindex,
+        pending,
+        sym_buf,
         allocation_start,
         total_allocation_size: allocs.total_size,
-        _cache_line_0: (),
-        _cache_line_1: (),
-        _cache_line_2: (),
-        _cache_line_3: (),
-        _padding_0: source_state._padding_0,
-    };
+    });
 
     // write the cloned state into state_ptr
-    let state_allocation = unsafe { buf.add(allocs.state_pos).cast::<State>() };
-    unsafe { state_allocation.write(dest_state) }; // FIXME: write is stable for NonNull since 1.80.0
+    let state_allocation = parts.state;
+    unsafe { allocation_partition::write_state(state_allocation, dest_state) };
 
     // insert the state_ptr into `dest`
     let field_ptr = unsafe { core::ptr::addr_of_mut!((*dest.as_mut_ptr()).state) };
@@ -889,7 +803,7 @@ pub fn end<'a>(stream: &'a mut DeflateStream) -> Result<&'a mut z_stream, &'a mu
 pub fn reset(stream: &mut DeflateStream) -> ReturnCode {
     let ret = reset_keep(stream);
 
-    if ret == ReturnCode::Ok {
+    if matches!(ret, ReturnCode::Ok) {
         lm_init(stream.state);
     }
 
@@ -897,65 +811,16 @@ pub fn reset(stream: &mut DeflateStream) -> ReturnCode {
 }
 
 pub fn reset_keep(stream: &mut DeflateStream) -> ReturnCode {
-    stream.total_in = 0;
-    stream.total_out = 0;
-    stream.msg = core::ptr::null_mut();
-    stream.data_type = crate::c_api::Z_UNKNOWN;
-
-    let state = &mut stream.state;
-
-    state.bit_writer.pending.reset_keep();
-
-    // can be made negative by deflate(..., Z_FINISH);
-    state.wrap = state.wrap.abs();
-
-    state.status = match state.wrap {
-        2 => Status::GZip,
-        _ => Status::Init,
-    };
-
-    stream.adler = match state.wrap {
-        2 => {
-            state.crc_fold = Crc32Fold::new();
-            CRC32_INITIAL_VALUE as _
-        }
-        _ => ADLER32_INITIAL_VALUE as _,
-    };
-
-    state.last_flush = -2;
-
-    state.zng_tr_init();
-
-    ReturnCode::Ok
+    const INITIAL_CRC: Crc32Fold = Crc32Fold::new();
+    stream.reset_keep_with_crc(&INITIAL_CRC)
 }
 
 fn lm_init(state: &mut State) {
-    state.window_size = 2 * state.w_size;
-
-    // zlib uses CLEAR_HASH here
-    state.head.clear();
-
-    // Set the default configuration parameters:
-    lm_set_level(state, state.level);
-
-    state.strstart = 0;
-    state.block_start = 0;
-    state.lookahead = 0;
-    state.insert = 0;
-    state.prev_length = 0;
-    state.match_available = false;
-    state.match_start = 0;
-    state.ins_h = 0;
+    state.initialize_match_state();
 }
 
 fn lm_set_level(state: &mut State, level: i8) {
-    state.max_lazy_match = CONFIGURATION_TABLE[level as usize].max_lazy;
-    state.good_match = CONFIGURATION_TABLE[level as usize].good_length;
-    state.nice_match = CONFIGURATION_TABLE[level as usize].nice_length;
-    state.max_chain_length = CONFIGURATION_TABLE[level as usize].max_chain;
-
-    state.hash_calc_variant = HashCalcVariant::for_max_chain_length(state.max_chain_length);
-    state.level = level;
+    state.configure_level(level);
 }
 
 pub fn tune(
@@ -1141,14 +1006,6 @@ impl<'a> State<'a> {
         self.w_size.trailing_zeros()
     }
 
-    pub(crate) fn w_mask(&self) -> usize {
-        self.w_size - 1
-    }
-
-    pub(crate) fn max_dist(&self) -> usize {
-        self.w_size - MIN_LOOKAHEAD
-    }
-
     // TODO untangle this mess! zlib uses the same field differently based on compression level
     // we should just have 2 fields for clarity!
     pub(crate) fn max_insert_length(&self) -> usize {
@@ -1159,65 +1016,6 @@ impl<'a> State<'a> {
     /// not the number of bytes that are actually in `pending`!
     pub(crate) fn pending_buf_size(&self) -> usize {
         self.lit_bufsize * 4
-    }
-
-    #[inline(always)]
-    pub(crate) fn update_hash(&self, h: u32, val: u32) -> u32 {
-        match self.hash_calc_variant {
-            HashCalcVariant::Standard => StandardHashCalc::update_hash(h, val),
-            HashCalcVariant::Roll => RollHashCalc::update_hash(h, val),
-        }
-    }
-
-    #[inline(always)]
-    pub(crate) fn quick_insert_string(&mut self, string: usize) -> u16 {
-        match self.hash_calc_variant {
-            HashCalcVariant::Standard => StandardHashCalc::quick_insert_string(self, string),
-            HashCalcVariant::Roll => RollHashCalc::quick_insert_string(self, string),
-        }
-    }
-
-    #[inline(always)]
-    pub(crate) fn insert_string(&mut self, string: usize, count: usize) {
-        match self.hash_calc_variant {
-            HashCalcVariant::Standard => StandardHashCalc::insert_string(self, string, count),
-            HashCalcVariant::Roll => RollHashCalc::insert_string(self, string, count),
-        }
-    }
-
-    #[inline(always)]
-    pub(crate) fn tally_lit(&mut self, unmatched: u8) -> bool {
-        Self::tally_lit_help(&mut self.sym_buf, &mut self.l_desc, unmatched)
-    }
-
-    // This helper is to work around an ownership issue in algorithm/medium.
-    pub(crate) fn tally_lit_help(
-        sym_buf: &mut SymBuf,
-        l_desc: &mut TreeDesc<HEAP_SIZE>,
-        unmatched: u8,
-    ) -> bool {
-        const _VERIFY: () = {
-            // Verify during compilation that even the largest possible value
-            // of unmatched will fit within the expected range.
-            assert!(
-                u8::MAX as usize <= STD_MAX_MATCH - STD_MIN_MATCH,
-                "tally_lit: bad literal"
-            );
-        };
-
-        sym_buf.tally_lit(&mut l_desc.dyn_tree, unmatched)
-    }
-
-    #[inline(always)]
-    pub(crate) fn tally_dist(&mut self, dist: usize, len: usize) -> bool {
-        self.sym_buf.tally_match(
-            &mut self.l_desc.dyn_tree,
-            &mut self.d_desc.dyn_tree,
-            &mut self.matches,
-            self.w_size,
-            dist,
-            len,
-        )
     }
 
     fn detect_data_type(dyn_tree: &[Value]) -> DataType {
@@ -1284,39 +1082,6 @@ impl<'a> State<'a> {
             3
         }
     }
-
-    fn zng_tr_init(&mut self) {
-        self.l_desc.stat_desc = &StaticTreeDesc::L;
-
-        self.d_desc.stat_desc = &StaticTreeDesc::D;
-
-        self.bl_desc.stat_desc = &StaticTreeDesc::BL;
-
-        self.bit_writer.bit_buffer = 0;
-        self.bit_writer.bits_valid = 0;
-        self.bit_writer.bits_used = 0;
-
-        #[cfg(feature = "ZLIB_DEBUG")]
-        {
-            self.bit_writer.compressed_len = 0;
-            self.bit_writer.bits_sent = 0;
-        }
-
-        // Initialize the first block of the first file:
-        self.init_block();
-    }
-
-    /// initializes a new block
-    fn init_block(&mut self) {
-        self.sym_buf.initialize_state_block(
-            &mut self.l_desc.dyn_tree,
-            &mut self.d_desc.dyn_tree,
-            &mut self.bl_desc.dyn_tree,
-            &mut self.opt_len,
-            &mut self.static_len,
-            &mut self.matches,
-        );
-    }
 }
 
 use stored_controller::rank_flush;
@@ -1371,9 +1136,6 @@ pub(crate) fn zng_tr_stored_block(
         .emit_stored_frame(state.window.filled(), window_range, is_last);
 }
 
-/// The minimum wanted match length, affects deflate_quick, deflate_fast, deflate_medium and deflate_slow
-pub(crate) const WANT_MIN_MATCH: usize = 4;
-
 #[inline]
 pub(crate) fn fill_window(stream: &mut DeflateStream) {
     debug_assert!(stream.state.lookahead < MIN_LOOKAHEAD);
@@ -1387,17 +1149,7 @@ pub(crate) fn fill_window(stream: &mut DeflateStream) {
         // If the window is almost full and there is insufficient lookahead,
         // move the upper half to the lower one to make room in the upper half.
         if window_slide::needed(state.strstart, wsize) {
-            // shift the window to the left
-            state.window.shift(
-                wsize,
-                &mut state.match_start,
-                &mut state.prev_length,
-                &mut state.strstart,
-                &mut state.block_start,
-                &mut state.insert,
-            );
-
-            self::slide_hash::slide_hash(state);
+            self::slide_hash::slide_match_window(state);
 
             window_slide::reclaim(&mut more, wsize);
         }
@@ -1622,37 +1374,20 @@ fn flush_bytes(stream: &mut DeflateStream, mut bytes: &[u8]) -> ControlFlow<Retu
 }
 
 pub fn deflate(stream: &mut DeflateStream, flush: DeflateFlush) -> ReturnCode {
-    if stream.next_out.is_null()
-        || (stream.avail_in != 0 && stream.next_in.is_null())
-        || (stream.state.status == Status::Finish && flush != DeflateFlush::Finish)
-    {
-        let err = ReturnCode::StreamError;
-        stream.msg = err.error_message();
-        return err;
-    }
-
-    if stream.avail_out == 0 {
-        let err = ReturnCode::BufError;
-        stream.msg = err.error_message();
-        return err;
-    }
-
-    if stream.state.wrap == 0
-        && stream.state.level == 0
-        && stream.state.lookahead == 0
-        && stream.state.bit_writer.bits_valid == 0
-        && matches!(
-            stream.state.status,
-            Status::Init | Status::Busy | Status::Finish
-        )
-        && matches!(flush, DeflateFlush::NoFlush | DeflateFlush::Finish)
-    {
-        // SAFETY: stream validation and the raw profile retain valid disjoint storage.
-        let result = unsafe { stream.deflate_stored_raw_controller(flush as i8) };
-        if result == ReturnCode::BufError {
-            stream.msg = result.error_message();
+    match stream.classify_entry(flush as i8) {
+        stream::Entry::Error(err) => {
+            stream.msg = err.error_message();
+            return err;
         }
-        return result;
+        stream::Entry::Stored => {
+            // SAFETY: stream validation and the raw profile retain valid disjoint storage.
+            let result = unsafe { stream.deflate_stored_raw_controller(flush as i8) };
+            if result == ReturnCode::BufError {
+                stream.msg = result.error_message();
+            }
+            return result;
+        }
+        stream::Entry::Other => {}
     }
 
     let old_flush = stream.state.last_flush;
@@ -2321,69 +2056,14 @@ pub unsafe fn get_dictionary(stream: &DeflateStream<'_>, dictionary: *mut u8) ->
     len
 }
 
-struct DeflateAllocOffsets {
-    total_size: usize,
-    state_pos: usize,
-    window_pos: usize,
-    pending_pos: usize,
-    sym_buf_pos: usize,
-    prev_pos: usize,
-    head_pos: usize,
-}
-
 impl DeflateAllocOffsets {
     fn new(window_bits: usize, lit_bufsize: usize) -> Self {
-        use core::mem::size_of;
-
-        // 64B alignment of individual items in the alloc.
-        // Note that changing this also requires changes in 'init' and 'copy'.
-        const ALIGN_SIZE: usize = 64;
-        const LIT_BUFS: usize = 4;
-
-        let mut curr_size = 0usize;
-
-        /* Define sizes */
-        let state_size = size_of::<State>();
-        // Allocate a second window worth of space to avoid the need to shift the data constantly.
-        let window_size = (1 << window_bits) * 2;
-        let prev_size = (1 << window_bits) * size_of::<Pos>();
-        let head_size = HASH_SIZE * size_of::<Pos>();
-        let pending_size = lit_bufsize * LIT_BUFS;
-        let sym_buf_size = lit_bufsize * (LIT_BUFS - 1);
-        // let alloc_size = size_of::<DeflateAlloc>();
-
-        /* Calculate relative buffer positions and paddings */
-        let state_pos = curr_size.next_multiple_of(ALIGN_SIZE);
-        curr_size = state_pos + state_size;
-
-        let window_pos = curr_size.next_multiple_of(ALIGN_SIZE);
-        curr_size = window_pos + window_size;
-
-        let prev_pos = curr_size.next_multiple_of(ALIGN_SIZE);
-        curr_size = prev_pos + prev_size;
-
-        let head_pos = curr_size.next_multiple_of(ALIGN_SIZE);
-        curr_size = head_pos + head_size;
-
-        let pending_pos = curr_size.next_multiple_of(ALIGN_SIZE);
-        curr_size = pending_pos + pending_size;
-
-        let sym_buf_pos = curr_size.next_multiple_of(ALIGN_SIZE);
-        curr_size = sym_buf_pos + sym_buf_size;
-
-        /* Add ALIGN_SIZE-1 to allow alignment (done in the 'init' and 'copy' functions), and round
-         * size of buffer up to next multiple of ALIGN_SIZE */
-        let total_size = (curr_size + (ALIGN_SIZE - 1)).next_multiple_of(ALIGN_SIZE);
-
-        Self {
-            total_size,
-            state_pos,
-            window_pos,
-            pending_pos,
-            sym_buf_pos,
-            prev_pos,
-            head_pos,
+        const {
+            assert!(core::mem::size_of::<State>() <= allocation_layout::MAX_STATE_SIZE);
+            assert!(core::mem::align_of::<State>() == allocation_layout::ALIGN_SIZE);
+            assert!(core::mem::size_of::<Pos>() == allocation_layout::POS_SIZE);
         }
+        allocation_layout::for_state_size(core::mem::size_of::<State>(), window_bits, lit_bufsize)
     }
 }
 
@@ -2437,6 +2117,460 @@ mod test {
             assert!(stream.is_some());
 
             assert!(end(stream.unwrap()).is_ok());
+        }
+    }
+
+    #[test]
+    fn entry_validation_preserves_error_priority_and_stored_selection() {
+        let mut raw = z_stream::default();
+        assert_eq!(
+            init(
+                &mut raw,
+                DeflateConfig {
+                    level: 0,
+                    window_bits: -15,
+                    ..DeflateConfig::default()
+                }
+            ),
+            ReturnCode::Ok
+        );
+        let stream = unsafe { DeflateStream::from_stream_mut(&mut raw) }.unwrap();
+        let mut output = [0xa5; 16];
+        for (null_output, input_len, capacity, status, flush, expected) in [
+            (
+                true,
+                0,
+                0,
+                Status::Init,
+                DeflateFlush::Finish,
+                ReturnCode::StreamError,
+            ),
+            (
+                false,
+                1,
+                0,
+                Status::Init,
+                DeflateFlush::Finish,
+                ReturnCode::StreamError,
+            ),
+            (
+                false,
+                0,
+                0,
+                Status::Init,
+                DeflateFlush::Finish,
+                ReturnCode::BufError,
+            ),
+            (
+                false,
+                0,
+                0,
+                Status::Finish,
+                DeflateFlush::NoFlush,
+                ReturnCode::StreamError,
+            ),
+            (
+                false,
+                0,
+                16,
+                Status::Finish,
+                DeflateFlush::NoFlush,
+                ReturnCode::StreamError,
+            ),
+        ] {
+            stream.next_in = core::ptr::null_mut();
+            stream.avail_in = input_len;
+            stream.next_out = if null_output {
+                core::ptr::null_mut()
+            } else {
+                output.as_mut_ptr()
+            };
+            stream.avail_out = capacity;
+            stream.state.status = status;
+            assert_eq!(deflate(stream, flush), expected);
+            assert_eq!(stream.msg, expected.error_message());
+            assert_eq!(stream.avail_in, input_len);
+            assert_eq!(stream.avail_out, capacity);
+            assert_eq!((stream.total_in, stream.total_out), (0, 0));
+            assert_eq!(stream.state.status, status);
+            assert_eq!(output, [0xa5; 16]);
+        }
+        stream.state.status = Status::Init;
+        assert_eq!(stream.classify_entry(0), stream::Entry::Stored);
+        assert_eq!(stream.classify_entry(4), stream::Entry::Stored);
+        assert_eq!(stream.classify_entry(2), stream::Entry::Other);
+        stream.state.level = 1;
+        assert_eq!(stream.classify_entry(4), stream::Entry::Other);
+        assert!(end(stream).is_ok());
+    }
+
+    #[test]
+    fn tune_small_chain_budgets_roundtrip() {
+        use crate::inflate::{decompress_slice, InflateConfig};
+
+        for level in [2, 6] {
+            for good_length in [0, 258] {
+                for max_chain in 0..=4 {
+                    let mut raw = z_stream::default();
+                    assert_eq!(
+                        init(
+                            &mut raw,
+                            DeflateConfig {
+                                level,
+                                window_bits: -15,
+                                ..DeflateConfig::default()
+                            }
+                        ),
+                        ReturnCode::Ok
+                    );
+                    let stream = unsafe { DeflateStream::from_stream_mut(&mut raw) }.unwrap();
+                    assert_eq!(
+                        tune(stream, good_length, 258, 258, max_chain),
+                        ReturnCode::Ok
+                    );
+                    let mut input = Vec::new();
+                    for byte in 0..128 {
+                        input.extend_from_slice(b"abcdefgh");
+                        input.push(byte);
+                    }
+                    let original = input.clone();
+                    let mut wire = vec![0xa5; input.len() * 2 + 64];
+                    stream.next_in = input.as_mut_ptr();
+                    stream.avail_in = input.len() as u32;
+                    stream.next_out = wire.as_mut_ptr();
+                    stream.avail_out = wire.len() as u32;
+                    assert_eq!(deflate(stream, DeflateFlush::Finish), ReturnCode::StreamEnd);
+                    let written = stream.total_out as usize;
+                    assert_eq!(stream.total_in as usize, input.len());
+                    assert!(wire[written..].iter().all(|byte| *byte == 0xa5));
+                    let mut output = vec![0xa5; input.len() + 16];
+                    let (decoded, code) = decompress_slice(
+                        &mut output,
+                        &wire[..written],
+                        InflateConfig { window_bits: -15 },
+                    );
+                    assert_eq!(code, ReturnCode::Ok);
+                    assert_eq!(decoded, original);
+                    assert!(output[input.len()..].iter().all(|byte| *byte == 0xa5));
+                    assert_eq!(input, original);
+                    assert!(end(stream).is_ok());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn reset_keep_preserves_search_history_and_resets_wrapper_accounting() {
+        for window_bits in [-15, 15, 31] {
+            let mut raw = z_stream::default();
+            assert_eq!(
+                init(
+                    &mut raw,
+                    DeflateConfig {
+                        window_bits,
+                        ..DeflateConfig::default()
+                    }
+                ),
+                ReturnCode::Ok
+            );
+            let stream = unsafe { DeflateStream::from_stream_mut(&mut raw) }.unwrap();
+            let mut input = vec![b'a'; 512];
+            let mut wire = vec![0; 1024];
+            stream.next_in = input.as_mut_ptr();
+            stream.avail_in = input.len() as u32;
+            stream.next_out = wire.as_mut_ptr();
+            stream.avail_out = wire.len() as u32;
+            assert_eq!(deflate(stream, DeflateFlush::NoFlush), ReturnCode::Ok);
+            assert_eq!(tune(stream, 17, 19, 23, 29), ReturnCode::Ok);
+
+            let positions = |state: &State<'_>| {
+                (
+                    state.strstart,
+                    state.block_start,
+                    state.lookahead,
+                    state.insert,
+                    state.match_start,
+                    state.prev_match,
+                    state.prev_length,
+                    state.match_available,
+                    state.ins_h,
+                    state.window_size,
+                    state.block_open,
+                )
+            };
+            let before = positions(stream.state);
+            let heads = stream.state.head.as_mut_slice().to_vec();
+            let io = (
+                stream.next_in,
+                stream.avail_in,
+                stream.next_out,
+                stream.avail_out,
+            );
+            stream.state.crc_fold.fold(b"retained checksum", 0);
+            let previous_crc = stream.state.crc_fold.finish();
+            assert_ne!(previous_crc, 0);
+            stream.state.wrap = -stream.state.wrap;
+            stream.state.bit_writer.bit_buffer = 1;
+            stream.state.bit_writer.bits_valid = 1;
+
+            assert_eq!(reset_keep(stream), ReturnCode::Ok);
+            assert_eq!(positions(stream.state), before);
+            assert_eq!(stream.state.head.as_mut_slice(), heads);
+            assert_eq!(
+                (
+                    stream.state.good_match,
+                    stream.state.max_lazy_match,
+                    stream.state.nice_match,
+                    stream.state.max_chain_length,
+                ),
+                (17, 19, 23, 29)
+            );
+            assert_eq!(
+                (
+                    stream.next_in,
+                    stream.avail_in,
+                    stream.next_out,
+                    stream.avail_out
+                ),
+                io
+            );
+            assert_eq!(stream.total_in, 0);
+            assert_eq!(stream.total_out, 0);
+            assert!(stream.msg.is_null());
+            assert_eq!(stream.data_type, crate::c_api::Z_UNKNOWN);
+            assert_eq!(stream.state.last_flush, -2);
+            assert_eq!(stream.state.bit_writer.bits_valid, 0);
+            assert_eq!(stream.state.bit_writer.bit_buffer, 0);
+            assert!(stream.state.bit_writer.pending.pending().is_empty());
+            assert_eq!(
+                stream.state.status,
+                if window_bits == 31 {
+                    Status::GZip
+                } else {
+                    Status::Init
+                }
+            );
+            assert!(stream.state.wrap >= 0);
+            assert_eq!(stream.adler, if window_bits == 31 { 0 } else { 1 });
+            assert_eq!(
+                stream.state.crc_fold.finish(),
+                if window_bits == 31 { 0 } else { previous_crc }
+            );
+            assert!(end(stream).is_ok());
+        }
+    }
+
+    #[test]
+    fn reset_restores_search_configuration_and_reuses_raw_encoder() {
+        for level in 0..=9 {
+            let mut raw = z_stream::default();
+            assert_eq!(
+                init(
+                    &mut raw,
+                    DeflateConfig {
+                        level,
+                        window_bits: -15,
+                        ..DeflateConfig::default()
+                    }
+                ),
+                ReturnCode::Ok
+            );
+            let stream = unsafe { DeflateStream::from_stream_mut(&mut raw) }.unwrap();
+            let settings = |state: &State<'_>| {
+                (
+                    state.good_match,
+                    state.max_lazy_match,
+                    state.nice_match,
+                    state.max_chain_length,
+                    matches!(state.hash_calc_variant, HashCalcVariant::Roll),
+                )
+            };
+            let initial = settings(stream.state);
+            let mut input: Vec<u8> = (0..512).map(|i| (i % 31) as u8).collect();
+            let mut wire = vec![0xa5; 1024];
+            let mut first = Vec::new();
+            for pass in 0..2 {
+                stream.next_in = input.as_mut_ptr();
+                stream.avail_in = input.len() as u32;
+                stream.next_out = wire.as_mut_ptr();
+                stream.avail_out = wire.len() as u32;
+                assert_eq!(deflate(stream, DeflateFlush::Finish), ReturnCode::StreamEnd);
+                let length = stream.total_out as usize;
+                if pass == 0 {
+                    first.extend_from_slice(&wire[..length]);
+                    assert_eq!(tune(stream, 17, 19, 23, 29), ReturnCode::Ok);
+                    stream.state.head.as_mut_slice().fill(u16::MAX);
+                    assert_eq!(reset(stream), ReturnCode::Ok);
+                    assert_eq!(settings(stream.state), initial);
+                    assert!(stream
+                        .state
+                        .head
+                        .as_mut_slice()
+                        .iter()
+                        .all(|head| *head == 0));
+                    assert_eq!(stream.total_in, 0);
+                    assert_eq!(stream.total_out, 0);
+                    wire.fill(0xa5);
+                } else {
+                    assert_eq!(&wire[..length], first);
+                    let mut output = vec![0; input.len()];
+                    let (decoded, code) = decompress_slice(
+                        &mut output,
+                        &wire[..length],
+                        InflateConfig { window_bits: -15 },
+                    );
+                    assert_eq!(code, ReturnCode::Ok);
+                    assert_eq!(decoded, input);
+                }
+            }
+            assert!(end(stream).is_ok());
+        }
+    }
+
+    #[test]
+    fn stored_finish_roundtrip_with_exact_and_spare_capacity() {
+        for length in [0usize, 1, 511, 512, 65535] {
+            for spare in [0usize, 17] {
+                let mut input: Vec<u8> = (0..length).map(|i| (i % 251) as u8).collect();
+                let original = input.clone();
+                let mut wire = vec![0xa5; length + 7 + spare];
+                let mut raw = z_stream::default();
+                assert_eq!(
+                    init(
+                        &mut raw,
+                        DeflateConfig {
+                            level: 0,
+                            window_bits: -15,
+                            ..DeflateConfig::default()
+                        }
+                    ),
+                    ReturnCode::Ok
+                );
+                let encoder = unsafe { DeflateStream::from_stream_mut(&mut raw) }.unwrap();
+                encoder.next_in = input.as_mut_ptr();
+                encoder.avail_in = length as u32;
+                encoder.next_out = wire[1..].as_mut_ptr();
+                encoder.avail_out = (length + 5 + spare) as u32;
+                assert_eq!(
+                    deflate(encoder, DeflateFlush::Finish),
+                    ReturnCode::StreamEnd
+                );
+                assert_eq!(encoder.avail_in, 0);
+                assert_eq!(encoder.avail_out, spare as u32);
+                assert_eq!(encoder.total_in as usize, length);
+                assert_eq!(encoder.total_out as usize, length + 5);
+                assert!(end(encoder).is_ok());
+                assert_eq!(input, original);
+                assert_eq!(wire[0], 0xa5);
+                assert!(wire[length + 6..].iter().all(|byte| *byte == 0xa5));
+
+                let mut output = vec![0x5a; length + 7 + spare];
+                let (decoded, code) = decompress_slice(
+                    &mut output[1..length + 6 + spare],
+                    &wire[1..length + 6],
+                    InflateConfig { window_bits: -15 },
+                );
+                assert_eq!(code, ReturnCode::Ok);
+                assert_eq!(decoded, original);
+                assert_eq!(output[0], 0x5a);
+                assert!(output[length + 1..].iter().all(|byte| *byte == 0x5a));
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "rust-allocator")]
+    fn stored_roundtrip_releases_in_place_state_view() {
+        for length in [0usize, 37, 65535] {
+            let layout = DeflateAllocOffsets::new(15, 16384);
+            let mut arena = vec![MaybeUninit::new(0xa5u8); layout.total_size + 2];
+            let allocation =
+                core::ptr::NonNull::new(unsafe { arena.as_mut_ptr().add(1).cast::<u8>() }).unwrap();
+            let parts = unsafe {
+                allocation_partition::partition::<State<'static>>(
+                    allocation.as_ptr(),
+                    &layout,
+                    32768,
+                    16384,
+                )
+            };
+            let storage = unsafe {
+                allocation_partition::initialize_region(parts.window, 65536, 0);
+                allocation_partition::initialize_region(parts.prev, 32768, 0);
+                allocation_partition::initialize_region(
+                    parts.head as *mut Pos,
+                    hash_value::HASH_SIZE,
+                    0,
+                );
+                state::StateStorage {
+                    window: Window::from_raw_parts(parts.window, 15),
+                    prev: hash_chain::HashChain::from_raw_parts(parts.prev, 32768),
+                    head: hash_head::HashHead::from_ptr(parts.head),
+                    pending: Pending::from_raw_parts(parts.pending.cast(), 65536),
+                    sym_buf: SymBuf::from_raw_parts(parts.symbols, 16384),
+                    allocation_start: allocation,
+                    total_allocation_size: layout.total_size,
+                }
+            };
+            let state: State<'static> = State::from_allocated_storage(
+                storage,
+                32768,
+                16384,
+                0,
+                0,
+                Strategy::Default,
+                Crc32Fold::new(),
+            );
+            unsafe { allocation_partition::write_state(parts.state, state) };
+            let mut input: Vec<u8> = (0..length).map(|i| (i % 251) as u8).collect();
+            let original = input.clone();
+            let mut wire = vec![0xa5; length + 22];
+            {
+                let mut stream = DeflateStreamView {
+                    next_in: input.as_mut_ptr(),
+                    avail_in: length as u32,
+                    total_in: 0,
+                    next_out: wire.as_mut_ptr(),
+                    avail_out: wire.len() as u32,
+                    total_out: 0,
+                    msg: core::ptr::null(),
+                    state: unsafe { &mut *parts.state },
+                    alloc: crate::allocate::RUST,
+                    data_type: 2,
+                    adler: 1,
+                    reserved: 0,
+                };
+                assert_eq!(
+                    stream.reset_keep_with_crc(&Crc32Fold::new()),
+                    ReturnCode::Ok
+                );
+                stream.state.initialize_match_state();
+                assert_eq!(
+                    unsafe { stream.deflate_stored_raw_controller(4) },
+                    ReturnCode::StreamEnd
+                );
+                assert_eq!(stream.total_in as usize, length);
+                assert_eq!(stream.total_out as usize, length + 5);
+            }
+            {
+                let recovered = unsafe { parts.state.read() };
+                assert_eq!(recovered.status, Status::Finish);
+                assert_eq!(recovered.allocation_start, allocation);
+                assert_eq!(recovered.total_allocation_size, layout.total_size);
+            }
+            assert_eq!(input, original);
+            assert!(wire[length + 5..].iter().all(|byte| *byte == 0xa5));
+            let mut output = vec![0x5a; length + 22];
+            let (decoded, code) = decompress_slice(
+                &mut output,
+                &wire[..length + 5],
+                InflateConfig { window_bits: -15 },
+            );
+            assert_eq!(code, ReturnCode::Ok);
+            assert_eq!(decoded, original);
+            assert!(output[length..].iter().all(|byte| *byte == 0x5a));
+            assert_eq!(unsafe { arena[0].assume_init() }, 0xa5);
+            assert_eq!(unsafe { arena[layout.total_size + 1].assume_init() }, 0xa5);
         }
     }
 
@@ -2680,6 +2814,173 @@ mod test {
                 init(&mut stream, DeflateConfig::default()),
                 ReturnCode::MemError
             );
+        }
+    }
+
+    #[test]
+    fn copy_preserves_backing_and_resumes_independently() {
+        for (level, window_bits, mem_level) in [
+            (0, -9, 1),
+            (6, -9, 1),
+            (0, -9, 9),
+            (6, -9, 9),
+            (0, -15, 1),
+            (6, -15, 1),
+            (0, -15, 8),
+            (6, -15, 8),
+            (0, -15, 9),
+            (6, -15, 9),
+        ] {
+            let mut raw = z_stream::default();
+            assert_eq!(
+                init(
+                    &mut raw,
+                    DeflateConfig {
+                        level,
+                        window_bits,
+                        mem_level,
+                        ..DeflateConfig::default()
+                    }
+                ),
+                ReturnCode::Ok
+            );
+            let source = unsafe { DeflateStream::from_stream_mut(&mut raw) }.unwrap();
+            let mut input: Vec<u8> = (0..8192).map(|i| (i * 37 + i / 17) as u8).collect();
+            let original = input.clone();
+            let mut wire = vec![0xa5; 16384];
+            source.next_in = input.as_mut_ptr();
+            source.avail_in = input.len() as u32;
+            source.next_out = wire.as_mut_ptr();
+            source.avail_out = wire.len() as u32;
+            assert_eq!(deflate(source, DeflateFlush::NoFlush), ReturnCode::Ok);
+            assert_eq!(source.avail_in, 0);
+            let window = source.state.window.filled().to_vec();
+            let prev = source.state.prev.as_slice().to_vec();
+            let head = source.state.head.as_slice().to_vec();
+            let prefix = source.total_out as usize;
+            let mut destination = MaybeUninit::uninit();
+            assert_eq!(copy(&mut destination, source), ReturnCode::Ok);
+            let mut destination = unsafe { destination.assume_init() };
+            assert_eq!(destination.state.window.filled(), window);
+            assert_eq!(destination.state.prev.as_slice(), prev);
+            assert_eq!(destination.state.head.as_slice(), head);
+            destination.state.window.filled_mut()[0] ^= 1;
+            destination.state.prev.as_mut_slice()[0] ^= 1;
+            destination.state.head.as_mut_slice()[0] ^= 1;
+            assert_eq!(source.state.window.filled(), window);
+            assert_eq!(source.state.prev.as_slice(), prev);
+            assert_eq!(source.state.head.as_slice(), head);
+            destination.state.window.filled_mut()[0] ^= 1;
+            destination.state.prev.as_mut_slice()[0] ^= 1;
+            destination.state.head.as_mut_slice()[0] ^= 1;
+
+            let mut copied_wire = wire.clone();
+            destination.next_out = copied_wire[prefix..].as_mut_ptr();
+            destination.avail_out = (copied_wire.len() - prefix) as u32;
+            assert_eq!(deflate(source, DeflateFlush::Finish), ReturnCode::StreamEnd);
+            assert_eq!(
+                deflate(&mut destination, DeflateFlush::Finish),
+                ReturnCode::StreamEnd
+            );
+            assert_eq!(destination.total_out, source.total_out);
+            let written = source.total_out as usize;
+            assert_eq!(&wire[..written], &copied_wire[..written]);
+            assert!(wire[written..].iter().all(|byte| *byte == 0xa5));
+            assert!(copied_wire[written..].iter().all(|byte| *byte == 0xa5));
+            let mut output = vec![0; input.len()];
+            let (decoded, code) = decompress_slice(
+                &mut output,
+                &copied_wire[..written],
+                InflateConfig { window_bits: -15 },
+            );
+            assert_eq!(code, ReturnCode::Ok);
+            assert_eq!(decoded, original);
+            assert_eq!(input, original);
+            let finished_window = source.state.window.filled().to_vec();
+            for _ in 0..2 {
+                assert_eq!(reset(&mut destination), ReturnCode::Ok);
+                copied_wire.fill(0xa5);
+                destination.next_in = input.as_mut_ptr();
+                destination.avail_in = input.len() as u32;
+                destination.next_out = copied_wire.as_mut_ptr();
+                destination.avail_out = copied_wire.len() as u32;
+                assert_eq!(
+                    deflate(&mut destination, DeflateFlush::Finish),
+                    ReturnCode::StreamEnd
+                );
+                let written = destination.total_out as usize;
+                assert!(copied_wire[written..].iter().all(|byte| *byte == 0xa5));
+                let (decoded, code) = decompress_slice(
+                    &mut output,
+                    &copied_wire[..written],
+                    InflateConfig { window_bits: -15 },
+                );
+                assert_eq!(code, ReturnCode::Ok);
+                assert_eq!(decoded, original);
+                assert_eq!(source.state.window.filled(), finished_window);
+                assert_eq!(input, original);
+            }
+            assert!(end(source).is_ok());
+            assert!(end(&mut destination).is_ok());
+        }
+    }
+
+    #[test]
+    fn copy_reset_stored_budget_boundaries() {
+        for (window_bits, mem_level) in [(-9, 1), (-15, 9)] {
+            let mut raw = z_stream::default();
+            assert_eq!(
+                init(
+                    &mut raw,
+                    DeflateConfig {
+                        level: 0,
+                        window_bits,
+                        mem_level,
+                        ..DeflateConfig::default()
+                    }
+                ),
+                ReturnCode::Ok
+            );
+            let source = unsafe { DeflateStream::from_stream_mut(&mut raw) }.unwrap();
+            let mut seed = [0x37; 257];
+            let mut seed_wire = [0; 262];
+            source.next_in = seed.as_mut_ptr();
+            source.avail_in = seed.len() as u32;
+            source.next_out = seed_wire.as_mut_ptr();
+            source.avail_out = seed_wire.len() as u32;
+            assert_eq!(deflate(source, DeflateFlush::Finish), ReturnCode::StreamEnd);
+            let mut copied = MaybeUninit::uninit();
+            assert_eq!(copy(&mut copied, source), ReturnCode::Ok);
+            let mut copied = unsafe { copied.assume_init() };
+            for length in [0, 1, 65535] {
+                assert_eq!(reset(&mut copied), ReturnCode::Ok);
+                let mut input: Vec<u8> = (0..length).map(|i| (i * 37 + i / 17) as u8).collect();
+                let original = input.clone();
+                let mut wire = vec![0xa5; length + 10];
+                copied.next_in = input.as_mut_ptr();
+                copied.avail_in = length as u32;
+                copied.next_out = wire.as_mut_ptr();
+                copied.avail_out = (length + 5) as u32;
+                assert_eq!(
+                    deflate(&mut copied, DeflateFlush::Finish),
+                    ReturnCode::StreamEnd
+                );
+                assert_eq!(copied.total_in as usize, length);
+                assert_eq!(copied.total_out as usize, length + 5);
+                assert!(wire[length + 5..].iter().all(|byte| *byte == 0xa5));
+                let mut output = vec![0xa5; length + 5];
+                let (decoded, code) = decompress_slice(
+                    &mut output,
+                    &wire[..length + 5],
+                    InflateConfig { window_bits: -15 },
+                );
+                assert_eq!(code, ReturnCode::Ok);
+                assert_eq!(decoded, original);
+                assert!(output[length..].iter().all(|byte| *byte == 0xa5));
+                assert_eq!(input, original);
+            }
+            assert!(end(source).is_ok());
+            assert!(end(&mut copied).is_ok());
         }
     }
 

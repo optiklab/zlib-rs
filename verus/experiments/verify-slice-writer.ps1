@@ -420,7 +420,11 @@ if ($StoredHistory) {
 }
 if ($StoredStream) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_stream_cases.rs') -Destination (Join-Path $source 'verus\experiments')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'raw_input_copy_cases.rs') -Destination (Join-Path $source 'verus\experiments')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'raw_window_input_cases.rs') -Destination (Join-Path $source 'verus\experiments')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'encoder_copy_state_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_roundtrip_cases.rs') -Destination (Join-Path $source 'verus\experiments')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixed_decoder_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_decoder_state_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_output_schedule_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_allocator_cases.rs') -Destination (Join-Path $source 'verus\experiments')
@@ -561,6 +565,10 @@ mod input_tail;
 '@
         if ($StoredStream) {
             $consumerRoot += "`n#[path = `"experiments/stored_stream_cases.rs`"]`nmod stored_stream_cases;`n"
+            $consumerRoot += "`nuse encoder_window_owned as encoder_window;`n"
+            foreach ($case in @('raw_input_copy_cases', 'raw_window_input_cases')) {
+                $consumerRoot += "`n#[path = `"experiments/$case.rs`"]`nmod $case;`n"
+            }
         } else {
             $consumerRoot += "`n#[path = `"experiments/stored_history_cases.rs`"]`nmod stored_history_cases;`n"
         }

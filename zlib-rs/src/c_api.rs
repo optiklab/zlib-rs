@@ -8,6 +8,7 @@ use crate::allocate::Allocator;
 mod header;
 mod types;
 pub use header::gz_header;
+pub use types::Z_UNKNOWN;
 pub use types::{
     alloc_func, free_func, in_func, out_func, uInt, uLong, uLongf, voidp, voidpc, voidpf, Bytef,
 };
@@ -148,7 +149,6 @@ pub const Z_DEFLATED: c_int = 8;
 pub const Z_BINARY: c_int = 0;
 pub const Z_TEXT: c_int = 1;
 pub const Z_ASCII: c_int = Z_TEXT; /* for compatibility with 1.2.2 and earlier */
-pub const Z_UNKNOWN: c_int = 2;
 
 pub const Z_FILTERED: c_int = 1;
 pub const Z_HUFFMAN_ONLY: c_int = 2;

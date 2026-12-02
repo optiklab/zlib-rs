@@ -1,4 +1,4 @@
-use super::DeflateStream;
+use super::DeflateStreamView;
 #[cfg(verus_keep_ghost)]
 use super::{
     stored_buffered_stream::{buffered_result, join_direct_buffered},
@@ -22,7 +22,7 @@ pub(crate) enum BlockState {
 }
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
-impl<'a> DeflateStream<'a> {
+impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     /// # Safety
     ///
     /// Raw level-zero input/output and State storage must remain valid and
@@ -59,6 +59,10 @@ impl<'a> DeflateStream<'a> {
                 input@.ptr().addr() + input@.len() <= old(self).state.window.pointer_spec().addr()
                 || old(self).state.window.pointer_spec().addr() + old(self).state.window.capacity_spec() <= input@.ptr().addr()),
         ensures
+            mut_ref_future(old(self).state) == mut_ref_future(final(self).state),
+            finish && old(self).state.stored_finish_fits(old(self).avail_in, old(self).avail_out)
+                ==> result == BlockState::FinishDone && old(self).avail_out - final(self).avail_out
+                    == old(self).state.strstart as int - old(self).state.block_start + old(self).avail_in + 5,
             result != BlockState::BlockDone,
             (Self {
                 next_in: old(self).next_in, avail_in: old(self).avail_in, total_in: old(self).total_in,
@@ -127,6 +131,10 @@ impl<'a> DeflateStream<'a> {
         #[cfg(verus_keep_ghost)] output: Tracked<&mut PointsToSlice<u8>>,
     ) -> BlockState {
         #[cfg(verus_keep_ghost)]
+        verus_exec_expr!({
+            hide(super::State::stored_finish_fits);
+        });
+        #[cfg(verus_keep_ghost)]
         proof_decl! {
             let ghost initial = *self;
             let tracked destination = output.get();
@@ -179,6 +187,17 @@ impl<'a> DeflateStream<'a> {
             proof! {
                 assert(direct_wire + self.state.bit_writer.pending.bytes() =~= direct_wire);
                 assert(input@.values(source_start@ + direct_input, 0) =~= Seq::<u8>::empty());
+                assert(initial.state.block_start <= end <= initial.state.strstart) by {
+                    reveal(direct_batch);
+                }
+                assert(self.state.window.values().subrange(
+                    self.state.block_start as int, self.state.strstart as int)
+                    =~= initial.state.window.values().subrange(end, initial.state.strstart as int)
+                        + input@.values(source_start@ + direct_input, 0));
+                assert(direct_batch(trace, initial.state.window.values(),
+                    initial.state.block_start as int, initial.state.strstart as int,
+                    original_input, direct_wire + self.state.bit_writer.pending.bytes(),
+                    end, direct_input, true));
             }
             return BlockState::FinishDone;
         }

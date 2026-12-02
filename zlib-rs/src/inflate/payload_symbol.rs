@@ -33,8 +33,9 @@ use vstd::prelude::*;
                 && forall|alphabet: huffman_specs::Alphabet, lengths: Seq<u16>, used: nat|
                     #[trigger] linked_table_specs::table(alphabet, lengths, width as nat, used, table@)
                         ==> linked_table_specs::leaf(alphabet, lengths, code, *final(word) as u32, dropped as nat),
-            None => result.0 == input.len(),
+            None => result.0 == input.len() && *final(count) < 15,
         },
+        *old(count) as int + 8 * input.len() >= 15 ==> result.1.is_some(),
 ))]
 pub(crate) fn read_symbol(
     word: &mut u64,
@@ -62,6 +63,10 @@ pub(crate) fn read_symbol(
             assert(model::path(table@, width, literals, before, before_count, pending,
                 root_advanced as nat, middle, middle_count, first,
                 root_advanced as nat, *word, *count, None));
+            assert(model::result(table@, width, literals, before, before_count, pending,
+                root_advanced as nat, *word, *count, None));
+            payload_symbol_proofs::incomplete_bits(table@, width, literals, before, before_count,
+                pending, root_advanced as nat, *word, *count);
         }
         return (root_advanced, None);
     };
@@ -109,6 +114,12 @@ pub(crate) fn read_symbol(
             assert(model::path(table@, width, literals, before, before_count, pending,
                 root_advanced as nat, middle, middle_count, first,
                 advanced as nat, *word, *count, outcome));
+            if outcome.is_none() {
+                assert(model::result(table@, width, literals, before, before_count, pending,
+                    advanced as nat, *word, *count, None));
+                payload_symbol_proofs::incomplete_bits(table@, width, literals, before, before_count,
+                    pending, advanced as nat, *word, *count);
+            }
             assert forall|alphabet: huffman_specs::Alphabet, lengths: Seq<u16>, used: nat|
                 #[trigger] linked_table_specs::table(alphabet, lengths, width as nat, used, table@)
                     implies match child {

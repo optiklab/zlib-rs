@@ -719,6 +719,8 @@ impl<'a> BitReader<'a> {
         requires old(self).cache_valid(), n <= 64,
             old(self).count() as int + 8 * bit_specs::needed_bytes(old(self).count(), n) <= 64,
         ensures final(self).cache_valid(),
+            final(self).pointer().addr() == old(self).pointer().addr() as int
+                + old(self).remaining() - final(self).remaining(),
             final(self).original_input() == old(self).original_input(),
             old(self).clean_cache() ==> final(self).clean_cache(),
             final(self).remaining() <= old(self).remaining(),
@@ -1116,10 +1118,18 @@ impl<'a> BitReader<'a> {
                 final(self).word(), final(self).count(), *old(length), *old(extra),
                 *final(back), *final(length), *final(extra),
                 match result { Ok(mode) => Some(mode), Err(_) => None }),
+            old(self).count() as int + 8 * old(self).remaining() >= 15 ==> result.is_ok(),
+            forall|lengths: Seq<u16>, used: nat|
+                #[trigger] crate::linked_table_specs::table(crate::huffman_specs::Alphabet::LiteralLengths,
+                    lengths, root as nat, used, table@) ==>
+                    (forall|symbol: int| #[trigger] crate::payload_decode_specs::source_prefix(
+                        lengths, symbol, bit_specs::buffered_bits(old(self).word(), old(self).count())
+                            + bit_specs::input_bits(old(self).source())) ==> result.is_ok()),
             match result {
                 Ok(mode) => matches!(mode, Mode::Lit | Mode::Type | Mode::Bad | Mode::LenExt),
                 Err(_) => final(self).remaining() == 0 && *final(back) == 0
-                    && *final(length) == *old(length) && *final(extra) == *old(extra),
+                    && *final(length) == *old(length) && *final(extra) == *old(extra)
+                    && final(self).count() < 15,
             },
     ))]
     pub(crate) fn read_payload_literal(
@@ -1170,10 +1180,18 @@ impl<'a> BitReader<'a> {
                 final(self).word(), final(self).count(), *old(back), *old(offset), *old(extra),
                 *final(back), *final(offset), *final(extra),
                 match result { Ok(mode) => Some(mode), Err(_) => None }),
+            old(self).count() as int + 8 * old(self).remaining() >= 15 ==> result.is_ok(),
+            forall|lengths: Seq<u16>, used: nat|
+                #[trigger] crate::linked_table_specs::table(crate::huffman_specs::Alphabet::Distances,
+                    lengths, root as nat, used, table@) ==>
+                    (forall|symbol: int| #[trigger] crate::payload_decode_specs::source_prefix(
+                        lengths, symbol, bit_specs::buffered_bits(old(self).word(), old(self).count())
+                            + bit_specs::input_bits(old(self).source())) ==> result.is_ok()),
             match result {
                 Ok(mode) => matches!(mode, Mode::Bad | Mode::DistExt),
                 Err(_) => final(self).remaining() == 0 && *final(back) == *old(back)
-                    && *final(offset) == *old(offset) && *final(extra) == *old(extra),
+                    && *final(offset) == *old(offset) && *final(extra) == *old(extra)
+                    && final(self).count() < 15,
             },
     ))]
     pub(crate) fn read_payload_distance(
