@@ -37,6 +37,9 @@ use state::State;
 #[path = "stored_output_schedule_cases.rs"]
 mod stored_output_schedule_cases;
 
+#[path = "stored_state_slot_cases.rs"]
+mod stored_state_slot_cases;
+
 verus! {
 
 fn supplied_tag_call<'a>(
@@ -1387,17 +1390,219 @@ fn resume_zlib_header_fragment<'storage>(
 }
 
 #[cfg(target_arch = "x86")]
+proof fn rejected_zlib_header_word(word: u64, first: u8, second: u8)
+    requires bits::cached_suffix(word, 16, Seq::empty()),
+        bits::buffered_bits(word, 16) == bits::input_bits(seq![first, second]),
+    ensures word == (first as u64 | (second as u64) << 8),
+{
+    reveal(bits::cached_suffix);
+    let header = seq![first, second];
+    let packed = first as u64 | (second as u64) << 8;
+    assert forall|index: int| 0 <= index < 64 implies
+        #[trigger] bits::buffered_bits(word, 64)[index]
+            == bits::buffered_bits(packed, 64)[index] by {
+        let position = index as u64;
+        if index < 16 {
+            let octet = if index < 8 { first as u64 } else { second as u64 };
+            assert(header[index / 8] as u64 == octet);
+            assert(((packed >> position) & 1) == ((octet >> (position % 8)) & 1))
+                by (bit_vector) requires position < 16,
+                    packed == (first as u64 | (second as u64) << 8),
+                    octet == if position < 8 { first as u64 } else { second as u64 };
+            assert(bits::buffered_bits(word, 16)[index] == bits::input_bits(header)[index]);
+            assert((index % 8) as u64 == position % 8);
+        } else {
+            assert(!bits::word_bit(word, index as nat));
+            assert((packed >> position) & 1 == 0) by (bit_vector)
+                requires 16 <= position < 64, packed == (first as u64 | (second as u64) << 8);
+        }
+    }
+    assert forall|index: u64| index < 64 implies
+        #[trigger] ((word >> index) & 1) == ((packed >> index) & 1) by {
+        assert(bits::buffered_bits(word, 64)[index as int] == bits::buffered_bits(packed, 64)[index as int]);
+        assert(((word >> index) & 1) == ((packed >> index) & 1)) by (bit_vector)
+            requires (((word >> index) & 1) == 1) == (((packed >> index) & 1) == 1);
+    }
+    assert(word == packed) by (bit_vector)
+        requires forall|index: u64| index < 64 ==>
+            #[trigger] ((word >> index) & 1) == ((packed >> index) & 1);
+}
+
+#[cfg(target_arch = "x86")]
+fn reject_zlib_header<'storage>(
+    stream: &mut stream::InflateStreamView<'_, 'storage>,
+    ptr: *const u8, len: usize, start: Ghost<nat>,
+    permission: Tracked<Option<&'storage PointsToSlice<u8>>>, mut output: Writer<'storage>,
+    header: Ghost<(u8, u8)>, error: Ghost<&'static str>,
+) -> (result: (Writer<'storage>, crate::ReturnCode))
+    requires
+        zlib_header_phase(*old(stream), 0),
+        ptr.addr() != 0, output.pointer_spec().addr() != 0,
+        old(stream).next_in == ptr as *mut u8, old(stream).avail_in == len,
+        2 <= len <= u32::MAX,
+        crate::reader_input::readable(ptr, len, start@, permission@),
+        crate::reader_input::bytes(len, start@, permission@).take(2) == seq![header@.0, header@.1],
+        crate::zlib_header_specs::decode(header@.0 as u64 | (header@.1 as u64) << 8, 15, true)
+            == Err(error@),
+        output.valid(), output.filled_spec() == 0, output.capacity_spec() <= u32::MAX,
+    ensures
+        result.1 == crate::ReturnCode::DataError,
+        result.0 == old(stream).state.writer, result.0.valid(),
+        final(stream).state.writer == output,
+        final(stream).state.mode == Mode::Bad,
+        final(stream).state.error_message == Some(error@),
+        zlib_output_resources_same(*final(stream), *old(stream)),
+        final(stream).state.window.have_spec() == old(stream).state.window.have_spec(),
+        final(stream).state.window.history() == old(stream).state.window.history(),
+        final(stream).total_in == 2, final(stream).total_out == 0, final(stream).state.total == 0,
+        final(stream).next_in.addr() == ptr.addr() + 2,
+        final(stream).next_in@.provenance == ptr@.provenance,
+        final(stream).avail_in == len - 2,
+        final(stream).state.bit_reader.source()
+            == crate::reader_input::bytes(len, start@, permission@).skip(2),
+        final(stream).next_out.addr() == output.pointer_spec().addr(),
+        final(stream).next_out@.provenance == output.pointer_spec()@.provenance,
+        final(stream).avail_out == output.capacity_spec(),
+        final(stream).state.checksum == 1, final(stream).adler == 1,
+        final(stream).state.bit_reader.cache_valid(), final(stream).state.bit_reader.clean_cache(),
+        final(stream).state.bit_reader.count() == 16 - crate::zlib_header_specs::consumed(
+            header@.0 as u64 | (header@.1 as u64) << 8, true),
+        final(stream).data_type == final(stream).state.bit_reader.count(),
+        final(stream).state.wrap == 5, final(stream).state.wbits == 15,
+        final(stream).state.gzip_flags == -1,
+        final(stream).state.dmax == old(stream).state.dmax,
+        final(stream).state.flags == old(stream).state.flags,
+        final(stream).state.crc_fold == old(stream).state.crc_fold,
+{
+    let capacity = output.capacity();
+    proof {
+        output.storage_len();
+        stream.state.window.history_frame();
+        assert(5u8 & 1 != 0) by (bit_vector);
+    }
+    stream.next_out = output.next_out() as *mut u8;
+    stream.avail_out = capacity as u32;
+    let entry = stream.entry_pointers_valid();
+    assert(entry);
+    unsafe {
+        stream.state.prepare_call_input(ptr, len, crate::InflateFlush::Finish, start, permission);
+    }
+    let previous = stream.state.install_call_output(output, len, capacity);
+    let ready = stream.state.bit_reader.need_bits(16);
+    assert(ready.is_ok());
+    proof {
+        stream.state.bit_reader.input_frame();
+        assert(stream.state.bit_reader.consumed() == 2);
+        assert(bits::buffered_bits(stream.state.bit_reader.word(), 16)
+            =~= bits::input_bits(seq![header@.0, header@.1]));
+        rejected_zlib_header_word(stream.state.bit_reader.word(), header@.0, header@.1);
+    }
+    let parsed = stream.state.start_zlib_header();
+    assert(parsed == Err(error@));
+    let code = match parsed {
+        Err(message) => stream.state.bad(message),
+        Ok(_) => { assert(false); crate::ReturnCode::Ok },
+    };
+    let code = stream.state.publish_dispatch(Mode::Bad, code);
+    let (consumed, written) = stream.settle_empty_output();
+    proof {
+        vstd::arithmetic::div_mod::lemma_small_mod(2, core::ffi::c_ulong::MAX as nat + 1);
+        vstd::arithmetic::div_mod::lemma_small_mod(0, core::ffi::c_ulong::MAX as nat + 1);
+        stream.state.bit_reader.input_frame();
+    }
+    let code = stream.finish_status(code, crate::InflateFlush::Finish, consumed, written);
+    let ghost cached = stream.state.bit_reader.count();
+    assert((cached as i32 | 0i32 | 0i32) == cached as i32) by (bit_vector);
+    (previous, code)
+}
+
+#[cfg(target_arch = "x86")]
+fn retry_bad_zlib_stream<'storage>(
+    stream: &mut stream::InflateStreamView<'_, 'storage>,
+    ptr: *const u8, len: usize, start: Ghost<nat>,
+    permission: Tracked<Option<&'storage PointsToSlice<u8>>>, mut output: Writer<'storage>,
+    flush: crate::InflateFlush,
+) -> (result: (Writer<'storage>, crate::ReturnCode))
+    requires
+        old(stream).state.mode == Mode::Bad,
+        old(stream).state.wrap == 5, old(stream).state.gzip_flags <= 0,
+        old(stream).state.bit_reader.cache_valid(), old(stream).state.bit_reader.clean_cache(),
+        old(stream).state.bit_reader.count() < 64,
+        old(stream).state.writer.valid(),
+        old(stream).state.window.valid(), old(stream).state.window.ring_valid(),
+        old(stream).state.window.storage_initialized(),
+        old(stream).total_out as nat == old(stream).state.total as nat % (core::ffi::c_ulong::MAX as nat + 1),
+        old(stream).adler == old(stream).state.checksum as crate::c_api::z_checksum,
+        ptr.addr() != 0, output.pointer_spec().addr() != 0, len <= u32::MAX,
+        old(stream).next_in == ptr as *mut u8, old(stream).avail_in == len,
+        crate::reader_input::readable(ptr, len, start@, permission@),
+        output.valid(), output.filled_spec() == 0, output.capacity_spec() <= u32::MAX,
+    ensures
+        result.1 == crate::ReturnCode::DataError,
+        result.0 == old(stream).state.writer, result.0.valid(),
+        final(stream).state.writer == output,
+        final(stream).state.mode == Mode::Bad,
+        final(stream).state.error_message == Some("repeated call with bad state\0"),
+        zlib_output_resources_same(*final(stream), *old(stream)),
+        final(stream).state.window.have_spec() == old(stream).state.window.have_spec(),
+        final(stream).state.window.history() == old(stream).state.window.history(),
+        final(stream).total_in == old(stream).total_in,
+        final(stream).total_out == old(stream).total_out,
+        final(stream).state.total == old(stream).state.total,
+        final(stream).state.checksum == old(stream).state.checksum,
+        final(stream).adler == old(stream).adler,
+        final(stream).next_in == ptr as *mut u8, final(stream).avail_in == len,
+        final(stream).state.bit_reader.consumed() == 0,
+        final(stream).state.bit_reader.source() == crate::reader_input::bytes(len, start@, permission@),
+        final(stream).state.bit_reader.cache_valid(), final(stream).state.bit_reader.clean_cache(),
+        final(stream).state.bit_reader.count() == old(stream).state.bit_reader.count(),
+        final(stream).state.bit_reader.word() == old(stream).state.bit_reader.word(),
+        final(stream).next_out == output.pointer_spec(), final(stream).avail_out == output.capacity_spec(),
+        final(stream).data_type == (old(stream).state.bit_reader.count() as i32
+            | if old(stream).state.flags.0 & 1 != 0 { 64i32 } else { 0i32 }),
+        final(stream).state.wrap == 5, final(stream).state.wbits == old(stream).state.wbits,
+        final(stream).state.gzip_flags == old(stream).state.gzip_flags,
+        final(stream).state.dmax == old(stream).state.dmax,
+        final(stream).state.flags == old(stream).state.flags,
+        final(stream).state.crc_fold == old(stream).state.crc_fold,
+{
+    let capacity = output.capacity();
+    proof {
+        output.storage_len();
+        stream.state.window.history_frame();
+    }
+    stream.next_out = output.next_out() as *mut u8;
+    stream.avail_out = capacity as u32;
+    let entry = stream.entry_pointers_valid();
+    assert(entry);
+    unsafe { stream.state.prepare_call_input(ptr, len, flush, start, permission); }
+    let previous = stream.state.install_call_output(output, len, capacity);
+    let code = stream.state.bad("repeated call with bad state\0");
+    let (consumed, written) = stream.settle_empty_output();
+    proof {
+        vstd::arithmetic::div_mod::lemma_small_mod(
+            old(stream).total_in as nat, core::ffi::c_ulong::MAX as nat + 1);
+    }
+    let code = stream.finish_status(code, flush, consumed, written);
+    let ghost cached = stream.state.bit_reader.count();
+    let ghost last = if stream.state.flags.0 & 1 != 0 { 64i32 } else { 0i32 };
+    assert((cached as i32 | last | 0i32) == (cached as i32 | last)) by (bit_vector);
+    (previous, code)
+}
+
+#[cfg(target_arch = "x86")]
 #[verifier::prophetic]
 spec fn zlib_stored_header_phase(
     stream: stream::InflateStreamView<'_, '_>, frame: StoredFrame, accepted: nat,
 ) -> bool {
     &&& crate::stored_block_specs::body(frame.body, frame.payload)
-    &&& frame.last && frame.payload.len() > 0
+    &&& frame.last
     &&& 2 <= accepted <= 7
     &&& stream.total_in == accepted
     &&& stream.total_out == 0 && stream.state.total == 0
     &&& stream.state.mode == if accepted == 2 { Mode::TypeDo }
-        else if accepted < 7 { Mode::Stored } else { Mode::CopyBlock }
+        else if accepted < 7 { Mode::Stored }
+        else if frame.payload.len() == 0 { Mode::Check } else { Mode::CopyBlock }
     &&& stream.state.wrap == 5 && stream.state.wbits == 15
     &&& stream.state.gzip_flags == 0 && stream.state.dmax == 32768
     &&& (stream.state.flags.0 & 1 != 0) == (accepted > 2)
@@ -1420,7 +1625,7 @@ spec fn zlib_stored_header_phase(
 proof fn zlib_stored_header_control(state: &State<'_>, frame: StoredFrame, accepted: nat, len: nat)
     requires
         crate::stored_block_specs::body(frame.body, frame.payload),
-        frame.last, frame.payload.len() > 0, 2 <= accepted < 7, len <= 7 - accepted,
+        frame.last, 2 <= accepted < 7, len <= 7 - accepted,
         state.mode == if accepted == 2 { Mode::TypeDo } else { Mode::Stored },
         state.flush == crate::InflateFlush::Finish,
         (state.flags.0 & 1 != 0) == (accepted > 2),
@@ -1432,9 +1637,12 @@ proof fn zlib_stored_header_control(state: &State<'_>, frame: StoredFrame, accep
         state.writer.filled_spec() == 0,
     ensures
         stored_dispatch::control_state(state, state.mode) == stored_dispatch::control_exit(
-            type_dispatch::TypeStep::Return(crate::ReturnCode::Ok),
+            if accepted + len == 7 && frame.payload.len() == 0 {
+                type_dispatch::TypeStep::Next(Mode::Check)
+            } else { type_dispatch::TypeStep::Return(crate::ReturnCode::Ok) },
             if accepted + len == 2 { Mode::TypeDo }
-                else if accepted + len < 7 { Mode::Stored } else { Mode::CopyBlock },
+                else if accepted + len < 7 { Mode::Stored }
+                else if frame.payload.len() == 0 { Mode::TypeDo } else { Mode::CopyBlock },
             accepted + len > 2,
             if accepted + len == 7 { frame.payload.len() } else { state.length as nat },
             if 3 <= accepted + len < 7 { bits::input_bits(frame.body.take(accepted as int + len - 3)) }
@@ -1495,14 +1703,29 @@ proof fn zlib_stored_header_control(state: &State<'_>, frame: StoredFrame, accep
             assert(body_bits =~= bits::input_bits(header));
             assert(body_bits.skip(32) =~= Seq::<bool>::empty());
             assert(body_input.skip(skip as int + 32) =~= Seq::<bool>::empty());
-            stored_dispatch::control_stored_step(
-                Mode::CopyBlock, crate::InflateFlush::Finish, true, Seq::empty(),
-                frame.payload.len(), capacity, stored_dispatch::StoredAction::Yield,
-                frame.payload.len(), Seq::empty());
+            if frame.payload.len() == 0 {
+                stored_dispatch::control_tag_step(
+                    crate::InflateFlush::Finish, true, Seq::empty(), 0, capacity,
+                    type_dispatch::TypeAction::Advance { next: Mode::Check, last: true },
+                    true, Seq::empty());
+                stored_dispatch::control_type_step(
+                    crate::InflateFlush::Finish, true, Seq::empty(), 0, capacity);
+                stored_dispatch::control_stored_step(
+                    Mode::CopyBlock, crate::InflateFlush::Finish, true, Seq::empty(),
+                    0, capacity, stored_dispatch::StoredAction::Advance(Mode::Type), 0, Seq::empty());
+            } else {
+                stored_dispatch::control_stored_step(
+                    Mode::CopyBlock, crate::InflateFlush::Finish, true, Seq::empty(),
+                    frame.payload.len(), capacity, stored_dispatch::StoredAction::Yield,
+                    frame.payload.len(), Seq::empty());
+            }
             assert(stored_dispatch::control_run(
                 Mode::CopyBlock, crate::InflateFlush::Finish, true, Seq::empty(), frame.payload.len(), capacity)
-                == stored_dispatch::control_exit(type_dispatch::TypeStep::Return(crate::ReturnCode::Ok),
-                    Mode::CopyBlock, true, frame.payload.len(), Seq::empty()));
+                == stored_dispatch::control_exit(
+                    if frame.payload.len() == 0 { type_dispatch::TypeStep::Next(Mode::Check) }
+                        else { type_dispatch::TypeStep::Return(crate::ReturnCode::Ok) },
+                    if frame.payload.len() == 0 { Mode::TypeDo } else { Mode::CopyBlock },
+                    true, frame.payload.len(), Seq::empty()));
             stored_dispatch::control_stored_step(
                 Mode::Stored, crate::InflateFlush::Finish, true, body_input, length, capacity,
                 stored_dispatch::StoredAction::Advance(Mode::CopyBlock), frame.payload.len(), Seq::empty());
@@ -1514,8 +1737,11 @@ proof fn zlib_stored_header_control(state: &State<'_>, frame: StoredFrame, accep
         assert(body_input.take(0) =~= Seq::<bool>::empty());
         assert(stored_dispatch::control_run(
             Mode::Stored, crate::InflateFlush::Finish, true, body_input, length, capacity)
-            == stored_dispatch::control_exit(type_dispatch::TypeStep::Return(crate::ReturnCode::Ok),
-                if after < 7 { Mode::Stored } else { Mode::CopyBlock }, true,
+            == stored_dispatch::control_exit(
+                if after == 7 && frame.payload.len() == 0 { type_dispatch::TypeStep::Next(Mode::Check) }
+                    else { type_dispatch::TypeStep::Return(crate::ReturnCode::Ok) },
+                if after < 7 { Mode::Stored }
+                    else if frame.payload.len() == 0 { Mode::TypeDo } else { Mode::CopyBlock }, true,
                 if after < 7 { length } else { frame.payload.len() },
                 if after < 7 { body_bits } else { Seq::empty() }));
         if accepted == 2 {
@@ -1549,7 +1775,7 @@ fn resume_zlib_stored_header_fragment<'storage>(
         output.valid(), output.filled_spec() == 0, output.capacity_spec() <= u32::MAX,
     ensures
         zlib_stored_header_phase(*final(stream), frame@, accepted@ + len as nat),
-        accepted@ + len == 7 ==> zlib_output_pending(*final(stream), frame@, 0),
+        accepted@ + len == 7 && frame@.payload.len() > 0 ==> zlib_output_pending(*final(stream), frame@, 0),
         zlib_output_resources_same(*final(stream), *old(stream)),
         result.0 == old(stream).state.writer, result.0.valid(),
         result.1 == crate::ReturnCode::BufError,
@@ -1559,7 +1785,8 @@ fn resume_zlib_stored_header_fragment<'storage>(
         final(stream).next_out@.provenance == output.pointer_spec()@.provenance,
         final(stream).avail_in == 0, final(stream).avail_out == output.capacity_spec(),
         final(stream).data_type == if accepted@ + len == 2 { 0 }
-            else if accepted@ + len < 7 { 64 + 8 * (accepted@ + len as nat - 3) } else { 320 },
+            else if accepted@ + len < 7 { 64 + 8 * (accepted@ + len as nat - 3) }
+            else if frame@.payload.len() == 0 { 64 } else { 320 },
         final(stream).state.flags.0 & !1u8 == old(stream).state.flags.0 & !1u8,
         final(stream).state.crc_fold == old(stream).state.crc_fold,
         final(stream).state.window.have_spec() == old(stream).state.window.have_spec(),
@@ -1589,6 +1816,11 @@ fn resume_zlib_stored_header_fragment<'storage>(
     let step = stream.state.dispatch_stored_modes(mode);
     let code = match step {
         type_dispatch::TypeStep::Return(code) => code,
+        type_dispatch::TypeStep::Next(Mode::Check) => {
+            assert(after == 7 && frame@.payload.len() == 0);
+            let _ = stream.state.publish_dispatch(Mode::Check, crate::ReturnCode::Ok);
+            stream.state.finish_zlib_trailer()
+        },
         _ => { assert(false); crate::ReturnCode::Ok }
     };
     proof {
@@ -1626,7 +1858,7 @@ spec fn zlib_header_io_phase(
     stream: stream::InflateStreamView<'_, '_>, frame: StoredFrame, accepted: nat,
 ) -> bool {
     &&& crate::stored_block_specs::body(frame.body, frame.payload)
-    &&& frame.last && frame.payload.len() > 0
+    &&& frame.last
     &&& if accepted < 2 { zlib_header_phase(stream, accepted) }
         else { zlib_stored_header_phase(stream, frame, accepted) }
 }
@@ -1650,10 +1882,10 @@ fn resume_zlib_header_schedule<'storage>(
                 && outputs@[i].pointer_spec().addr() != 0 && outputs@[i].capacity_spec() <= u32::MAX,
     ensures
         zlib_header_io_phase(*final(stream), frame@, 7),
-        zlib_output_pending(*final(stream), frame@, 0),
+        frame@.payload.len() > 0 ==> zlib_output_pending(*final(stream), frame@, 0),
         zlib_output_resources_same(*final(stream), *old(stream)),
         final(stream).next_in.addr() == ptr.addr() + 7, final(stream).avail_in == 0,
-        final(stream).data_type == 320,
+        final(stream).data_type == if frame@.payload.len() == 0 { 64i32 } else { 320i32 },
         final(stream).next_out.addr() == final(stream).state.writer.pointer_spec().addr(),
         final(stream).next_out@.provenance == final(stream).state.writer.pointer_spec()@.provenance,
         final(stream).avail_out == final(stream).state.writer.capacity_spec(),
@@ -1683,7 +1915,7 @@ fn resume_zlib_header_schedule<'storage>(
         invariant
             initial == *old(stream),
             crate::stored_block_specs::body(frame@.body, frame@.payload),
-            frame@.last, frame@.payload.len() > 0,
+            frame@.last,
             ptr.addr() != 0,
             crate::reader_input::readable(ptr, 7, start@, Some(lender)),
             crate::reader_input::bytes(7, start@, Some(lender)) == wire,
@@ -1712,7 +1944,7 @@ fn resume_zlib_header_schedule<'storage>(
                 && stream.next_out.addr() == stream.state.writer.pointer_spec().addr()
                 && stream.next_out@.provenance == stream.state.writer.pointer_spec()@.provenance
                 && stream.avail_out == stream.state.writer.capacity_spec(),
-            accepted == 7 ==> stream.data_type == 320,
+            accepted == 7 ==> stream.data_type == if frame@.payload.len() == 0 { 64i32 } else { 320i32 },
         decreases outputs.len(),
     {
         let ghost before = *stream;
@@ -3943,6 +4175,396 @@ fn construct_and_reclaim_zlib_output(
 }
 
 #[cfg(target_arch = "x86")]
+fn release_schedule_writers(mut outputs: Vec<Writer<'_>>)
+    requires forall|i: int| 0 <= i < outputs.len() ==> (#[trigger] outputs@[i]).valid(),
+    ensures
+        forall|i: int| 0 <= i < outputs.len() ==>
+            (#[trigger] outputs@[i]).released().ptr == outputs@[i].pointer_spec()
+                && outputs@[i].released().contents == outputs@[i].contents(),
+{
+    let ghost supplied = outputs@;
+    while outputs.len() > 0
+        invariant
+            outputs@ == supplied.take(outputs.len() as int),
+            outputs.len() <= supplied.len(),
+            forall|i: int| 0 <= i < supplied.len() ==> (#[trigger] supplied[i]).valid(),
+            forall|i: int| outputs.len() <= i < supplied.len() ==>
+                (#[trigger] supplied[i]).released().ptr == supplied[i].pointer_spec()
+                    && supplied[i].released().contents == supplied[i].contents(),
+        decreases outputs.len(),
+    {
+        let ghost released;
+        {
+            let writer = outputs.pop().unwrap();
+            proof {
+                writer.release_frame();
+                released = writer;
+            }
+        }
+        proof {
+            assert(has_resolved(released));
+            assert(released == supplied[outputs.len() as int]);
+            assert(outputs@ =~= supplied.take(outputs.len() as int));
+        }
+    }
+}
+
+#[cfg(target_arch = "x86")]
+fn empty_header_writers<'storage>(count: usize) -> (outputs: Vec<Writer<'storage>>)
+    ensures outputs.len() == count,
+        forall|i: int| 0 <= i < outputs.len() ==>
+            (#[trigger] outputs@[i]).valid() && outputs@[i].filled_spec() == 0
+                && outputs@[i].capacity_spec() == 0 && outputs@[i].pointer_spec().addr() != 0,
+{
+    let mut outputs: Vec<Writer<'storage>> = Vec::new();
+    while outputs.len() < count
+        invariant outputs.len() <= count,
+            forall|i: int| 0 <= i < outputs.len() ==>
+                (#[trigger] outputs@[i]).valid() && outputs@[i].filled_spec() == 0
+                    && outputs@[i].capacity_spec() == 0 && outputs@[i].pointer_spec().addr() != 0,
+        decreases count - outputs.len(),
+    {
+        outputs.push(Writer::new(&mut []));
+    }
+    outputs
+}
+
+#[cfg(target_arch = "x86")]
+fn construct_and_reclaim_zlib_headers(
+    ptr: *const u8, len: usize, input: Tracked<PointsToSlice<u8>>,
+    output_ptr: *mut u8, capacity: usize, output: Tracked<PointsToSlice<u8>>,
+    window_ptr: *mut u8, window: Tracked<PointsToSlice<u8>>,
+    offers: &[u32], frame: Ghost<StoredFrame>, checksum: Ghost<u32>, tail: Ghost<Seq<u8>>,
+    crc_fold: Crc32Fold, allocator: crate::allocate::Allocator<'_>,
+) -> (result: (Tracked<PointsToSlice<u8>>, Tracked<PointsToSlice<u8>>, Tracked<PointsToSlice<u8>>,
+    (crate::ReturnCode, core::ffi::c_ulong, core::ffi::c_ulong,
+        crate::c_api::z_checksum, u32, i32, *mut u8, u32, *mut u8)))
+    requires
+        crate::stored_block_specs::body(frame@.body, frame@.payload),
+        frame@.last,
+        ptr.addr() != 0, output_ptr.addr() != 0, len <= u32::MAX,
+        input@.matches_range(ptr as *mut u8, 0, len as nat), input@.initialized(0, len as nat),
+        input@.values(0, len as nat) == zlib_stored_wire(frame@, checksum@) + tail@,
+        frame@.payload.len() <= capacity <= u32::MAX,
+        output@.matches_range(output_ptr, 0, capacity as nat), output@.len() == capacity,
+        window@.matches_range(window_ptr, 0, 32832), window@.len() == 32832,
+        offers.len() <= usize::MAX - 2,
+    ensures
+        result.0@ == input@,
+        result.1@.matches_range(output_ptr, 0, capacity as nat), result.1@.len() == capacity,
+        result.1@.initialized(0, frame@.payload.len()),
+        result.1@.values(0, frame@.payload.len()) == frame@.payload,
+        result.1@.view().contents.skip(frame@.payload.len() as int)
+            == output@.view().contents.skip(frame@.payload.len() as int),
+        result.2@.matches_range(window_ptr, 0, 32832), result.2@.len() == 32832,
+        result.2@.initialized(0, 32832),
+        result.2@.values(32768, 64) == Seq::new(64, |_: int| 0u8),
+        result.3.0 == if checksum@ as int == crate::specs::checksum(frame@.payload) {
+            crate::ReturnCode::StreamEnd
+        } else { crate::ReturnCode::DataError },
+        result.3.1 == 11 + frame@.payload.len(), result.3.2 == frame@.payload.len(),
+        result.3.3 as int == crate::specs::checksum(frame@.payload),
+        result.3.4 == capacity - frame@.payload.len(),
+        result.3.5 == if checksum@ as int == crate::specs::checksum(frame@.payload) { 64i32 } else { 96i32 },
+        result.3.6.addr() == ptr.addr() + 11 + frame@.payload.len(),
+        result.3.7 == tail@.len(),
+        result.3.8.addr() == output_ptr.addr() + frame@.payload.len(),
+        result.3.8@.provenance == output_ptr@.provenance,
+{
+    let tracked input_owner = input.get();
+    let tracked mut output_owner = output.get();
+    let tracked mut window_owner = window.get();
+    let ghost released_output;
+    let ghost released_window;
+    let recovery_metadata;
+    {
+        let initial_output = Writer::new(&mut []);
+        let header_outputs = empty_header_writers(offers.len() + 2);
+        let writer = unsafe { Writer::new_uninit(output_ptr, capacity, Tracked(&mut output_owner)) };
+        let mut payload_outputs = Vec::new();
+        payload_outputs.push(writer);
+        let payload_offers = [0u32];
+        let (state, header_retired, header_unused, payload_retired, payload_unused, metadata)
+            = construct_zlib_header_io_schedule(
+                ptr, len, Tracked(&input_owner), window_ptr, Tracked(&mut window_owner),
+                initial_output, offers, header_outputs, &payload_offers, payload_outputs,
+                frame, checksum, tail, crc_fold, allocator);
+        proof {
+            assert(payload_unused.len() == 0 && payload_retired.len() == 1);
+            assert(payload_retired@.skip(1) =~= Seq::<Writer>::empty());
+            assert(stored_output_schedule_cases::output_bytes(payload_retired@.skip(1)) =~= Seq::<u8>::empty());
+            state.writer.storage_len();
+            state.writer.initialized_frame();
+            state.writer.release_frame();
+            state.window.initialized_storage_frame();
+            state.window.release_frame();
+            released_output = state.writer;
+            released_window = state.window;
+        }
+        release_schedule_writers(header_retired);
+        release_schedule_writers(header_unused);
+        release_schedule_writers(payload_retired);
+        release_schedule_writers(payload_unused);
+        recovery_metadata = metadata;
+    }
+    proof {
+        assert(has_resolved(released_output));
+        assert(has_resolved(released_window));
+        assert(output_owner.view().contents == released_output.contents());
+        assert(output_owner.values(0, frame@.payload.len()) =~= frame@.payload);
+        assert(window_owner.view().contents == released_window.contents());
+        assert forall|i: int| 0 <= i < 32832 implies
+            #[trigger] window_owner.view().contents[i].is_init() by {
+            assert(released_window.contents()[i].is_init());
+        }
+        let padding = Seq::new(64, |_: int| vstd::raw_ptr::MemContents::Init(0u8));
+        assert forall|i: int| 0 <= i < 64 implies
+            #[trigger] window_owner.values(32768, 64)[i] == 0u8 by {
+            assert(window_owner.view().contents[32768 + i] == padding[i]);
+        }
+        assert(window_owner.values(32768, 64) =~= Seq::new(64, |_: int| 0u8));
+    }
+    (Tracked(input_owner), Tracked(output_owner), Tracked(window_owner), recovery_metadata)
+}
+
+#[cfg(target_arch = "x86")]
+fn construct_and_reclaim_zlib_header_outputs(
+    ptr: *const u8, len: usize, input: Tracked<PointsToSlice<u8>>,
+    output_ptr: *mut u8, capacity: usize, output: Tracked<PointsToSlice<u8>>,
+    last_ptr: *mut u8, last_capacity: usize, last_output: Tracked<PointsToSlice<u8>>,
+    window_ptr: *mut u8, window: Tracked<PointsToSlice<u8>>,
+    offers: &[u32], payload_offer: u32,
+    frame: Ghost<StoredFrame>, checksum: Ghost<u32>, tail: Ghost<Seq<u8>>,
+    crc_fold: Crc32Fold, allocator: crate::allocate::Allocator<'_>,
+) -> (result: (Tracked<PointsToSlice<u8>>, Tracked<PointsToSlice<u8>>,
+    Tracked<PointsToSlice<u8>>, Tracked<PointsToSlice<u8>>,
+    (crate::ReturnCode, core::ffi::c_ulong, core::ffi::c_ulong,
+        crate::c_api::z_checksum, u32, i32, *mut u8, u32, *mut u8), usize))
+    requires
+        crate::stored_block_specs::body(frame@.body, frame@.payload), frame@.last,
+        ptr.addr() != 0, output_ptr.addr() != 0, last_ptr.addr() != 0, len <= u32::MAX,
+        input@.matches_range(ptr as *mut u8, 0, len as nat), input@.initialized(0, len as nat),
+        input@.values(0, len as nat) == zlib_stored_wire(frame@, checksum@) + tail@,
+        capacity < frame@.payload.len(), frame@.payload.len() <= last_capacity <= u32::MAX,
+        output@.matches_range(output_ptr, 0, capacity as nat), output@.len() == capacity,
+        last_output@.matches_range(last_ptr, 0, last_capacity as nat), last_output@.len() == last_capacity,
+        window@.matches_range(window_ptr, 0, 32832), window@.len() == 32832,
+        offers.len() <= usize::MAX - 2,
+    ensures
+        result.0@ == input@, result.5 <= capacity,
+        result.1@.matches_range(output_ptr, 0, capacity as nat), result.1@.len() == capacity,
+        result.1@.initialized(0, result.5 as nat),
+        result.1@.values(0, result.5 as nat) == frame@.payload.take(result.5 as int),
+        result.1@.view().contents.skip(result.5 as int) == output@.view().contents.skip(result.5 as int),
+        result.2@.matches_range(last_ptr, 0, last_capacity as nat), result.2@.len() == last_capacity,
+        result.2@.initialized(0, (frame@.payload.len() - result.5) as nat),
+        result.2@.values(0, (frame@.payload.len() - result.5) as nat) == frame@.payload.skip(result.5 as int),
+        result.2@.view().contents.skip((frame@.payload.len() - result.5) as int)
+            == last_output@.view().contents.skip((frame@.payload.len() - result.5) as int),
+        result.3@.matches_range(window_ptr, 0, 32832), result.3@.len() == 32832,
+        result.3@.initialized(0, 32832), result.3@.values(32768, 64) == Seq::new(64, |_: int| 0u8),
+        result.4.0 == if checksum@ as int == crate::specs::checksum(frame@.payload) {
+            crate::ReturnCode::StreamEnd
+        } else { crate::ReturnCode::DataError },
+        result.4.1 == 11 + frame@.payload.len(), result.4.2 == frame@.payload.len(),
+        result.4.3 as int == crate::specs::checksum(frame@.payload),
+        result.4.4 == last_capacity - (frame@.payload.len() - result.5),
+        result.4.5 == if checksum@ as int == crate::specs::checksum(frame@.payload) { 64i32 } else { 96i32 },
+        result.4.6.addr() == ptr.addr() + 11 + frame@.payload.len(), result.4.7 == tail@.len(),
+        result.4.8.addr() == last_ptr.addr() + frame@.payload.len() - result.5,
+        result.4.8@.provenance == last_ptr@.provenance,
+{
+    let tracked input_owner = input.get();
+    let tracked mut output_owner = output.get();
+    let tracked mut last_owner = last_output.get();
+    let tracked mut window_owner = window.get();
+    let ghost released_output;
+    let ghost released_last;
+    let ghost released_window;
+    let two_output_metadata;
+    let copied;
+    {
+        let initial_output = Writer::new(&mut []);
+        let header_outputs = empty_header_writers(offers.len() + 2);
+        let first = unsafe { Writer::new_uninit(output_ptr, capacity, Tracked(&mut output_owner)) };
+        let last = unsafe { Writer::new_uninit(last_ptr, last_capacity, Tracked(&mut last_owner)) };
+        let mut payload_outputs = Vec::new();
+        payload_outputs.push(last);
+        payload_outputs.push(first);
+        let payload_offers = [0u32, payload_offer];
+        let (state, header_retired, header_unused, mut payload_retired, payload_unused, metadata)
+            = construct_zlib_header_io_schedule(
+                ptr, len, Tracked(&input_owner), window_ptr, Tracked(&mut window_owner),
+                initial_output, offers, header_outputs, &payload_offers, payload_outputs,
+                frame, checksum, tail, crc_fold, allocator);
+        proof {
+            state.writer.storage_len();
+            if payload_unused.len() == 1 {
+                assert(payload_retired@.skip(1) =~= Seq::<Writer>::empty());
+                assert(stored_output_schedule_cases::output_bytes(payload_retired@.skip(1)) =~= Seq::<u8>::empty());
+                assert(false);
+            }
+            assert(payload_unused.len() == 0 && payload_retired.len() == 2);
+            reveal_with_fuel(stored_output_schedule_cases::output_bytes, 2);
+            assert(payload_retired@.skip(1) =~= seq![payload_retired@[1]]);
+            assert(seq![payload_retired@[1]].drop_last() =~= Seq::<Writer>::empty());
+            assert(stored_output_schedule_cases::output_bytes(payload_retired@.skip(1))
+                =~= payload_retired@[1].bytes());
+        }
+        let previous = payload_retired.pop().unwrap();
+        copied = previous.len();
+        proof {
+            previous.storage_len();
+            previous.initialized_frame();
+            previous.release_frame();
+            state.writer.initialized_frame();
+            state.writer.release_frame();
+            assert(previous.bytes() =~= frame@.payload.take(copied as int));
+            assert(state.writer.bytes() =~= frame@.payload.skip(copied as int));
+            state.window.initialized_storage_frame();
+            state.window.release_frame();
+            released_output = previous;
+            released_last = state.writer;
+            released_window = state.window;
+        }
+        release_schedule_writers(header_retired);
+        release_schedule_writers(header_unused);
+        release_schedule_writers(payload_retired);
+        release_schedule_writers(payload_unused);
+        two_output_metadata = metadata;
+    }
+    proof {
+        assert(has_resolved(released_output));
+        assert(has_resolved(released_last));
+        assert(has_resolved(released_window));
+        assert(output_owner.view().contents == released_output.contents());
+        assert(last_owner.view().contents == released_last.contents());
+        assert(output_owner.values(0, copied as nat) =~= frame@.payload.take(copied as int));
+        assert(last_owner.values(0, (frame@.payload.len() - copied) as nat) =~= frame@.payload.skip(copied as int));
+        assert(window_owner.view().contents == released_window.contents());
+        assert forall|i: int| 0 <= i < 32832 implies
+            #[trigger] window_owner.view().contents[i].is_init() by {
+            assert(released_window.contents()[i].is_init());
+        }
+        let padding = Seq::new(64, |_: int| vstd::raw_ptr::MemContents::Init(0u8));
+        assert forall|i: int| 0 <= i < 64 implies
+            #[trigger] window_owner.values(32768, 64)[i] == 0u8 by {
+            assert(window_owner.view().contents[32768 + i] == padding[i]);
+        }
+        assert(window_owner.values(32768, 64) =~= Seq::new(64, |_: int| 0u8));
+    }
+    (Tracked(input_owner), Tracked(output_owner), Tracked(last_owner), Tracked(window_owner), two_output_metadata, copied)
+}
+
+#[cfg(target_arch = "x86")]
+fn construct_and_release_zlib_header_schedule<'storage>(
+    ptr: *const u8, len: usize, input: Tracked<&'storage PointsToSlice<u8>>,
+    window_ptr: *mut u8, window: Tracked<&'storage mut PointsToSlice<u8>>,
+    header_offers: &[u32], payload_offers: &[u32], outputs: Vec<Writer<'storage>>,
+    frame: Ghost<StoredFrame>, checksum: Ghost<u32>, tail: Ghost<Seq<u8>>,
+    crc_fold: Crc32Fold, allocator: crate::allocate::Allocator<'_>,
+) -> (result: (
+    (crate::ReturnCode, core::ffi::c_ulong, core::ffi::c_ulong,
+        crate::c_api::z_checksum, u32, i32, *mut u8, u32, *mut u8),
+    Ghost<Seq<Writer<'storage>>>, Ghost<Seq<Writer<'storage>>>))
+    requires
+        crate::stored_block_specs::body(frame@.body, frame@.payload),
+        frame@.last,
+        ptr.addr() != 0, len <= u32::MAX,
+        input@.matches_range(ptr as *mut u8, 0, len as nat), input@.initialized(0, len as nat),
+        input@.values(0, len as nat) == zlib_stored_wire(frame@, checksum@) + tail@,
+        window@.matches_range(window_ptr, 0, 32832), window@.len() == 32832,
+        header_offers.len() <= usize::MAX - 2,
+        outputs.len() > 0, outputs.len() == payload_offers.len(),
+        outputs@[0].capacity_spec() >= frame@.payload.len(),
+        forall|i: int| 0 <= i < outputs.len() ==>
+            (#[trigger] outputs@[i]).valid() && outputs@[i].filled_spec() == 0
+                && outputs@[i].pointer_spec().addr() != 0 && outputs@[i].capacity_spec() <= u32::MAX,
+    ensures
+        result.1@.len() > 0, result.1@.len() + result.2@.len() == outputs.len(),
+        result.2@ == outputs@.take(result.2@.len() as int),
+        forall|i: int| 0 <= i < result.1@.len() ==>
+            (#[trigger] result.1@[i]).valid()
+                && stored_output_schedule_cases::same_storage(result.1@[i], outputs@[outputs.len() as int - 1 - i])
+                && result.1@[i].released().contents == result.1@[i].contents()
+                && result.1@[i].released().ptr == result.1@[i].pointer_spec()
+                && result.1@[i].contents().skip(result.1@[i].filled_spec() as int)
+                    == outputs@[outputs.len() as int - 1 - i].contents().skip(result.1@[i].filled_spec() as int),
+        forall|i: int| 0 <= i < result.2@.len() ==>
+            (#[trigger] result.2@[i]).released().contents == result.2@[i].contents()
+                && result.2@[i].released().ptr == result.2@[i].pointer_spec(),
+        stored_output_schedule_cases::output_bytes(result.1@) == frame@.payload,
+        mut_ref_future(window@).matches_range(window_ptr, 0, 32832),
+        mut_ref_future(window@).len() == 32832, mut_ref_future(window@).initialized(0, 32832),
+        mut_ref_future(window@).values(32768, 64) == Seq::new(64, |_: int| 0u8),
+        result.0.0 == if checksum@ as int == crate::specs::checksum(frame@.payload) {
+            crate::ReturnCode::StreamEnd
+        } else { crate::ReturnCode::DataError },
+        result.0.1 == 11 + frame@.payload.len(), result.0.2 == frame@.payload.len(),
+        result.0.3 as int == crate::specs::checksum(frame@.payload),
+        result.0.4 == result.1@.last().capacity_spec() - result.1@.last().filled_spec(),
+        result.0.5 == if checksum@ as int == crate::specs::checksum(frame@.payload) { 64i32 } else { 96i32 },
+        result.0.6.addr() == ptr.addr() + 11 + frame@.payload.len(),
+        result.0.7 <= tail@.len(), result.2@.len() == 0 ==> result.0.7 == tail@.len(),
+        result.0.8.addr() == result.1@.last().pointer_spec().addr() + result.1@.last().filled_spec(),
+        result.0.8@.provenance == result.1@.last().pointer_spec()@.provenance,
+{
+    let ghost completed;
+    let ghost unused;
+    let ghost released_output;
+    let ghost released_window;
+    let released_metadata;
+    {
+        let initial_output = Writer::new(&mut []);
+        let header_outputs = empty_header_writers(header_offers.len() + 2);
+        let (state, header_retired, header_unused, payload_retired, payload_unused, metadata)
+            = construct_zlib_header_io_schedule(
+                ptr, len, input, window_ptr, window, initial_output,
+                header_offers, header_outputs, payload_offers, outputs,
+                frame, checksum, tail, crc_fold, allocator);
+        proof {
+            completed = payload_retired@.skip(1) + seq![state.writer];
+            unused = payload_unused@;
+            assert(completed.drop_last() =~= payload_retired@.skip(1));
+            assert(completed.last() == state.writer);
+            assert(stored_output_schedule_cases::output_bytes(completed) == frame@.payload);
+            state.writer.release_frame();
+            state.window.initialized_storage_frame();
+            state.window.release_frame();
+            released_output = state.writer;
+            released_window = state.window;
+        }
+        release_schedule_writers(header_retired);
+        release_schedule_writers(header_unused);
+        release_schedule_writers(payload_retired);
+        release_schedule_writers(payload_unused);
+        released_metadata = metadata;
+    }
+    proof {
+        assert(has_resolved(released_output));
+        assert(has_resolved(released_window));
+        assert forall|i: int| 0 <= i < completed.len() implies
+            (#[trigger] completed[i]).released().contents == completed[i].contents()
+                && completed[i].released().ptr == completed[i].pointer_spec() by {
+            if i == completed.len() - 1 { assert(completed[i] == released_output); }
+        }
+        let ghost permission = mut_ref_future(window@);
+        assert(permission.view().contents == released_window.contents());
+        assert forall|i: int| 0 <= i < 32832 implies
+            #[trigger] permission.view().contents[i].is_init() by {
+            assert(released_window.contents()[i].is_init());
+        }
+        let padding = Seq::new(64, |_: int| vstd::raw_ptr::MemContents::Init(0u8));
+        assert forall|i: int| 0 <= i < 64 implies
+            #[trigger] permission.values(32768, 64)[i] == 0u8 by {
+            assert(permission.view().contents[32768 + i] == padding[i]);
+        }
+        assert(permission.values(32768, 64) =~= Seq::new(64, |_: int| 0u8));
+    }
+    (released_metadata, Ghost(completed), Ghost(unused))
+}
+
+#[cfg(target_arch = "x86")]
 fn construct_zlib_header_io_schedule<'storage>(
     ptr: *const u8, len: usize, input: Tracked<&'storage PointsToSlice<u8>>,
     window_ptr: *mut u8, window: Tracked<&'storage mut PointsToSlice<u8>>,
@@ -3957,7 +4579,7 @@ fn construct_zlib_header_io_schedule<'storage>(
         crate::c_api::z_checksum, u32, i32, *mut u8, u32, *mut u8)))
     requires
         crate::stored_block_specs::body(frame@.body, frame@.payload),
-        frame@.last, frame@.payload.len() > 0,
+        frame@.last,
         ptr.addr() != 0, len <= u32::MAX,
         input@.matches_range(ptr as *mut u8, 0, len as nat), input@.initialized(0, len as nat),
         input@.values(0, len as nat) == zlib_stored_wire(frame@, checksum@) + tail@,
@@ -4068,6 +4690,14 @@ fn construct_zlib_header_io_schedule<'storage>(
         }
         let (retired_headers, unused_headers) = resume_zlib_header_schedule(
             &mut view, ptr, Ghost(0nat), Tracked(lender), header_offers, header_outputs, frame);
+        proof {
+            if frame@.payload.len() == 0 {
+                assert(frame@.payload =~= Seq::<u8>::empty());
+                assert(crate::specs::checksum(frame@.payload) == 1);
+                assert(zlib_stored_checksum_bytes(checksum@).take(0) =~= Seq::<u8>::empty());
+                assert(bits::input_bits(Seq::<u8>::empty()) =~= Seq::<bool>::empty());
+            }
+        }
         assert(zlib_io_pending(view, frame@, checksum@, 0, 0));
         vstd::layout::layout_for_type_is_valid::<u8>();
         proof {
@@ -4657,6 +5287,7 @@ spec fn frame_cursor(state: &State<'_>, frame: StoredFrame, consumed: nat) -> bo
     }
 }
 
+#[verifier::spinoff_prover]
 fn supplied_frame_call<'a>(
     state: &mut State<'a>, ptr: *const u8, len: usize, start: Ghost<nat>,
     permission: Tracked<Option<&'a PointsToSlice<u8>>>, output: Writer<'a>,

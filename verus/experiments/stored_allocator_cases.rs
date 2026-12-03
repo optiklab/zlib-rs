@@ -15,6 +15,191 @@ struct AllocatedEncoderCopy {
     observed: Ghost<Option<EncoderState<'static>>>,
 }
 
+#[cfg(target_arch = "x86")]
+struct AllocatedZlibHeaders {
+    input: Tracked<PointsToSlice<u8>>,
+    output: Tracked<PointsToSlice<u8>>,
+    code: ReturnCode,
+    metadata: Option<(ReturnCode, core::ffi::c_ulong, core::ffi::c_ulong,
+        crate::c_api::z_checksum, u32, i32, *mut u8, u32, *mut u8)>,
+}
+
+#[cfg(target_arch = "x86")]
+#[verifier::spinoff_prover]
+fn allocated_rejected_zlib_header<
+    R: ReleaseAuthority, A: FnOnce(usize) -> Option<Block<R>>, F: FnOnce(Block<R>),
+>(
+    allocate: A, free: F, owner: Ghost<AllocatorId>, layout: &InflateAllocOffsets,
+    ptr: *const u8, len: usize, input: Tracked<PointsToSlice<u8>>,
+    output_ptr: *mut u8, capacity: usize, output: Tracked<PointsToSlice<u8>>,
+    header: Ghost<(u8, u8)>, error: Ghost<&'static str>,
+    retry: bool, crc_fold: Crc32Fold, stream_alloc: crate::allocate::Allocator<'_>,
+) -> (result: (AllocatedZlibHeaders, Option<&'static str>))
+    requires
+        contracts::allocation_contract(allocate, owner@, layout.total_size),
+        contracts::release_contract(free, owner@),
+        layout.state_pos == 0,
+        vstd::layout::size_of::<State<'static>>() <= layout.window_pos,
+        layout.window_pos % 64 == 0,
+        63 + layout.window_pos + 32832 <= layout.total_size <= isize::MAX,
+        64nat % vstd::layout::align_of::<State<'static>>() == 0,
+        ptr.addr() != 0, output_ptr.addr() != 0, 2 <= len <= u32::MAX,
+        input@.matches_range(ptr as *mut u8, 0, len as nat), input@.initialized(0, len as nat),
+        input@.values(0, len as nat).take(2) == seq![header@.0, header@.1],
+        crate::zlib_header_specs::decode(header@.0 as u64 | (header@.1 as u64) << 8, 15, true)
+            == Err(error@),
+        capacity <= u32::MAX,
+        output@.matches_range(output_ptr, 0, capacity as nat), output@.len() == capacity,
+    ensures
+        result.0.input@ == input@,
+        result.0.output@.matches_range(output_ptr, 0, capacity as nat), result.0.output@.len() == capacity,
+        result.0.output@.view().contents == output@.view().contents,
+        matches!(result.0.code, ReturnCode::MemError | ReturnCode::DataError),
+        result.0.metadata.is_some() == (result.0.code == ReturnCode::DataError),
+        result.0.code == ReturnCode::MemError ==> result.0.output@ == output@ && result.1.is_none(),
+        result.0.metadata.is_some() ==> {
+            let metadata = result.0.metadata.unwrap();
+            &&& result.1 == Some(if retry { "repeated call with bad state\0" } else { error@ })
+            &&& metadata.0 == ReturnCode::DataError
+            &&& metadata.1 == 2 && metadata.2 == 0 && metadata.3 == 1
+            &&& metadata.4 == capacity
+            &&& metadata.5 == 16 - crate::zlib_header_specs::consumed(
+                header@.0 as u64 | (header@.1 as u64) << 8, true)
+            &&& metadata.6.addr() == ptr.addr() + 2
+            &&& metadata.6@.provenance == ptr@.provenance
+            &&& metadata.7 == len - 2
+            &&& metadata.8 == output_ptr
+        },
+        (forall|allocation: Option<Block<R>>|
+            #[trigger] call_ensures(allocate, (layout.total_size,), allocation)
+                ==> allocation.is_some()) ==> result.0.metadata.is_some(),
+        (forall|allocation: Option<Block<R>>|
+            #[trigger] call_ensures(allocate, (layout.total_size,), allocation)
+                ==> allocation.is_none()) ==> result.0.code == ReturnCode::MemError,
+{
+    match contracts::acquire(allocate, layout.total_size, owner) {
+        None => (AllocatedZlibHeaders { input, output, code: ReturnCode::MemError, metadata: None }, None),
+        Some(block) => {
+            let parts = unsafe {
+                crate::allocation_partition::partition::<State<'static>>(block.ptr, layout, block.raw)
+            };
+            let tracked mut owners = parts.permission.get();
+            proof { owners.state.is_aligned(); }
+            let tracked state_raw = owners.state.into_raw();
+            let result = super::super::stored_state_slot_cases::construct_and_reclaim_rejected_zlib_header(
+                parts.state as *mut u8, Tracked(state_raw), block.ptr, block.size,
+                ptr, len, input, output_ptr, capacity, output, parts.window, Tracked(owners.window),
+                header, error, retry, crc_fold, stream_alloc);
+            proof {
+                owners.state = result.4.get().into_typed::<State<'static>>(parts.state.addr());
+                owners.window = result.2.get();
+                owners.window.leak_contents();
+            }
+            let tracked raw = owners.reclaim(result.5.0, result.5.1);
+            let reclaimed = Block {
+                ptr: result.5.0, base: block.base, size: result.5.1,
+                raw: Tracked(raw), release: block.release,
+            };
+            contracts::release(free, reclaimed, owner);
+            (AllocatedZlibHeaders {
+                input: result.0, output: result.1, code: result.3.0, metadata: Some(result.3),
+            }, result.6)
+        },
+    }
+}
+
+#[cfg(target_arch = "x86")]
+#[verifier::spinoff_prover]
+fn allocated_zlib_headers<
+    R: ReleaseAuthority, A: FnOnce(usize) -> Option<Block<R>>, F: FnOnce(Block<R>),
+>(
+    allocate: A, free: F, owner: Ghost<AllocatorId>, layout: &InflateAllocOffsets,
+    ptr: *const u8, len: usize, input: Tracked<PointsToSlice<u8>>,
+    output_ptr: *mut u8, capacity: usize, output: Tracked<PointsToSlice<u8>>,
+    offers: &[u32], frame: Ghost<StoredFrame>, checksum: Ghost<u32>, tail: Ghost<Seq<u8>>,
+    crc_fold: Crc32Fold, stream_alloc: crate::allocate::Allocator<'_>,
+) -> (result: AllocatedZlibHeaders)
+    requires
+        contracts::allocation_contract(allocate, owner@, layout.total_size),
+        contracts::release_contract(free, owner@),
+        layout.state_pos == 0,
+        vstd::layout::size_of::<State<'static>>() <= layout.window_pos,
+        layout.window_pos % 64 == 0,
+        63 + layout.window_pos + 32832 <= layout.total_size <= isize::MAX,
+        64nat % vstd::layout::align_of::<State<'static>>() == 0,
+        crate::stored_block_specs::body(frame@.body, frame@.payload), frame@.last,
+        ptr.addr() != 0, output_ptr.addr() != 0, len <= u32::MAX,
+        input@.matches_range(ptr as *mut u8, 0, len as nat), input@.initialized(0, len as nat),
+        input@.values(0, len as nat) == super::super::zlib_stored_wire(frame@, checksum@) + tail@,
+        frame@.payload.len() <= capacity <= u32::MAX,
+        output@.matches_range(output_ptr, 0, capacity as nat), output@.len() == capacity,
+        offers.len() <= usize::MAX - 2,
+    ensures
+        result.input@ == input@,
+        result.output@.matches_range(output_ptr, 0, capacity as nat), result.output@.len() == capacity,
+        matches!(result.code, ReturnCode::MemError | ReturnCode::StreamEnd | ReturnCode::DataError),
+        result.metadata.is_some() == (result.code != ReturnCode::MemError),
+        result.code == ReturnCode::MemError ==> result.output@ == output@,
+        result.metadata.is_some() ==> {
+            let metadata = result.metadata.unwrap();
+            &&& result.code == if checksum@ as int == crate::specs::checksum(frame@.payload) {
+                ReturnCode::StreamEnd
+            } else { ReturnCode::DataError }
+            &&& metadata.0 == result.code
+            &&& result.output@.initialized(0, frame@.payload.len())
+            &&& result.output@.values(0, frame@.payload.len()) == frame@.payload
+            &&& result.output@.view().contents.skip(frame@.payload.len() as int)
+                == output@.view().contents.skip(frame@.payload.len() as int)
+            &&& metadata.1 == 11 + frame@.payload.len()
+            &&& metadata.2 == frame@.payload.len()
+            &&& metadata.3 as int == crate::specs::checksum(frame@.payload)
+            &&& metadata.4 == capacity - frame@.payload.len()
+            &&& metadata.5 == if result.code == ReturnCode::StreamEnd { 64i32 } else { 96i32 }
+            &&& metadata.6.addr() == ptr.addr() + 11 + frame@.payload.len()
+            &&& metadata.7 == tail@.len()
+            &&& metadata.8.addr() == output_ptr.addr() + frame@.payload.len()
+            &&& metadata.8@.provenance == output_ptr@.provenance
+        },
+        (forall|allocation: Option<Block<R>>|
+            #[trigger] call_ensures(allocate, (layout.total_size,), allocation)
+                ==> allocation.is_some()) ==> result.metadata.is_some(),
+        (forall|allocation: Option<Block<R>>|
+            #[trigger] call_ensures(allocate, (layout.total_size,), allocation)
+                ==> allocation.is_none()) ==> result.code == ReturnCode::MemError,
+{
+    match contracts::acquire(allocate, layout.total_size, owner) {
+        None => AllocatedZlibHeaders { input, output, code: ReturnCode::MemError, metadata: None },
+        Some(block) => {
+            let parts = unsafe {
+                crate::allocation_partition::partition::<State<'static>>(block.ptr, layout, block.raw)
+            };
+            let tracked mut owners = parts.permission.get();
+            proof { owners.state.is_aligned(); }
+            let tracked state_raw = owners.state.into_raw();
+            let result = super::super::stored_state_slot_cases::construct_and_reclaim_zlib_headers_in_slot(
+                parts.state as *mut u8, Tracked(state_raw),
+                block.ptr, block.size,
+                ptr, len, input, output_ptr, capacity, output,
+                parts.window, Tracked(owners.window), offers, frame, checksum, tail,
+                crc_fold, stream_alloc);
+            proof {
+                owners.state = result.4.get().into_typed::<State<'static>>(parts.state.addr());
+                owners.window = result.2.get();
+                owners.window.leak_contents();
+            }
+            let tracked raw = owners.reclaim(result.5.0, result.5.1);
+            let reclaimed = Block {
+                ptr: result.5.0, base: block.base, size: result.5.1,
+                raw: Tracked(raw), release: block.release,
+            };
+            contracts::release(free, reclaimed, owner);
+            AllocatedZlibHeaders {
+                input: result.0, output: result.1, code: result.3.0, metadata: Some(result.3),
+            }
+        },
+    }
+}
+
 #[verifier::spinoff_prover]
 fn allocated_encoder_clone<
     R: ReleaseAuthority, A: FnOnce(usize) -> Option<Block<R>>, F: FnOnce(Block<R>),

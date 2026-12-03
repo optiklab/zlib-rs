@@ -87,6 +87,13 @@ impl<'a> Window<'a> {
     {
     }
 
+    pub proof fn initialized_storage_frame(&self)
+        requires self.valid(), self.storage_initialized(),
+        ensures self.contents().len() == self.capacity_spec(),
+            forall|i: int| 0 <= i < self.capacity_spec() ==> #[trigger] self.contents()[i].is_init(),
+    {
+    }
+
     pub proof fn initialized_prefix(&self, len: nat)
         requires self.valid(),
             len <= self.have_spec()

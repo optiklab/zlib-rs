@@ -426,6 +426,7 @@ if ($StoredStream) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_roundtrip_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixed_decoder_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_decoder_state_cases.rs') -Destination (Join-Path $source 'verus\experiments')
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_state_slot_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_output_schedule_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stored_allocator_cases.rs') -Destination (Join-Path $source 'verus\experiments')
     New-Item -ItemType Directory -Path (Join-Path $source 'verus\experiments\external-allocator') -Force | Out-Null

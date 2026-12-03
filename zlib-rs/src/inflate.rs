@@ -1165,12 +1165,7 @@ impl State<'_> {
                         break 'label ReturnCode::StreamEnd;
                     }
                     Mode::Bad => {
-                        let msg = "repeated call with bad state\0";
-                        #[cfg(all(feature = "std", test))]
-                        dbg!(msg);
-                        self.error_message = Some(msg);
-
-                        break 'label ReturnCode::DataError;
+                        break 'label self.bad("repeated call with bad state\0");
                     }
                     Mode::Mem => {
                         break 'label ReturnCode::MemError;
@@ -2534,7 +2529,154 @@ mod tests {
             &[1, u32::MAX, 0, 2],
         ];
         for offers in schedules {
-            for length in [1usize, 3, 32769] {
+            for single_payload_call in [false, true] {
+                for length in [0usize, 1, 3, 32769, 65535] {
+                    let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+                    let (mut a, mut b) = (1u32, 0u32);
+                    for &byte in &payload {
+                        a = (a + u32::from(byte)) % 65521;
+                        b = (b + a) % 65521;
+                    }
+                    let checksum = (b << 16) | a;
+                    for seed in [0, 1, u32::MAX, 0x76543210] {
+                        for check in [false, true] {
+                            for corrupt in [false, true] {
+                                let mut input = vec![0x78, 0x01, 0x01];
+                                input.extend_from_slice(&(length as u16).to_le_bytes());
+                                input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                                input.extend_from_slice(&payload);
+                                input.extend_from_slice(
+                                    &(checksum ^ u32::from(corrupt)).to_be_bytes(),
+                                );
+                                input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                                let original_input = input.clone();
+                                let mut output = vec![0xa5; length + 17];
+                                let mut stream =
+                                    InflateStream::new(InflateConfig { window_bits: 15 });
+                                assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
+                                stream.state.crc_fold = Crc32Fold::new_with_initial(seed);
+                                let initial_crc = stream.state.crc_fold.finish();
+                                let mut consumed = 0;
+                                for (call, offered) in
+                                    offers.iter().copied().chain([u32::MAX; 2]).enumerate()
+                                {
+                                    if consumed == 7 {
+                                        break;
+                                    }
+                                    let phase_remaining = if consumed < 2 {
+                                        2 - consumed
+                                    } else {
+                                        7 - consumed
+                                    };
+                                    let offered = offered.min(phase_remaining as u32);
+                                    let capacity = (call % 3) as u32;
+                                    stream.next_in = input[consumed..].as_mut_ptr();
+                                    stream.avail_in = offered;
+                                    stream.next_out = output.as_mut_ptr();
+                                    stream.avail_out = capacity;
+                                    assert_eq!(
+                                        unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                                        ReturnCode::BufError
+                                    );
+                                    consumed += offered as usize;
+                                    assert_eq!(stream.total_in as usize, consumed);
+                                    assert_eq!((stream.total_out, stream.state.total), (0, 0));
+                                    assert_eq!((stream.avail_in, stream.avail_out), (0, capacity));
+                                    assert_eq!(stream.next_in, input[consumed..].as_mut_ptr());
+                                    assert_eq!(stream.next_out, output.as_mut_ptr());
+                                    assert_eq!(stream.adler, 1);
+                                    assert_eq!(stream.state.checksum, 1);
+                                    assert_eq!(stream.state.crc_fold.finish(), initial_crc);
+                                    assert_eq!(stream.state.window.have(), 0);
+                                    assert_eq!(stream.state.window.size(), 32768);
+                                    assert_eq!(
+                                        stream.data_type,
+                                        match consumed {
+                                            0 | 2 => 0,
+                                            1 => 8,
+                                            3..=6 => (64 + 8 * (consumed - 3)) as i32,
+                                            7 =>
+                                                if length == 0 {
+                                                    64
+                                                } else {
+                                                    320
+                                                },
+                                            _ => unreachable!(),
+                                        }
+                                    );
+                                    if consumed < 2 {
+                                        assert!(matches!(stream.state.mode, Mode::Head));
+                                    }
+                                    assert!(output.iter().all(|&byte| byte == 0xa5));
+                                }
+                                assert_eq!(consumed, 7);
+                                assert!(if length == 0 {
+                                    matches!(stream.state.mode, Mode::Check)
+                                } else {
+                                    matches!(stream.state.mode, Mode::CopyBlock)
+                                });
+                                let payload_schedule: &[(u32, u32)] = if single_payload_call {
+                                    &[(u32::MAX, u32::MAX)]
+                                } else {
+                                    &[(0, 0), (1, 0), (2, 1), (u32::MAX, u32::MAX)]
+                                };
+                                for &(offered, capacity) in payload_schedule {
+                                    let read = stream.total_in as usize;
+                                    let written = stream.total_out as usize;
+                                    stream.next_in = input[read..].as_mut_ptr();
+                                    stream.avail_in = offered.min((input.len() - read) as u32);
+                                    stream.next_out = output[written..].as_mut_ptr();
+                                    stream.avail_out =
+                                        capacity.min((output.len() - written) as u32);
+                                    let code =
+                                        unsafe { inflate(&mut stream, InflateFlush::Finish) };
+                                    assert_eq!(
+                                        code,
+                                        if offered != u32::MAX {
+                                            ReturnCode::BufError
+                                        } else if check && corrupt {
+                                            ReturnCode::DataError
+                                        } else {
+                                            ReturnCode::StreamEnd
+                                        }
+                                    );
+                                    assert_eq!(
+                                        &output[..stream.total_out as usize],
+                                        &payload[..stream.total_out as usize]
+                                    );
+                                    assert!(output[stream.total_out as usize..]
+                                        .iter()
+                                        .all(|&byte| byte == 0xa5));
+                                    assert_eq!(stream.state.crc_fold.finish(), initial_crc);
+                                }
+                                assert_eq!(stream.total_in as usize, 11 + length);
+                                assert_eq!(stream.total_out as usize, length);
+                                assert_eq!(stream.state.total, length);
+                                assert_eq!(
+                                    stream.adler,
+                                    if check { checksum as z_checksum } else { 1 }
+                                );
+                                assert_eq!(stream.state.crc_fold.finish(), initial_crc);
+                                assert_eq!((stream.avail_in, stream.avail_out), (3, 17));
+                                assert_eq!(&output[..length], payload);
+                                assert!(output[length..].iter().all(|&byte| byte == 0xa5));
+                                assert!(end(&mut stream).state.is_null());
+                                assert_eq!(input, original_input);
+                                assert_eq!(&output[..length], payload);
+                                assert!(output[length..].iter().all(|&byte| byte == 0xa5));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_header_fragments_recover_two_outputs() {
+        let schedules: &[&[u32]] = &[&[], &[0, 1, 0, 1, 1, 0, 2], &[u32::MAX]];
+        for offers in schedules {
+            for length in [1usize, 3, 32769, 65535] {
                 let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
                 let (mut a, mut b) = (1u32, 0u32);
                 for &byte in &payload {
@@ -2542,8 +2684,8 @@ mod tests {
                     b = (b + a) % 65521;
                 }
                 let checksum = (b << 16) | a;
-                for seed in [0, 1, u32::MAX, 0x76543210] {
-                    for check in [false, true] {
+                for capacity in [0, length / 2, length - 1] {
+                    for offered in [0, 1, u32::MAX] {
                         for corrupt in [false, true] {
                             let mut input = vec![0x78, 0x01, 0x01];
                             input.extend_from_slice(&(length as u16).to_le_bytes());
@@ -2551,106 +2693,455 @@ mod tests {
                             input.extend_from_slice(&payload);
                             input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
                             input.extend_from_slice(&[0x55, 0xaa, 0x33]);
-                            let mut output = vec![0xa5; length + 17];
+                            let original_input = input.clone();
+                            let mut first = vec![0xa5; capacity + 9];
+                            let mut last = vec![0x5a; length + 17];
                             let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
-                            assert_eq!(validate(&mut stream, check), ReturnCode::Ok);
-                            stream.state.crc_fold = Crc32Fold::new_with_initial(seed);
-                            let initial_crc = stream.state.crc_fold.finish();
                             let mut consumed = 0;
-                            for (call, offered) in
-                                offers.iter().copied().chain([u32::MAX; 2]).enumerate()
-                            {
+                            for amount in offers.iter().copied().chain([u32::MAX; 2]) {
                                 if consumed == 7 {
                                     break;
                                 }
-                                let phase_remaining = if consumed < 2 {
-                                    2 - consumed
-                                } else {
-                                    7 - consumed
-                                };
-                                let offered = offered.min(phase_remaining as u32);
-                                let capacity = (call % 3) as u32;
+                                let boundary = if consumed < 2 { 2 } else { 7 };
+                                let amount = amount.min((boundary - consumed) as u32);
                                 stream.next_in = input[consumed..].as_mut_ptr();
-                                stream.avail_in = offered;
-                                stream.next_out = output.as_mut_ptr();
-                                stream.avail_out = capacity;
+                                stream.avail_in = amount;
+                                stream.next_out = first.as_mut_ptr();
+                                stream.avail_out = 0;
                                 assert_eq!(
                                     unsafe { inflate(&mut stream, InflateFlush::Finish) },
                                     ReturnCode::BufError
                                 );
-                                consumed += offered as usize;
-                                assert_eq!(stream.total_in as usize, consumed);
-                                assert_eq!((stream.total_out, stream.state.total), (0, 0));
-                                assert_eq!((stream.avail_in, stream.avail_out), (0, capacity));
-                                assert_eq!(stream.next_in, input[consumed..].as_mut_ptr());
-                                assert_eq!(stream.next_out, output.as_mut_ptr());
-                                assert_eq!(stream.adler, 1);
-                                assert_eq!(stream.state.checksum, 1);
-                                assert_eq!(stream.state.crc_fold.finish(), initial_crc);
-                                assert_eq!(stream.state.window.have(), 0);
-                                assert_eq!(stream.state.window.size(), 32768);
+                                consumed += amount as usize;
                                 assert_eq!(
-                                    stream.data_type,
-                                    match consumed {
-                                        0 | 2 => 0,
-                                        1 => 8,
-                                        3..=6 => (64 + 8 * (consumed - 3)) as i32,
-                                        7 => 320,
-                                        _ => unreachable!(),
-                                    }
+                                    (stream.total_in as usize, stream.total_out),
+                                    (consumed, 0)
                                 );
-                                if consumed < 2 {
-                                    assert!(matches!(stream.state.mode, Mode::Head));
-                                }
-                                assert!(output.iter().all(|&byte| byte == 0xa5));
                             }
                             assert_eq!(consumed, 7);
-                            assert!(matches!(stream.state.mode, Mode::CopyBlock));
-                            for (offered, capacity) in
-                                [(0, 0), (1, 0), (2, 1), (u32::MAX, u32::MAX)]
-                            {
-                                let read = stream.total_in as usize;
-                                let written = stream.total_out as usize;
-                                stream.next_in = input[read..].as_mut_ptr();
-                                stream.avail_in = offered.min((input.len() - read) as u32);
-                                stream.next_out = output[written..].as_mut_ptr();
-                                stream.avail_out = capacity.min((output.len() - written) as u32);
-                                let code = unsafe { inflate(&mut stream, InflateFlush::Finish) };
-                                assert_eq!(
-                                    code,
-                                    if offered != u32::MAX {
-                                        ReturnCode::BufError
-                                    } else if check && corrupt {
-                                        ReturnCode::DataError
-                                    } else {
-                                        ReturnCode::StreamEnd
-                                    }
-                                );
-                                assert_eq!(
-                                    &output[..stream.total_out as usize],
-                                    &payload[..stream.total_out as usize]
-                                );
-                                assert!(output[stream.total_out as usize..]
-                                    .iter()
-                                    .all(|&byte| byte == 0xa5));
-                                assert_eq!(stream.state.crc_fold.finish(), initial_crc);
-                            }
+                            stream.next_in = input[7..].as_mut_ptr();
+                            stream.avail_in = offered.min((input.len() - 7) as u32);
+                            stream.next_out = first.as_mut_ptr();
+                            stream.avail_out = capacity as u32;
+                            assert_eq!(
+                                unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                                ReturnCode::BufError
+                            );
+                            let copied = stream.total_out as usize;
+                            assert_eq!(copied, capacity.min(offered as usize));
+                            assert_eq!(stream.total_in as usize, 7 + copied);
+                            assert_eq!(&first[..copied], &payload[..copied]);
+                            assert!(first[copied..].iter().all(|&byte| byte == 0xa5));
+                            let first_after_call = first.clone();
+                            stream.next_in = input[7 + copied..].as_mut_ptr();
+                            stream.avail_in = (input.len() - 7 - copied) as u32;
+                            stream.next_out = last.as_mut_ptr();
+                            stream.avail_out = last.len() as u32;
+                            assert_eq!(
+                                unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                                if corrupt {
+                                    ReturnCode::DataError
+                                } else {
+                                    ReturnCode::StreamEnd
+                                }
+                            );
+                            let remaining = length - copied;
                             assert_eq!(stream.total_in as usize, 11 + length);
                             assert_eq!(stream.total_out as usize, length);
-                            assert_eq!(stream.state.total, length);
-                            assert_eq!(
-                                stream.adler,
-                                if check { checksum as z_checksum } else { 1 }
-                            );
-                            assert_eq!(stream.state.crc_fold.finish(), initial_crc);
-                            assert_eq!((stream.avail_in, stream.avail_out), (3, 17));
-                            assert_eq!(&output[..length], payload);
-                            assert!(output[length..].iter().all(|&byte| byte == 0xa5));
-                            end(&mut stream);
+                            assert_eq!(stream.adler, checksum as z_checksum);
+                            assert_eq!(stream.avail_in, 3);
+                            assert_eq!(stream.avail_out as usize, last.len() - remaining);
+                            assert_eq!(stream.next_out, last[remaining..].as_mut_ptr());
+                            assert!(end(&mut stream).state.is_null());
+                            assert_eq!(input, original_input);
+                            assert_eq!(first, first_after_call);
+                            assert_eq!(&last[..remaining], &payload[copied..]);
+                            assert!(last[remaining..].iter().all(|&byte| byte == 0x5a));
                         }
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_header_fragments_release_output_collection() {
+        for length in [0usize, 1, 3, 32769, 65535] {
+            let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            let (mut a, mut b) = (1u32, 0u32);
+            for &byte in &payload {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            let checksum = (b << 16) | a;
+            let schedules: &[&[(u32, usize)]] = &[
+                &[],
+                &[(0, 0), (u32::MAX, 0), (1, 1), (2, 2)],
+                &[(0, 2), (u32::MAX, length + 3), (0, 1)],
+                &[(1, 0), (2, 1), (0, 0), (u32::MAX, length)],
+            ];
+            for schedule in schedules {
+                for corrupt in [false, true] {
+                    let mut input = vec![0x78, 0x01, 0x01];
+                    input.extend_from_slice(&(length as u16).to_le_bytes());
+                    input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                    input.extend_from_slice(&payload);
+                    input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
+                    input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                    let original_input = input.clone();
+                    let calls: Vec<_> = schedule
+                        .iter()
+                        .copied()
+                        .chain([(u32::MAX, length + 17)])
+                        .collect();
+                    let mut buffers: Vec<_> =
+                        calls.iter().map(|&(_, cap)| vec![0xa5; cap]).collect();
+                    let mut filled = vec![0usize; calls.len()];
+                    let mut stream = InflateStream::new(InflateConfig { window_bits: 15 });
+                    let mut header_output = [0xa5u8; 1];
+                    let mut consumed = 0usize;
+                    for amount in [0u32, 1, 0, 1, 0, 1, 1, 1, 1, 1] {
+                        stream.next_in = input[consumed..].as_mut_ptr();
+                        stream.avail_in = amount;
+                        stream.next_out = header_output.as_mut_ptr();
+                        stream.avail_out = 0;
+                        assert_eq!(
+                            unsafe { inflate(&mut stream, InflateFlush::Finish) },
+                            ReturnCode::BufError
+                        );
+                        consumed += amount as usize;
+                    }
+                    assert_eq!(consumed, 7);
+                    let mut completed = false;
+                    for (index, &(offered, capacity)) in calls.iter().enumerate() {
+                        let read = stream.total_in as usize;
+                        let written = stream.total_out as usize;
+                        stream.next_in = input[read..].as_mut_ptr();
+                        stream.avail_in = offered.min((input.len() - read) as u32);
+                        stream.next_out = buffers[index].as_mut_ptr();
+                        stream.avail_out = capacity as u32;
+                        let code = unsafe { inflate(&mut stream, InflateFlush::Finish) };
+                        filled[index] = stream.total_out as usize - written;
+                        assert_eq!(
+                            &buffers[index][..filled[index]],
+                            &payload[written..written + filled[index]]
+                        );
+                        assert!(buffers[index][filled[index]..]
+                            .iter()
+                            .all(|&byte| byte == 0xa5));
+                        if matches!(code, ReturnCode::StreamEnd | ReturnCode::DataError) {
+                            assert_eq!(
+                                code,
+                                if corrupt {
+                                    ReturnCode::DataError
+                                } else {
+                                    ReturnCode::StreamEnd
+                                }
+                            );
+                            completed = true;
+                            break;
+                        }
+                        assert_eq!(code, ReturnCode::BufError);
+                    }
+                    assert!(completed);
+                    assert_eq!(stream.total_in as usize, 11 + length);
+                    assert_eq!(stream.total_out as usize, length);
+                    assert_eq!(stream.adler, checksum as z_checksum);
+                    assert!(end(&mut stream).state.is_null());
+                    assert_eq!(input, original_input);
+                    let mut recovered = Vec::new();
+                    for (buffer, count) in buffers.iter().zip(filled) {
+                        recovered.extend_from_slice(&buffer[..count]);
+                        assert!(buffer[count..].iter().all(|&byte| byte == 0xa5));
+                    }
+                    assert_eq!(recovered, payload);
+                    assert_eq!(header_output, [0xa5]);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_stored_header_fragments_custom_allocator_lifecycle() {
+        struct Backing {
+            bytes: Vec<u8>,
+            reject: bool,
+            attempts: usize,
+            releases: usize,
+            returned: *mut core::ffi::c_void,
+        }
+
+        unsafe extern "C" fn allocate(
+            opaque: *mut core::ffi::c_void,
+            count: core::ffi::c_uint,
+            size: core::ffi::c_uint,
+        ) -> *mut core::ffi::c_void {
+            let backing = unsafe { &mut *opaque.cast::<Backing>() };
+            backing.attempts += 1;
+            let Some(len) = (count as usize).checked_mul(size as usize) else {
+                return core::ptr::null_mut();
+            };
+            if backing.reject || backing.attempts != 1 || len > backing.bytes.len() - 2 {
+                return core::ptr::null_mut();
+            }
+            backing.returned = unsafe { backing.bytes.as_mut_ptr().add(1).cast() };
+            backing.returned
+        }
+
+        unsafe extern "C" fn free(opaque: *mut core::ffi::c_void, ptr: *mut core::ffi::c_void) {
+            let backing = unsafe { &mut *opaque.cast::<Backing>() };
+            assert_eq!(ptr, backing.returned);
+            backing.releases += 1;
+        }
+
+        for length in [0usize, 1, 32769, 65535] {
+            let payload: Vec<u8> = (0..length).map(|index| (index % 251) as u8).collect();
+            let (mut a, mut b) = (1u32, 0u32);
+            for &byte in &payload {
+                a = (a + u32::from(byte)) % 65521;
+                b = (b + a) % 65521;
+            }
+            let checksum = (b << 16) | a;
+            for reject in [false, true] {
+                for corrupt in [false, true] {
+                    let mut input = vec![0x78, 0x01, 0x01];
+                    input.extend_from_slice(&(length as u16).to_le_bytes());
+                    input.extend_from_slice(&(!(length as u16)).to_le_bytes());
+                    input.extend_from_slice(&payload);
+                    input.extend_from_slice(&(checksum ^ u32::from(corrupt)).to_be_bytes());
+                    input.extend_from_slice(&[0x55, 0xaa, 0x33]);
+                    let original_input = input.clone();
+                    let mut output = vec![0xa5; length + 17];
+                    let mut backing = Backing {
+                        bytes: vec![0xa5; InflateAllocOffsets::new().total_size + 128],
+                        reject,
+                        attempts: 0,
+                        releases: 0,
+                        returned: core::ptr::null_mut(),
+                    };
+                    let mut raw = z_stream {
+                        zalloc: Some(allocate),
+                        zfree: Some(free),
+                        opaque: (&mut backing as *mut Backing).cast(),
+                        ..z_stream::default()
+                    };
+                    let code = init(&mut raw, InflateConfig { window_bits: 15 });
+                    if reject {
+                        assert_eq!(code, ReturnCode::MemError);
+                        assert!(raw.state.is_null());
+                        assert!(backing.bytes.iter().all(|&byte| byte == 0xa5));
+                        assert!(output.iter().all(|&byte| byte == 0xa5));
+                    } else {
+                        assert_eq!(code, ReturnCode::Ok);
+                        let state_address = raw.state as usize;
+                        let backing_start = backing.bytes.as_ptr() as usize;
+                        assert!(state_address > backing_start);
+                        assert!(
+                            state_address + core::mem::size_of::<State>()
+                                < backing_start + backing.bytes.len()
+                        );
+                        let stream = unsafe { InflateStream::from_stream_mut(&mut raw) }.unwrap();
+                        let allocation = (
+                            stream.state.allocation_start,
+                            stream.state.total_allocation_size,
+                        );
+                        assert_eq!(allocation.1, InflateAllocOffsets::new().total_size);
+                        assert!(state_address >= allocation.0 as usize);
+                        assert!(
+                            state_address + core::mem::size_of::<State>()
+                                <= allocation.0 as usize + allocation.1
+                        );
+                        let mut consumed = 0usize;
+                        for amount in [0u32, 1, 1, 0, 1, 2, 2] {
+                            stream.next_in = input[consumed..].as_mut_ptr();
+                            stream.avail_in = amount;
+                            stream.next_out = output.as_mut_ptr();
+                            stream.avail_out = 0;
+                            assert_eq!(
+                                unsafe { inflate(stream, InflateFlush::Finish) },
+                                ReturnCode::BufError
+                            );
+                            assert_eq!(core::ptr::from_ref(&*stream.state) as usize, state_address);
+                            assert_eq!(
+                                (
+                                    stream.state.allocation_start,
+                                    stream.state.total_allocation_size
+                                ),
+                                allocation
+                            );
+                            consumed += amount as usize;
+                        }
+                        assert_eq!(consumed, 7);
+                        stream.next_in = input[7..].as_mut_ptr();
+                        stream.avail_in = (input.len() - 7) as u32;
+                        stream.next_out = output.as_mut_ptr();
+                        stream.avail_out = output.len() as u32;
+                        assert_eq!(
+                            unsafe { inflate(stream, InflateFlush::Finish) },
+                            if corrupt {
+                                ReturnCode::DataError
+                            } else {
+                                ReturnCode::StreamEnd
+                            }
+                        );
+                        assert_eq!(stream.total_in as usize, 11 + length);
+                        assert_eq!(stream.total_out as usize, length);
+                        assert_eq!(stream.adler, checksum as z_checksum);
+                        assert_eq!((stream.avail_in, stream.avail_out), (3, 17));
+                        assert_eq!(core::ptr::from_ref(&*stream.state) as usize, state_address);
+                        assert_eq!(
+                            (
+                                stream.state.allocation_start,
+                                stream.state.total_allocation_size
+                            ),
+                            allocation
+                        );
+                        assert!(end(stream).state.is_null());
+                        assert_eq!(&output[..length], payload);
+                        assert!(output[length..].iter().all(|&byte| byte == 0xa5));
+                    }
+                    assert_eq!(input, original_input);
+                    assert_eq!(backing.attempts, 1);
+                    assert_eq!(backing.releases, usize::from(!reject));
+                    assert_eq!(backing.bytes[0], 0xa5);
+                    assert_eq!(backing.bytes[backing.bytes.len() - 1], 0xa5);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn zlib_rejected_headers_preserve_output_and_accounting() {
+        let mut covered = [false; 3];
+        for word in 0..=u16::MAX {
+            let [cmf, flags] = word.to_le_bytes();
+            let (category, message, cached) = if (u16::from(cmf) * 256 + u16::from(flags)) % 31 != 0
+            {
+                (0, "incorrect header check", 16)
+            } else if cmf & 15 != 8 {
+                (1, "unknown compression method", 16)
+            } else if cmf >> 4 > 7 {
+                (2, "invalid window size", 12)
+            } else {
+                continue;
+            };
+            covered[category] = true;
+            for capacity in [0, 9] {
+                let mut input = [cmf, flags, 0x55, 0xaa, 0x33];
+                let original_input = input;
+                let mut output = [0xa5; 9];
+                let mut raw = z_stream::default();
+                assert_eq!(
+                    init(&mut raw, InflateConfig { window_bits: 15 }),
+                    ReturnCode::Ok
+                );
+                let stream = unsafe { InflateStream::from_stream_mut(&mut raw) }.unwrap();
+                let allocation = (
+                    stream.state.allocation_start,
+                    stream.state.total_allocation_size,
+                );
+                stream.next_in = input.as_mut_ptr();
+                stream.avail_in = input.len() as u32;
+                stream.next_out = output.as_mut_ptr();
+                stream.avail_out = capacity;
+                assert_eq!(
+                    unsafe { inflate(stream, InflateFlush::Finish) },
+                    ReturnCode::DataError,
+                    "header {word:04x}, capacity {capacity}"
+                );
+                assert!(matches!(stream.state.mode, Mode::Bad));
+                assert_eq!(stream.total_in, 2);
+                assert_eq!(stream.total_out, 0);
+                assert_eq!(stream.state.total, 0);
+                assert_eq!(stream.next_in, input[2..].as_mut_ptr());
+                assert_eq!(stream.avail_in, 3);
+                assert_eq!(stream.next_out, output.as_mut_ptr());
+                assert_eq!(stream.avail_out, capacity);
+                assert_eq!(stream.adler, 1);
+                assert_eq!(stream.data_type, cached);
+                assert_eq!(
+                    unsafe { core::ffi::CStr::from_ptr(stream.msg) }.to_bytes(),
+                    message.as_bytes()
+                );
+                assert_eq!(
+                    (
+                        stream.state.allocation_start,
+                        stream.state.total_allocation_size
+                    ),
+                    allocation
+                );
+                assert!(end(stream).state.is_null());
+                assert_eq!(input, original_input);
+                assert_eq!(output, [0xa5; 9]);
+            }
+        }
+        assert!(covered.into_iter().all(|seen| seen));
+    }
+
+    #[test]
+    fn zlib_bad_state_resupply_preserves_buffers_and_counters() {
+        for header in [[0x78, 0x00], [0x00, 0x00], [0x88, 0x1c]] {
+            let mut input = header;
+            let mut first_output = [0xa5; 1];
+            let mut retry_input = [9, 8, 7, 6];
+            let mut retry_output = [0xb6; 19];
+            let mut raw = z_stream::default();
+            assert_eq!(
+                init(&mut raw, InflateConfig { window_bits: 15 }),
+                ReturnCode::Ok
+            );
+            let stream = unsafe { InflateStream::from_stream_mut(&mut raw) }.unwrap();
+            stream.next_in = input.as_mut_ptr();
+            stream.avail_in = input.len() as u32;
+            stream.next_out = first_output.as_mut_ptr();
+            stream.avail_out = first_output.len() as u32;
+            assert_eq!(
+                unsafe { inflate(stream, InflateFlush::Finish) },
+                ReturnCode::DataError
+            );
+            let data_type = stream.data_type;
+            let allocation = (
+                stream.state.allocation_start,
+                stream.state.total_allocation_size,
+            );
+            for flush in [InflateFlush::NoFlush, InflateFlush::Finish] {
+                for offered in [0, retry_input.len() as u32] {
+                    for capacity in [0, retry_output.len() as u32] {
+                        stream.next_in = retry_input.as_mut_ptr();
+                        stream.avail_in = offered;
+                        stream.next_out = retry_output.as_mut_ptr();
+                        stream.avail_out = capacity;
+                        assert_eq!(unsafe { inflate(stream, flush) }, ReturnCode::DataError);
+                        assert!(matches!(stream.state.mode, Mode::Bad));
+                        assert_eq!(stream.total_in, 2);
+                        assert_eq!(stream.total_out, 0);
+                        assert_eq!(stream.state.total, 0);
+                        assert_eq!(stream.adler, 1);
+                        assert_eq!(stream.data_type, data_type);
+                        assert_eq!(stream.next_in, retry_input.as_mut_ptr());
+                        assert_eq!(stream.avail_in, offered);
+                        assert_eq!(stream.next_out, retry_output.as_mut_ptr());
+                        assert_eq!(stream.avail_out, capacity);
+                        assert!(!stream.msg.is_null());
+                        assert_eq!(
+                            unsafe { core::ffi::CStr::from_ptr(stream.msg) }.to_bytes(),
+                            b"repeated call with bad state"
+                        );
+                        assert_eq!(
+                            (
+                                stream.state.allocation_start,
+                                stream.state.total_allocation_size
+                            ),
+                            allocation
+                        );
+                    }
+                }
+            }
+            assert!(end(stream).state.is_null());
+            assert_eq!(input, header);
+            assert_eq!(first_output, [0xa5; 1]);
+            assert_eq!(retry_input, [9, 8, 7, 6]);
+            assert_eq!(retry_output, [0xb6; 19]);
         }
     }
 

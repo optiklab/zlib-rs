@@ -495,6 +495,7 @@ impl<'a> BitReader<'a> {
         requires old(self).cache_valid(), target <= 64,
             old(self).count() as int + 8 * bit_specs::needed_bytes(old(self).count(), target) <= 64,
         ensures final(self).cache_valid(),
+            final(self).pointer()@.provenance == old(self).pointer()@.provenance,
             final(self).original_input() == old(self).original_input(),
             old(self).clean_cache() ==> final(self).clean_cache(),
             final(self).remaining() <= old(self).remaining(),
@@ -719,6 +720,7 @@ impl<'a> BitReader<'a> {
         requires old(self).cache_valid(), n <= 64,
             old(self).count() as int + 8 * bit_specs::needed_bytes(old(self).count(), n) <= 64,
         ensures final(self).cache_valid(),
+            final(self).pointer()@.provenance == old(self).pointer()@.provenance,
             final(self).pointer().addr() == old(self).pointer().addr() as int
                 + old(self).remaining() - final(self).remaining(),
             final(self).original_input() == old(self).original_input(),

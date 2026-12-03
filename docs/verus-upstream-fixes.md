@@ -1,10 +1,131 @@
 # Local Verus changes: technical contribution record
 
-Recorded through December 2, 2026. These are engineering notes and reproducible
+Recorded through December 3, 2026. These are engineering notes and reproducible
 evidence for a later human-authored contribution, not an upstream PR description,
 soundness endorsement or claim of whole-library verification.
 
-Current checkpoint development connects actual State/Window construction and
+Subsequent Bad-state retry development focuses2/0 for the typed resupply step,
+4/0 for optional physical-State retry/recovery and1/0 for allocator composition.
+An unsupported core::mem::replace call was replaced with the existing checked
+State::replace_output helper, not a new assumed specification. An explicit
+bit-vector identity closes the unchanged data_type join. Thirteen related
+native tests pass on both widths, plus format and Clippy; full integration and
+paired controls for this later delta remain pending at the December3 checkpoint.
+
+Public C-header representation diagnostic: an annotation-only copy of the
+actual `zlib-rs\src\c_api.rs` rejects structural verification of `z_stream`
+with **"Verus does not currently support function pointer types"**, even when
+the selected function only clears `state` and never invokes a callback.
+Without annotations, the header and opaque `internal_state` are ignored types
+and cannot be used in verified code. This is a current frontend representation
+limitation, distinct from proving callback effects, not a discovered zlib-rs
+runtime defect. Evidence: session
+`files\public-header-boundary-development\annotated-state-field.log` and
+`state-field-v3.log`; original C API SHA256
+`7A18000601343297A3E27E60E03306C80D32F011F59E0114B6AFD671EFA00A95`.
+No production C-header annotation, ABI substitution, verifier acceptance patch
+or new ownership axiom was introduced. A supplied field loan alone would not
+establish whole-header acquisition, typed/raw layout equivalence or callback
+binding. Those remain explicit limitations; independent decoder proofs continue.
+
+Malformed-header ownership integration requires no new trusted primitive.
+BitReader fill_bits/need_bits now export the input provenance already preserved
+by the checked raw-input fill helper. The error-path client joins arbitrary
+invalid two-byte headers to physical State construction/reset, canonical buffer
+recovery and matched contracted release. Roots/exact replays qualify2690/2871;
+511 inputs,4/18 controls,11242 control-input hashes and six guarded native/
+quality records reconcile against live source. Receipt:
+`files\zlib-header-rejection-development-v2\header-rejection-focused-delta-audit.json`.
+An initial unrestricted x86 run exceeded rlimit40 in the existing
+supplied_frame_call; spinoff_prover isolates its context without changing its
+contract or budget. The focused result is5/0 and fresh full replays pass.
+Control-count/exit-code harness failures are preserved separately. This scoped
+reconciliation is not the inherited cumulative control/full native sweep.
+
+Preceding State-derived release integration qualifies2690/2859 roots/exact replays,
+511 inputs,10/16 controls (thirteen equivalent/negative pairs),13286 hashes and34
+native records/thirty-two nonempty commands against the live source. Receipt:
+`files\zlib-state-metadata-development-v2\zlib-state-metadata-focused-delta-audit.json`.
+Actual State allocation base/extent are initialized, preserved through the
+physical-slot execution and read back for reclamation/release. Module4/0,
+allocator1/0 and paired extent/base controls preceded integration. No verifier
+patch, new assumption or rlimit increase was needed. C ABI/callback binding,
+independent approval and the inherited cumulative x86 sweep remain separate.
+
+Preceding focused-delta integration requires no Verus patch: the existing typed pointer
+permission and `ptr_mut_ref` contract connect actual in-place State mutation to
+the constructed header/payload/trailer client. Raw State bytes are converted to
+a typed slot for the buffer-loan scope, then recovered before complete arena
+release. The new module focuses4/0 and the conditional allocator client1/0;
+native State-address stability, format and Clippy pass. Unrestricted v2 roots/
+exact replays pass2690/2859 after correcting a missing module in the snapshot
+runner's explicit copy list. Reconciliation accepts511 inputs,10/12 controls,
+eleven equivalent/negative pairs,11242 hashes and34 native records/thirty-two
+nonempty commands. Receipt:
+`files\zlib-state-slot-development-v2\zlib-state-slot-focused-delta-audit.json`.
+It pins the prior full-control audit but does not replay the inherited x86 sweep.
+Original missing-file and malformed-control failures are preserved.
+The preceding stack-local backing roots/exact pins pass2690/2855; its unfinished
+cumulative x86 controls were stopped and preserved after the physical-slot
+extension superseded it. The accepted receipt is explicitly a focused-delta
+integration, retaining complete roots/native matrices but replaying the six
+changed-scope equivalent/negative pairs rather than the inherited x86 sweep.
+These are not public C ownership or
+independently approved allocator contracts.
+
+Latest scoped empty-member extension removes a use-case restriction without changing
+native decoder logic or adding trust. Existing control step lemmas connect
+zero-length CopyBlock to Check; the header fragment calls the existing trailer
+helper and exports data_type64. Header-transition focus passes10/0 and header
+constructor/schedule/recovery focus13/0. Both-width empty-message native tests,
+format and Clippy pass. Roots/exact pins pass2690/0 x64 and2854/0 x86;
+reconciliation accepts510 inputs,10/100 controls, fifty-five equivalent/negative
+pairs,56100 hashes and34 native records/thirty-two nonempty commands. Receipt:
+`files\zlib-empty-member-development\zlib-empty-member-use-case-audit.json`.
+A pre-trailer mode mutation was ineffective because the existing helper repairs
+that mode. The versioned negative corrupts the final mode instead and rejects;
+the complete x86 control set was rerun.
+
+Preceding scoped general schedule teardown focuses1/0 without additional verifier or
+owner-contract changes. The accepted constructor and Writer-vector release
+lemma resolve all used/unused output lenders and the initialized Window lender;
+only native metadata and historical ghost snapshots survive. Native independent
+output-collection teardown/early-exit tests pass on both widths, as do format
+and Clippy. Roots/exact replays pass2690/0 x64 and2854/0 x86; reconciliation
+accepts510 inputs,10/96 controls, fifty-three equivalent/negative pairs,54060
+hashes and34 native records/thirty-two nonempty commands. Receipt:
+`files\zlib-header-release-development\zlib-header-release-use-case-audit.json`.
+Supplied loans remain explicit; this is not raw C ownership acquisition.
+
+Preceding scoped audit reuses the accepted header constructor for two physical
+payload output owners and complete four-owner recovery. Focus1/0 proves exact
+payload portions at an observed bounded split, both suffixes, metadata and
+initialized Window/padding. Explicitly unfolding the singleton Writer-byte
+sequence was sufficient; no verifier change or new trust was needed.
+Both-width native tests, format and Clippy pass. Roots/exact pins pass2690/0 x64
+and2853/0 x86; reconciliation accepts510 inputs,10/90 controls, fifty positive/
+negative pairs,51000 hashes and34 native records/thirty-two nonempty commands.
+Receipt: `files\zlib-header-outputs-development\zlib-header-outputs-use-case-audit.json`.
+
+Preceding scoped audit extends the constructed header use case to three canonical
+input/output/Window capability returns after Writer-vector and State retirement.
+Retirement focuses2/0, empty resources2/0 and bounded recovery1/0. Window's
+existing initialized-storage precondition now exports an explicit contents
+initialization fact through a separate initialized_storage_frame lemma,
+verified1/0 on both widths. Adding it to history_frame instead caused the
+existing x86 I/O schedule loop to exceed rlimit40 in an unrestricted root
+(2850 verified,1 error). Isolation preserves that accepted contract and the
+schedule again focuses2/0; no compiler/model/trust or budget change is needed.
+Fresh v2 roots/exact replays pass2690/0 x64 and2852/0 x86; reconciliation accepts
+510 inputs,10/84 controls (forty-seven equivalent/negative pairs),47940 hashes
+and34 guarded native records/thirty-two nonempty test commands. Receipt:
+`files\zlib-header-recovery-development-v2\zlib-header-recovery-use-case-audit.json`.
+Native post-end buffer preservation passes. A parse-invalid equivalent control
+was corrected to parenthesized identity in a versioned runner; all x86 controls
+were rerun. Actual external deallocation
+and raw public acquisition are still separate obligations.
+
+Preceding scoped audit connects actual State/Window construction and
 reset to a finite phase-bounded header schedule and the payload/trailer schedule.
 Unrestricted roots/exact replays pass2689/0 x64 and2846/0 x86. Header-control
 composition uses existing one-step lemmas rather than recursive expansion that
@@ -12,11 +133,14 @@ exceeded rlimit40. The typed stored-header fragment focuses4/0, finite schedule
 2/0 and constructor3/0. Native matrices pass. The progress mutation correctly
 fails at an explicit phase assertion, earlier than the runner expected; a
 versioned runner corrects only that diagnostic. Its interrupted complete x86
-run is being repeated in fresh evidence. Final audit promotion is pending.
+run is preserved; the fresh complete run passes. Final reconciliation accepts
+510 inputs,10/76 controls,forty-three equivalent/negative pairs,43860 hashes
+and34 guarded native records/thirty-two nonempty test commands. Receipt:
+`files\zlib-header-schedule-development\zlib-header-schedule-use-case-audit.json`.
 Two sufficient header fallbacks and a sufficient final payload fallback remain
 explicit; arbitrary cross-phase header offers and API acquisition are not proved.
 
-Latest scoped empty-exit/two-byte-header audit qualifies2689/0 x64 and2836/0
+Preceding scoped empty-exit/two-byte-header audit qualifies2689/0 x64 and2836/0
 x86 roots/exact pins,510 inputs,10/66 controls,38760 control-input hashes and34
 guarded native records/thirty-two nonempty test commands. Receipt: session
 `files\zlib-header-development\zlib-header-use-case-audit.json`.
