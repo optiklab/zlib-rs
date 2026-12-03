@@ -1,12 +1,23 @@
 # Same-source Verus verification
 
-December3 checkpoint includes subsequent focused-checked Bad-state resupply:
-step2/0, optional physical-State retry/recovery4/0 and allocator1/0. Thirteen
-native zlib tests pass per width, plus format and Clippy. Unrestricted
-integration/replay and paired controls for that later delta remain pending;
-the accepted receipt below covers its recorded predecessor hashes.
+Start with **[the scoped theorem and assumptions](../docs/verification-scoped-theorem.md)**
+for the agreed independent-review deliverable: conditional x86 final-stored
+zlib members, malformed-header rejection, and one optional Bad-state retry.
+Whole-library verification and independent trusted-model approval remain open.
 
-Malformed-zlib-header focused-delta integration joins physical State construction/reset,
+Bad-state resupply now qualifies unrestricted roots/exact replays2690/0 x64
+and2874/0 x86,511 inputs,4/28 controls (sixteen equivalent/negative pairs),
+16352 hashes and six native/quality records. Four commands each pass thirteen
+related zlib tests across both widths/debug-release; format and Clippy pass.
+Receipt and portable review runners: `experiments\scoped-zlib-review`.
+Full evidence: `files\zlib-error-retry-qualification-v2`.
+An initial x86 root failed2873/1 on an existing header lemma's rlimit40.
+spinoff_prover isolates its context without changing the contract or budget;
+the failed run is retained. The source is931b9c0 plus that proof-only attribute.
+This is not a cumulative control/full-native sweep, public C ownership theorem,
+or proof of OS reclamation by foreign callbacks.
+
+Preceding malformed-zlib-header focused-delta integration joins physical State construction/reset,
 exact two-byte rejection accounting and canonical buffer/arena recovery to
 the existing contracted allocator. Roots/exact replays pass2690/0 x64 and2871/0
 x86; live-source reconciliation accepts511 inputs,4/18 controls (eleven

@@ -7,17 +7,29 @@ same-source verification effort, not a second executable implementation.
 The eventual whole-library theorem below is a **target, not an established
 result**. See `..\verus\README.md` for the currently checked boundary.
 
-December3 checkpoint also includes later **focused-checked development** for
-Bad-state resupply: the native branch uses the existing checked bad helper,
-the typed resupply step focuses2/0, and optional retry through physical State
-recovery and contracted release focuses4/0 and1/0. Thirteen related native
-zlib tests pass on each width; format and Clippy pass. The original header
-error is replaced by "repeated call with bad state", with zero new consumption
-or output and unchanged counters/checksum. This later delta has not received
-unrestricted integration/replay or paired controls; the accepted receipt below
-applies to its frozen predecessor, not all changes in this checkpoint.
+The agreed shorter deliverable is now consolidated in
+**[verification-scoped-theorem.md](verification-scoped-theorem.md)**:
+conditional x86 final-stored zlib members (payload0..65535), arbitrary rejected
+two-byte headers, and an optional Bad-state retry through physical State
+recovery and contracted release. This is a reviewable scoped result, not a
+replacement for the whole-library target or independent approval.
 
-Latest focused-delta error-path integration covers arbitrary two-byte zlib headers
+Bad-state retry qualification now passes unrestricted roots and exact replays:
+2690/0 x64,2874/0 x86. Reconciliation accepts511 inputs,4/28 controls (sixteen
+equivalent/negative pairs),16352 control-input hashes and six native/quality
+records. Four commands each pass thirteen related zlib tests on both widths
+and debug/release; format and Clippy pass. The native branch uses the checked
+bad helper. A retry replaces the original error with "repeated call with bad
+state", with zero new progress and unchanged counters/checksum.
+Repository receipt: `..\verus\experiments\scoped-zlib-review\qualification.json`;
+full evidence: `files\zlib-error-retry-qualification-v2`.
+The initial x86 root failed2873/1 on control_prefix_header's solver budget.
+An isolated prover context fixes it without changing its body, contract or
+rlimit40; the failed evidence remains preserved. This is a focused-delta
+qualification, not a cumulative control sweep or the full native matrix.
+The source is checkpoint931b9c0 plus that proof-only attribute.
+
+Preceding focused-delta error-path integration covers arbitrary two-byte zlib headers
 rejected by the RFC1950 header model (configured window15, zlib-only wrapper),
 with an arbitrary input suffix and supplied output capacity including zero.
 The checked composition constructs and resets a physical State, rejects the
@@ -35,8 +47,8 @@ every invalid two-byte header with zero/nonzero output capacity. Receipt:
 This is not a cumulative control sweep or a rerun of the full native matrix.
 The prior State-metadata receipt and exact five-input delta are pinned.
 An existing frame proof needed solver-context isolation, not a higher rlimit
-or weakened contract. Repeated Bad-state calls and other decoder modes remain
-separate obligations.
+or weakened contract. The later scoped qualification above adds one Bad-state
+retry; general repeated-call induction and other decoder modes remain separate.
 
 The actual C-header acquisition/clearing obligation has a separately reproduced
 frontend blocker: structurally exposing the actual `z_stream` fails on its
@@ -611,10 +623,10 @@ Completed kernel subtasks and verification counts do not measure library coverag
 | 2. Scalar Adler | Actual scalar caller, overflow/access safety and concatenation | Qualified within its documented scalar boundary |
 | 3. CRC | Actual generators/combine/byte/word/braid producers refine CRC semantics | Partial; actual table/byte, cached-power generator, Rust combine/concatenation, word iteration, complete typed-word braid and fragment/default-cache composition included in unrestricted Windows x64/x86 roots (W=8/4). Physical aligned-input correspondence through `align_to::<usize>()`, other targets, dispatch, ISA and C-ABI joins open |
 | 4. DEFLATE decoder | Actual input, trees, block/literal/match/history transitions and exact partial/error state | Partial: audited2514/0 includes reader/State construction, raw stored dispatch/resupply and retained-State input/output recovery with repeated buffer reuse. Subsequent supplied-resource scopes add initialized history, typed arena recovery, conditional allocation/release and metadata-preserving I/O retirement. Actual State reset/configuration is audited at2680/2727; the bounded physical lazy roundtrip at2677/2724 now terminates on actual decoded EOB, without a runtime decoded-length argument. General public ingress/loan integration, standard-I/O wrapper, cross-call dispatch induction and remaining backends remain open |
-| 5. zlib/gzip wrappers | Headers, dictionaries, checksums/trailers and member/error policy | Partial:2690/2871 focused-delta integration adds arbitrary rejected two-byte zlib headers, exact error/accounting and physical State/canonical owner/arena recovery, with4/18 controls and four guarded twelve-test zlib commands plus quality checks. Earlier final stored payloads0..65535 and finite supplied-lender schedules remain checked. Header offers are phase-bounded with sufficient fallbacks. The inherited cumulative-control milestone remains2690/2854. Repeated Bad-state calls, canonical C-header acquisition/clearing, actual callback binding, cross-phase headers, raw message publication, gzip optional fields and CRC/SIMD remain open |
+| 5. zlib/gzip wrappers | Headers, dictionaries, checksums/trailers and member/error policy | Partial:2690/2874 focused-delta integration qualifies rejected two-byte headers and optional Bad-state retry through physical State/canonical owner/arena recovery, with4/28 controls and four guarded thirteen-test zlib commands plus quality checks. Final stored payloads0..65535 remain checked with phase-bounded headers and sufficient fallbacks. The scoped theorem and assumptions are consolidated for review. The inherited cumulative-control milestone remains2690/2854. General retry induction, canonical C-header acquisition/clearing, actual callback binding, cross-phase headers, raw message publication, gzip optional fields and CRC/SIMD remain open |
 | 6. Encoder | Token validity, serialization and RFC roundtrip for actual input | Partial:2514 retains raw level-zero streaming/decoder composition; scoped2566 retains allocated in-place State roundtrip/recovery for input0..65535. Latest scoped lazy roundtrip audit has2677/0 x64 and2724/0 x86 roots/pins,11/14 controls and ten guarded native records. Its x86 client binds actual caller input0..16379, levels4..9,32KiB Window, finite lazy token production, final fixed RFC wire, caller output, State write/read, full arena recovery and contracted allocation/release. Actual owned decoder helpers complete on decoded EOB, not a supplied decoded length. Complete slow-loop refill/flush induction, general decoder scheduling, public C-header/loan/callback binding and remaining profiles remain open |
 | 7. Public/platform boundary | Streaming, allocation, Rust/C API, unsafe and every supported backend/dispatch join | Partial; allocator/API theorem remains open, not a blocker to independent proofs. Audited experimental roots qualify2514/0 with exact shared-slice candidate pins,17 controls per width,497 inputs and70 guarded native/quality records. Actual public entry/accounting/return/history/data_type helpers, functional stored-controller dispatch, raw terminal completion, finite paired cross-frame resupply, reader/State construction and retained-State capability recycling compose under supplied resources. B14 is repaired; enclosing public entry, heap-State ownership and public buffer-loan retirement remain open. Separate conditional allocator contracts qualify22/0 with15 audited cases per width; independent approval and actual C callback binding remain pending. The Stream allocator proxy only frames unchanged callback data. Actual x64 hash dispatch still lacks supported target-feature/capability reasoning; scalar x86 focuses2/0. Published State/header ownership, aliased inflateBack and other dispatch/backends remain open. No API ownership or ISA/cache theorem is asserted |
-| 8. Assurance | Independent normative/model review plus complete frozen-source/native qualification | Per-stage qualification ongoing; final assurance open |
+| 8. Assurance | Independent normative/model review plus complete frozen-source/native qualification | Scoped zlib qualification and review deliverable complete; independent approval and whole-library assurance remain open |
 
 ### Prioritized end-to-end milestone (November27)
 
@@ -2308,6 +2320,10 @@ and2514 full-tranche audits remain distinct.
 
 ### Remaining work queue
 
+The immediate agreed milestone is complete at the conditional scoped boundary;
+its next gate is independent review of `verification-scoped-theorem.md`, not
+automatic expansion to every work family below.
+
 The stage table above is the current summary; historical "next" paragraphs
 below are not a chronological work queue. In particular, cached-power CRC
 generation, linked-table semantics and per-call wire-to-installed-header
@@ -2321,7 +2337,7 @@ module/binding inventory establishes that all feasible verification is done.
 | Dictionary extraction | Actual Window chronological copy, initialized output and untouched tail; native `get_dictionary` uses the helper without requiring preinitialized output | Qualified in1998/0 roots on both widths; public ingress and dictionary acceptance remain open |
 | Decoder reader/State | Establish slice-constructor permissions, standard-I/O boundary and persistent nonempty State/Window/Writer entry/return invariants | Persistent reader, retained-input rewind, block/stored/wrapper parsers, positive wrapper chunk schedules, typed payload and dynamic-table adapters qualify2072/0 roots/pins with6 audited controls per width. Rewind readiness and table-to-payload composition are checked for resource-backed clients, not all State returns. Remaining non-callback joins actionable, full allocation ingress conditional |
 | Decoder streaming | Connect the checked raw stored controller/schedules to public entry/return ownership; then extend to remaining modes | Raw stored cross-frame schedules and resource recycling are included in2514/0. Live218/0 composition adds initialized history, typed arena recovery, conditional allocator outcomes and metadata-preserving I/O retirement. Guarded development roots pass2530/0. General dispatch streaming remains open; the raw supplied-resource induction need not be redone |
-| Wrapper policies | Connect error-state resupply and the conditional allocated physical-State client to remaining modes/public ownership | Latest2690/2871 focused-delta scope additionally constructs, rejects and recovers resources for every invalid two-byte zlib header, with arbitrary suffix and output capacity. Prior finite phase-bounded headers/payload/trailer and canonical one-/two-output/supplied-lender schedules remain qualified. Repeated Bad-state calls replace the original message; that continuation, C-header acquisition/clearing, actual callback binding, cross-phase headers, raw message publication, general ingress, gzip, SIMD/CRC and ABI joins remain open |
+| Wrapper policies | Independent review of the scoped theorem; later extend remaining modes/public ownership | Latest2690/2874 focused-delta scope adds optional Bad-state retry to arbitrary rejected two-byte headers, preserving counters, buffers and release resources while replacing the error message. The generic typed retry step is also checked. Prior final stored-member/supplied-lender schedules remain qualified. General retry induction, C-header acquisition/clearing, actual callback binding, cross-phase headers, raw message publication, general ingress, gzip, SIMD/CRC and ABI joins remain open |
 | CRC/public checksum | Physical aligned-input correspondence, remaining target/backend and dispatch/C-ABI joins | Open; cached-power generator is not the next missing theorem |
 | Encoder producers | Join actual slow-loop refill/flush decisions and public decoder scheduling | Latest scoped lazy audit:2677/0 x64,2724/0 x86 roots/pins,11/14 controls,ten guarded native records. Bounded x86 caller input0..16379 roundtrips through actual fixed decoder helpers until EOB, without a runtime decoded-length argument, preserving arena and output suffixes. Earlier2566 stored roundtrip and2514 full-tranche audit remain retained. General streaming, public ingress/ABI/header loans, checksum meaning and other profiles remain open |
 | Encoder streaming | Bind raw level-zero controller resources to public ingress; later cover broader flush/configuration and LZ profiles | Raw NoFlush/Finish controller/history, decoder composition and productive finite resupply are checked under supplied capabilities through2514/0. Public acquisition and the general fair-supply theorem remain open |

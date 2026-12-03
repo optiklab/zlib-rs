@@ -1,0 +1,216 @@
+{
+  "scope": "Conditional scoped zlib member/rejected-header/retry integration, not whole-library verification or a cumulative sweep",
+  "source_view": "Q:\\src\\zlib-rs-optiklab",
+  "inputs": 511,
+  "source_delta": [
+    "verus\\experiments\\stored_allocator_cases.rs",
+    "verus\\experiments\\stored_decoder_state_cases.rs",
+    "verus\\experiments\\stored_state_slot_cases.rs",
+    "zlib-rs\\src\\inflate.rs"
+  ],
+  "roots": [
+    {
+      "name": "full-x64",
+      "verified": 2690,
+      "errors": 0,
+      "results_sha256": "F90E799744CB3A333648F3A0FE54A6F4C66C02CD99D0044185908D8F9C8C6E68",
+      "inputs_sha256": "D8A2FCE1BD55148B713316E63CD2283666A3C8F215A6BA4B8BA666A1764670FB"
+    },
+    {
+      "name": "full-x86",
+      "verified": 2874,
+      "errors": 0,
+      "results_sha256": "7C7FB5194720E3B74565408DB61EA0CF6B6E3C5F63775DEE3AE024A6D1515BCA",
+      "inputs_sha256": "D8A2FCE1BD55148B713316E63CD2283666A3C8F215A6BA4B8BA666A1764670FB"
+    },
+    {
+      "name": "pin-x64",
+      "verified": 2690,
+      "errors": 0,
+      "results_sha256": "DFF277FE051D6EEAE8372A71DEC143D74FA85293D3299DE4CFB6F7DBAB4A01DC",
+      "inputs_sha256": "D8A2FCE1BD55148B713316E63CD2283666A3C8F215A6BA4B8BA666A1764670FB"
+    },
+    {
+      "name": "pin-x86",
+      "verified": 2874,
+      "errors": 0,
+      "results_sha256": "5EC90B84C894D3CFA04E0D3DA5B6DC9A0B3D96B3C73E006253221F895AD5A7B6",
+      "inputs_sha256": "D8A2FCE1BD55148B713316E63CD2283666A3C8F215A6BA4B8BA666A1764670FB"
+    }
+  ],
+  "prior_receipt": "C:\\Users\\antonyarkov\\.copilot\\session-state\\775d9d50-194e-47f8-aeb5-15976965db1c\\files\\zlib-header-rejection-development-v2\\header-rejection-focused-delta-audit.json",
+  "prior_receipt_sha256": "4B26BE6DF25FF8FE9EA3312CCB12BA36D61844BD1E51FA65C01376E3F0032E19",
+  "controls": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "name": "equivalent-reader-fill",
+      "errors": 0
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "name": "wrong-reader-fill",
+      "errors": 1
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "name": "equivalent-reader-need",
+      "errors": 0
+    },
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "name": "wrong-reader-need",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-reader-fill",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-reader-fill",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-reader-need",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-reader-need",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-header-mode",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-header-mode",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-header-message",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-header-message",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-header-output",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-header-output",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-slot-write",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-slot-write",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-slot-message",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-slot-message",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-allocation-failure",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-allocation-failure",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-allocation-release",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-allocation-release",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-retry-message",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-retry-message",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-retry-status",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-retry-status",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-retry-execution",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-retry-execution",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-valid-member-failure",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-valid-member-failure",
+      "errors": 1
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "equivalent-valid-member-result",
+      "errors": 0
+    },
+    {
+      "target": "i686-pc-windows-msvc",
+      "name": "wrong-valid-member-result",
+      "errors": 1
+    }
+  ],
+  "control_input_hashes": 16352,
+  "native_records": 6,
+  "native_test_commands": 4,
+  "cases_per_native_command": 13,
+  "auditor_sha256": "1817CE125282CD61AE6E453863704BF93D87A1FD826A1B13683A4513104884CB",
+  "limitations": [
+    "C-header ownership/layout and actual foreign callback binding remain unproved",
+    "Allocator contracts and candidate Verus primitives still require independent review",
+    "Prior cumulative controls and full native matrix are not rerun",
+    "Composed malformed-header ownership proof is x86; x64 checks reader primitives and native behavior"
+  ]
+}

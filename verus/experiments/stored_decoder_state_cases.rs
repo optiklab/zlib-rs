@@ -5062,6 +5062,7 @@ fn construct_zlib_stored_outputs<'storage>(
     (state, retired, unused, schedule_metadata)
 }
 
+#[verifier::spinoff_prover]
 proof fn control_prefix_header(
     frame: StoredFrame, offered: nat, length: nat, capacity: nat, flush: crate::InflateFlush,
 )

@@ -4,13 +4,27 @@ Recorded through December 3, 2026. These are engineering notes and reproducible
 evidence for a later human-authored contribution, not an upstream PR description,
 soundness endorsement or claim of whole-library verification.
 
-Subsequent Bad-state retry development focuses2/0 for the typed resupply step,
+Bad-state retry qualification is complete at the scoped boundary; see
+`verification-scoped-theorem.md` for the consolidated theorem and assumptions.
+Roots/exact replays pass2690/0 x64 and2874/0 x86. Live-source reconciliation
+accepts511 inputs,4/28 controls (sixteen equivalent/negative pairs),16352 hashes
+and six native/quality records. Four thirteen-test zlib commands and
+format/Clippy pass. Repository receipt:
+`..\verus\experiments\scoped-zlib-review\qualification.json`.
+An initial x86 root failed2873/1 at control_prefix_header's rlimit40;
+spinoff_prover isolates the existing proof context, with unchanged body,
+contract and budget. Focus1/0 and fresh unrestricted roots/replays pass.
+Failed evidence is retained in `files\zlib-error-retry-qualification`;
+accepted evidence is in `files\zlib-error-retry-qualification-v2`.
+
+The preceding Bad-state retry development focuses2/0 for the typed resupply step,
 4/0 for optional physical-State retry/recovery and1/0 for allocator composition.
 An unsupported core::mem::replace call was replaced with the existing checked
 State::replace_output helper, not a new assumed specification. An explicit
 bit-vector identity closes the unchanged data_type join. Thirteen related
-native tests pass on both widths, plus format and Clippy; full integration and
-paired controls for this later delta remain pending at the December3 checkpoint.
+native tests pass on both widths, plus format and Clippy. These focused results
+preceded the unrestricted qualification above; no new trusted primitive was
+needed. Actual callback binding and independent approval remain open.
 
 Public C-header representation diagnostic: an annotation-only copy of the
 actual `zlib-rs\src\c_api.rs` rejects structural verification of `z_stream`
