@@ -17,8 +17,6 @@ pub(crate) proof fn finish(before: lengths::State, after: lengths::State,
     if let crate::huffman::DynamicHeaderOutcome::Header {
         counts: selected_counts, outcome: selected_outcome
     } = answer {
-        assert(model::composed_result(before, after, middle, pending, before_table, table,
-            before_work, work, selected_counts, selected_outcome));
         assert(exists|witness: lengths::State| #[trigger] model::composed_result(
             before, after, witness, pending, before_table, table, before_work, work,
             selected_counts, selected_outcome));

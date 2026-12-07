@@ -123,16 +123,6 @@ spec fn unwrapped_width(width: nat) -> bool {
     crate::encoder_match_prefix_specs::hash_window_width(width)
 }
 
-proof fn unwrapped_index(width: usize, position: usize)
-    requires unwrapped_width(width as nat), position < width,
-    ensures position & ((width - 1) as usize) == position,
-{
-    assert(position & ((width - 1) as usize) == position) by (bit_vector)
-        requires position < width,
-            width == 512 || width == 1024 || width == 2048 || width == 4096
-                || width == 8192 || width == 16384 || width == 32768;
-}
-
 proof fn retained_indices(width: usize, position: usize, earlier: usize)
     requires unwrapped_width(width as nat), earlier <= position < 65536,
         position < earlier as int + width,
@@ -145,9 +135,8 @@ proof fn retained_indices(width: usize, position: usize, earlier: usize)
 }
 
 spec fn retained_links(links: Seq<u16>, upper: nat) -> bool {
-    unwrapped_width(links.len()) && 1 <= upper <= 65536
-        && forall|i: int| 1 <= i < upper && upper <= i + links.len() ==>
-            (#[trigger] links[((i as usize) & ((links.len() - 1) as usize)) as int] as int) < i
+    unwrapped_width(links.len())
+        && crate::encoder_match_prefix_specs::recent_links(links, upper)
 }
 
 proof fn retained_link_insert(links: Seq<u16>, position: usize, previous: u16)
@@ -267,29 +256,9 @@ proof fn retained_batch_links(
         retained_links(
             crate::hash_batch::prefix(bytes, 1, (links.len() - 1) as usize, heads, links, count).1,
             1 + count),
-    decreases count,
 {
-    reveal(crate::hash_batch::prefix);
     reveal(crate::hash_batch::past);
-    if count > 0 {
-        retained_batch_links(bytes, heads, links, (count - 1) as nat);
-        let mask = (links.len() - 1) as usize;
-        let before = crate::hash_batch::prefix(bytes, 1, mask, heads, links, (count - 1) as nat);
-        let position = count as usize;
-        retained_indices(links.len() as usize, position, position);
-        let hash = ((crate::hash_batch::word(bytes, count as int) * 2654435761)
-            % 4294967296) / 65536;
-        assert(0 <= hash < 65536);
-        assert(before.0[hash] < count);
-        let after = crate::hash_batch::prefix(bytes, 1, mask, heads, links, count);
-        assert forall|i: int| 0 <= i < after.0.len() implies
-            #[trigger] after.0[i] == 0 || (after.0[i] as int) < 1 + count by {
-            if i != hash {
-                assert(before.0[i] == 0 || (before.0[i] as int) < count);
-            }
-        }
-        retained_link_insert(before.1, position, before.0[hash]);
-    }
+    retained_batch_from(bytes, heads, links, 1, count);
 }
 
 proof fn retained_rolling_batch_links(
@@ -312,32 +281,9 @@ proof fn retained_rolling_batch_links(
             crate::hash_roll_batch::prefix(bytes, 1, (links.len() - 1) as usize,
                 heads, links, history, count).1,
             1 + count),
-    decreases count,
 {
-    reveal(crate::hash_roll_batch::prefix);
     reveal(crate::hash_batch::past);
-    if count > 0 {
-        retained_rolling_batch_links(bytes, heads, links, history, (count - 1) as nat);
-        let mask = (links.len() - 1) as usize;
-        let before = crate::hash_roll_batch::prefix(bytes, 1, mask, heads, links, history,
-            (count - 1) as nat);
-        let position = count as usize;
-        retained_indices(links.len() as usize, position, position);
-        let previous_history = before.2;
-        let byte = bytes[count as int + 2] as u32;
-        let hash = ((previous_history << 5u32) ^ byte) & 32767u32;
-        assert(hash < 32768u32) by (bit_vector)
-            requires hash == ((previous_history << 5u32) ^ byte) & 32767u32;
-        assert(before.0[hash as int] < count);
-        let after = crate::hash_roll_batch::prefix(bytes, 1, mask, heads, links, history, count);
-        assert forall|i: int| 0 <= i < after.0.len() implies
-            #[trigger] after.0[i] == 0 || (after.0[i] as int) < 1 + count by {
-            if i != hash {
-                assert(before.0[i] == 0 || (before.0[i] as int) < count);
-            }
-        }
-        retained_link_insert(before.1, position, before.0[hash as int]);
-    }
+    retained_rolling_batch_from(bytes, heads, links, history, 1, count);
 }
 
 proof fn retained_ordered_chain(

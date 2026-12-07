@@ -24,6 +24,12 @@ pub(super) open spec fn output_bytes(outputs: Seq<Writer<'_>>) -> Seq<u8>
     else { output_bytes(outputs.drop_last()) + outputs.last().bytes() }
 }
 
+spec fn empty_bounded_outputs(outputs: Seq<Writer<'_>>) -> bool {
+    forall|i: int| 0 <= i < outputs.len() ==>
+        (#[trigger] outputs[i]).valid() && outputs[i].filled_spec() == 0
+            && outputs[i].capacity_spec() <= u32::MAX
+}
+
 spec fn offered_capacity(outputs: Seq<Writer<'_>>, offers: Seq<u8>) -> int
     decreases outputs.len(),
 {
@@ -52,9 +58,7 @@ fn supplied_copy_call_schedule<'a>(
         permission@.initialized(start@, old(state).length as nat),
         outputs.len() == offers.len(), outputs.len() > 0,
         offered_capacity(outputs@, offers@) >= old(state).length,
-        forall|i: int| 0 <= i < outputs.len() ==>
-            (#[trigger] outputs@[i]).valid() && outputs@[i].filled_spec() == 0
-                && outputs@[i].capacity_spec() <= u32::MAX,
+        empty_bounded_outputs(outputs@),
     ensures
         final(state).mode == if old(state).flags.0 & 1 != 0 { Mode::Done } else { Mode::TypeDo },
         final(state).length == 0,
@@ -137,9 +141,7 @@ fn supplied_copy_call_schedule<'a>(
             state.writer.valid(),
             retired.len() + outputs.len() == supplied.len(),
             outputs@ == supplied.take(outputs.len() as int),
-            forall|i: int| 0 <= i < supplied.len() ==>
-                (#[trigger] supplied[i]).valid() && supplied[i].filled_spec() == 0
-                    && supplied[i].capacity_spec() <= u32::MAX,
+            empty_bounded_outputs(supplied),
             forall|i: int| 0 <= i < retired.len() ==> (#[trigger] retired@[i]).valid(),
             forall|i: int| 1 <= i < retired.len() ==>
                 same_storage(#[trigger] retired@[i], supplied[supplied.len() as int - i])
@@ -250,9 +252,7 @@ fn supplied_cross_phase_frame_schedule<'a>(
         permission@.values(start@, length as nat) == frame_bytes(frame@),
         matches!(flush, crate::InflateFlush::NoFlush | crate::InflateFlush::Finish),
         outputs.len() == offers.len(), offered_capacity(outputs@, offers@) >= length,
-        forall|i: int| 0 <= i < outputs.len() ==>
-            (#[trigger] outputs@[i]).valid() && outputs@[i].filled_spec() == 0
-                && outputs@[i].capacity_spec() <= u32::MAX,
+        empty_bounded_outputs(outputs@),
     ensures
         super::frame_cursor(final(state), frame@, length as nat),
         final(state).mode == if frame@.last { Mode::Done } else { Mode::TypeDo },
@@ -329,9 +329,7 @@ fn supplied_cross_phase_frame_schedule<'a>(
             state.writer.valid(),
             retired.len() + outputs.len() == supplied.len(),
             outputs@ == supplied.take(outputs.len() as int),
-            forall|i: int| 0 <= i < supplied.len() ==>
-                (#[trigger] supplied[i]).valid() && supplied[i].filled_spec() == 0
-                    && supplied[i].capacity_spec() <= u32::MAX,
+            empty_bounded_outputs(supplied),
             forall|i: int| 0 <= i < retired.len() ==> (#[trigger] retired@[i]).valid(),
             forall|i: int| 1 <= i < retired.len() ==>
                 same_storage(#[trigger] retired@[i], supplied[supplied.len() as int - i])
@@ -443,9 +441,7 @@ fn supplied_body_calls<'a>(
         outputs.len() == offers.len(),
         length > header_written(header_payload, header_output) ==> outputs.len() > 0,
         offered_capacity(outputs@, offers@) >= length - header_written(header_payload, header_output),
-        forall|i: int| 0 <= i < outputs.len() ==>
-            (#[trigger] outputs@[i]).valid() && outputs@[i].filled_spec() == 0
-                && outputs@[i].capacity_spec() <= u32::MAX,
+        empty_bounded_outputs(outputs@),
     ensures
         final(state).mode == if old(state).flags.0 & 1 != 0 { Mode::Done } else { Mode::TypeDo },
         final(state).length == 0, final(state).writer.valid(),
@@ -574,9 +570,7 @@ fn supplied_frame_calls<'a>(
         outputs.len() == offers.len(),
         length > header_written(header_payload, header_output) ==> outputs.len() > 0,
         offered_capacity(outputs@, offers@) >= length - header_written(header_payload, header_output),
-        forall|i: int| 0 <= i < outputs.len() ==>
-            (#[trigger] outputs@[i]).valid() && outputs@[i].filled_spec() == 0
-                && outputs@[i].capacity_spec() <= u32::MAX,
+        empty_bounded_outputs(outputs@),
     ensures
         final(state).mode == if last@ { Mode::Done } else { Mode::TypeDo },
         final(state).length == 0, final(state).writer.valid(),
@@ -659,9 +653,7 @@ spec fn frame_supply_valid(supply: FrameCallSupply<'_>, frame: StoredFrame) -> b
     &&& (supply.length > header_written(supply.header_payload, supply.header) ==> supply.outputs.len() > 0)
     &&& offered_capacity(supply.outputs@, supply.offers@)
         >= supply.length - header_written(supply.header_payload, supply.header)
-    &&& forall|i: int| 0 <= i < supply.outputs.len() ==>
-        (#[trigger] supply.outputs@[i]).valid() && supply.outputs@[i].filled_spec() == 0
-            && supply.outputs@[i].capacity_spec() <= u32::MAX
+    &&& empty_bounded_outputs(supply.outputs@)
 }
 
 #[verifier::spinoff_prover]
@@ -938,9 +930,7 @@ fn supplied_cross_frame_calls<'a>(
         history::history_valid(frames@, accepted@, bits::input_bits(permission@.values(start@, len as nat)),
             Seq::empty(), Seq::empty(), true),
         outputs.len() == offers.len(), cross_frame_capacity(outputs@, offers@) >= len,
-        forall|i: int| 0 <= i < outputs.len() ==>
-            (#[trigger] outputs@[i]).valid() && outputs@[i].filled_spec() == 0
-                && outputs@[i].capacity_spec() <= u32::MAX,
+        empty_bounded_outputs(outputs@),
     ensures
         final(state).mode == Mode::Done, final(state).length == 0, final(state).writer.valid(),
         final(state).wrap == 0, final(state).flags.0 & 1 != 0, final(state).flush == flush,
@@ -1034,9 +1024,7 @@ fn supplied_cross_frame_calls<'a>(
             retired.len() > 0 ==> total_out as nat == state.total as nat % (core::ffi::c_ulong::MAX as nat + 1),
             retired.len() + outputs.len() == supplied.len(),
             outputs@ == supplied.take(outputs.len() as int),
-            forall|i: int| 0 <= i < supplied.len() ==>
-                (#[trigger] supplied[i]).valid() && supplied[i].filled_spec() == 0
-                    && supplied[i].capacity_spec() <= u32::MAX,
+            empty_bounded_outputs(supplied),
             forall|i: int| 0 <= i < retired.len() ==> (#[trigger] retired@[i]).valid(),
             forall|i: int| 1 <= i < retired.len() ==>
                 same_storage(#[trigger] retired@[i], supplied[supplied.len() as int - i])
@@ -1679,9 +1667,7 @@ spec fn cross_phase_supply_valid(supply: CrossPhaseFrameSupply<'_>, frame: Store
     &&& supply.length <= u32::MAX
     &&& supply.outputs.len() == supply.offers.len()
     &&& offered_capacity(supply.outputs@, supply.offers@) >= supply.length
-    &&& forall|i: int| 0 <= i < supply.outputs.len() ==>
-        (#[trigger] supply.outputs@[i]).valid() && supply.outputs@[i].filled_spec() == 0
-            && supply.outputs@[i].capacity_spec() <= u32::MAX
+    &&& empty_bounded_outputs(supply.outputs@)
 }
 
 #[verifier::spinoff_prover]

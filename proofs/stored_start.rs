@@ -16,7 +16,6 @@ pub(crate) proof fn emitted_body(wire: Seq<u8>, bytes: Seq<u8>)
     let word = (a as u32) | (b as u32) << 8 | (c as u32) << 16 | (d as u32) << 24;
     let wide = word as u64;
     let encoded = crate::crc_word_specs::little_endian(wide, 8);
-    assert(encoded.len() == 8);
     assert forall|index: int| 0 <= index < 4 implies
         #[trigger] encoded[index] == wire[index] by {
         let i = index as u64;

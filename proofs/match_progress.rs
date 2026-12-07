@@ -39,11 +39,8 @@ pub(crate) proof fn repeat_split(history: Seq<u8>, distance: nat, first: nat, se
             let slot = first as int + j % (distance as int);
             if slot < distance {
                 lemma_small_mod(slot as nat, distance);
-                assert(suffix[j] == history[history.len() - distance + slot]);
             } else {
                 lemma_mod_sub_multiples_vanish(slot, distance as int);
-                assert(0 <= slot - distance < first);
-                assert(suffix[j] == prefix[slot - distance]);
             }
         }
     }
@@ -98,7 +95,6 @@ pub(crate) proof fn window_segment(
     assert forall|i: int| 0 <= i < source.len() implies
         #[trigger] bytes[i] == model::repeated(full, distance, source.len())[i] by {
         lemma_small_mod(i as nat, distance);
-        assert(full[full.len() - distance + i] == prior[prior.len() + current - distance + i]);
     }
     assert(bytes =~= model::repeated(full, distance, source.len()));
     repeat_split(history, distance, produced, source.len());

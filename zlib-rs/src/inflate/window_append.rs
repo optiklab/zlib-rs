@@ -68,7 +68,6 @@ pub(crate) fn append(
         proof! {
             if start_part.len() == 0 {
                 assert(copy::copy(middle, buffer@, 0, start_part@)) by {
-                    reveal(copy::copy);
                     assert(middle =~= middle.take(0) + start_part@ + middle.skip(0));
                     vstd::seq_lib::lemma_concat_associative(
                         middle.take(0), start_part@, middle.skip(0));

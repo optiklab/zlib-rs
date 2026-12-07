@@ -18,8 +18,6 @@ pub proof fn length_projection(total: nat, current: usize)
     ensures current as nat % 4294967296 == total % 4294967296,
 {
     let modulus = usize::MAX as int + 1;
-    assert(modulus == 4294967296 || modulus == 18446744073709551616);
-    assert(modulus == 4294967296 * (modulus / 4294967296));
     vstd::arithmetic::div_mod::lemma_mod_mod(
         total as int, 4294967296, modulus / 4294967296);
 }
