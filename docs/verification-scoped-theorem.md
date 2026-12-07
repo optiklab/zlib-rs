@@ -396,6 +396,16 @@ It does not replace the full results.
 
 ## Produce new evidence
 
+For current proof checks, use the
+[Cargo verification commands](../verus/README.md#run-the-current-proof-scope)
+from the repository root. Run both Windows targets. PowerShell scripts are
+not required for these checks.
+
+The procedure below describes the **recorded review snapshot**, not acceptance
+of an arbitrary current checkout. Its auditor requires an exact source
+inventory and predecessor record. The Cargo workspace refactor changes that
+inventory. Do not report the old audit as approval of the new layout.
+
 The runners are in `verus\experiments\scoped-zlib-review`.
 The commands use the source and build of the recorded Verus candidate.
 They also require the preceding result in `$prior`.

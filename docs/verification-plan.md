@@ -229,9 +229,11 @@ When a control changes both the implementation and its model, keep an
 independent RFC requirement fixed. Otherwise, both can agree on the same error.
 Equivalent paired changes must still pass.
 
-For the scoped result, use the runners in
-`verus\experiments\scoped-zlib-review` and the
+For current proofs, use the
+[Cargo commands](../verus/README.md#run-the-current-proof-scope) on both targets.
+The optional runners in `verus\experiments\scoped-zlib-review` support the
 [recorded reproduction procedure](verification-scoped-theorem.md#produce-new-evidence).
+Its snapshot-specific audit does not certify the Cargo refactor unchanged.
 Historical evidence paths in the original plan identify earlier records.
 Do not assume that those files remain inside the checkout.
 
