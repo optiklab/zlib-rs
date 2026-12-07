@@ -7,10 +7,6 @@ Read what the proofs require before planning more implementation work.
 **Current position:** The agreed smaller proof result is ready for independent
 review. Independent approval is still pending. The whole library is not verified.
 
-This is a shorter reading path through [the original plan](verification-plan-and-history.md).
-It reports the same project state, not new verification results. The original
-keeps the detailed experiment history and evidence references.
-
 ## 1. What is done
 
 The current result covers two specific decoder programs that call production
@@ -330,11 +326,6 @@ for production file locations and section-level RFC references.
 
 The results do not establish the absence of all exploitable bugs.
 The review must keep the actual proved scope separate from the whole-library target.
-
-This reading layout uses the public
-[`i-have-adhd` guidance](https://github.com/ayghri/i-have-adhd/blob/cac5dd3efd9edbc241056c5059e0d7cf6da89311/skills/i-have-adhd/SKILL.md):
-one next action, visible progress, short groups, and optional detail.
-The full experiment history remains in the original plan.
 
 **Next:** Open the
 [scoped proof assumptions](verification-scoped-theorem.md#required-memory-conditions).

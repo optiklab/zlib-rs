@@ -562,15 +562,3 @@ The following work remains outside this result:
 The result does not include another execution of all historical controls.
 It also does not include the full matrix of native tests.
 These omissions remain separate work.
-
-## Writing method
-
-This rewrite uses the strict guidance from
-[SimpleEnglish](https://github.com/AminBlg/SimpleEnglish/blob/300432a9e4c473229a7049ab61b8ca2522d9214c/skills/simple-english/SKILL.md).
-The guidance targets ASD-STE100 Issue 9.
-The prose uses short sentences, consistent terms, and explanations of technical names.
-
-The guidance summarizes, but does not replace, the official dictionary.
-Full compliance requires a review against that dictionary and the writing rules.
-No automated tool guarantees ASD-STE100 compliance.
-The official standard is available from [ASD-STEMG](https://www.asd-ste100.org/).
