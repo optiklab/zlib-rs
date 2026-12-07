@@ -140,6 +140,7 @@ spec fn match_record(record: Seq<bool>, before: Seq<u8>, after: Seq<u8>,
         && after == history::copied(before, offset as nat, count as nat)
 }
 
+#[verifier::rlimit(40)]
 fn decode_record(
     reader: &mut BitReader<'_>, writer: &mut Writer<'_>,
     record: Ghost<Seq<bool>>, tail: Ghost<Seq<bool>>, after: Ghost<Seq<u8>>,
@@ -254,6 +255,7 @@ fn decode_record(
     }
 }
 
+#[verifier::rlimit(40)]
 fn decode_payload(
     reader: &mut BitReader<'_>, writer: &mut Writer<'_>,
     payload: Ghost<Seq<bool>>, tail: Ghost<Seq<bool>>, after: Ghost<Seq<u8>>,

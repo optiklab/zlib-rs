@@ -152,6 +152,7 @@ spec fn header_output_bytes(
     }
 }
 
+#[verifier::rlimit(40)]
 fn supplied_header_exit_call<'a>(
     state: &mut State<'a>, ptr: *const u8, len: usize, start: Ghost<nat>,
     permission: Tracked<Option<&'a PointsToSlice<u8>>>, output: Writer<'a>,
@@ -2843,6 +2844,7 @@ fn resume_zlib_stored_outputs<'storage>(
 
 #[cfg(target_arch = "x86")]
 #[verifier::spinoff_prover]
+#[verifier::rlimit(40)]
 fn resume_zlib_stored_io_schedule<'storage>(
     stream: &mut stream::InflateStreamView<'_, 'storage>,
     ptr: *const u8, len: usize, start: Ghost<nat>, permission: Tracked<&'storage PointsToSlice<u8>>,
@@ -5289,6 +5291,7 @@ spec fn frame_cursor(state: &State<'_>, frame: StoredFrame, consumed: nat) -> bo
 }
 
 #[verifier::spinoff_prover]
+#[verifier::rlimit(40)]
 fn supplied_frame_call<'a>(
     state: &mut State<'a>, ptr: *const u8, len: usize, start: Ghost<nat>,
     permission: Tracked<Option<&'a PointsToSlice<u8>>>, output: Writer<'a>,
@@ -5610,6 +5613,7 @@ spec fn cursor_control(frames: Seq<StoredFrame>, offered: nat, length: nat, curs
 }
 
 #[verifier::spinoff_prover]
+#[verifier::rlimit(40)]
 proof fn control_history_cursor(
     frames: Seq<StoredFrame>, offered: nat, length: nat, capacity: nat, flush: crate::InflateFlush,
 )
@@ -5817,6 +5821,7 @@ proof fn history_cursor_suffix(frames: Seq<StoredFrame>, offered: nat, capacity:
     }
 }
 
+#[verifier::rlimit(40)]
 proof fn control_history_prefix(
     frames: Seq<StoredFrame>, offered: nat, length: nat, capacity: nat, flush: crate::InflateFlush,
 )

@@ -191,6 +191,7 @@ impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
                 final(self).state.bit_writer.pending.bytes(),
                 final(self).state.status == Status::Finish && old(self).state.status != Status::Finish),
     ))]
+    #[cfg_attr(verus_keep_ghost, verifier::rlimit(40))]
     pub(super) unsafe fn deflate_stored_raw_controller(
         &mut self,
         flush: i8,

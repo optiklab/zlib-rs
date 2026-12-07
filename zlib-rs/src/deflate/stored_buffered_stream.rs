@@ -191,6 +191,7 @@ impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
                     destination_start@, (old(self).avail_out - final(self).avail_out) as nat))
                     + final(self).state.bit_writer.stream_bits(), result),
     ))]
+    #[cfg_attr(verus_keep_ghost, verifier::rlimit(40))]
     pub(super) unsafe fn emit_stored_buffered_input(
         &mut self,
         no_flush: bool,

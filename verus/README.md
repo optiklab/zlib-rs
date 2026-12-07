@@ -68,15 +68,16 @@ attaches contracts to ordinary Rust functions. Code under
 `#[cfg(verus_keep_ghost)]` supplies proof-only information.
 Normal Rust builds exclude that information.
 
-The [runtime workspace](../Cargo.toml) excludes the `verus` package.
-The [proof package](Cargo.toml) has its own dependency graph and lockfile.
-Building the library with ordinary Cargo does not require the verifier and
-does not perform formal verification.
+The [workspace](../Cargo.toml) includes the [proof package](Cargo.toml).
+Its `package.metadata.verus.verify` setting enables Cargo-Verus verification.
+The runtime library does not depend on `vstd`. Ordinary Cargo builds exclude
+the proof root and do not require the verifier or perform formal verification.
+Workspace builds can still compile the erased `vstd` dependency.
 
 **Same source does not mean whole-library coverage.** Only imported modules,
 enabled target configurations, and selected proof programs belong to a given
-proof root. The experiment runner extends a frozen copy of that root with
-the requested proof programs.
+proof root. The default `scoped` feature imports the composed proof programs
+directly. No generated root or PowerShell runner is needed.
 
 Proof-root adapters such as [c_api.rs](c_api.rs) and [crc32.rs](crc32.rs)
 support these imports. They do not prove the full C ABI or hardware dispatch.
@@ -90,7 +91,7 @@ support these imports. They do not prove the full C ABI or hardware dispatch.
 | [zlib-rs/src](../zlib-rs/src) | Production decoder, encoder, checksum, and memory-management code. Verification annotations live with the relevant functions. |
 | [specs](../specs) | Mathematical definitions of formats, results, internal data, and state relations. |
 | [proofs](../proofs) | Lemmas, independent properties, and connections between specifications and implementation contracts. |
-| [verus/lib.rs](lib.rs) | The base proof root and its explicit source imports. |
+| [verus/lib.rs](lib.rs) | The checked-in proof root, including the default scoped compositions. |
 | [verus/experiments](experiments) | Proof programs, ownership experiments, and runners for selected combinations of production functions. |
 
 Directory contents are not a coverage claim. Some experiments investigate a
@@ -137,20 +138,18 @@ If prose differs from a source contract, use the contract as the exact proof sta
 
 ## Run the current proof scope
 
-Use [verify-slice-writer.ps1](experiments/verify-slice-writer.ps1) with
-`-StoredDecoderRecycling`. Despite the filename, this option enables the
-accumulated ownership, State, streaming, and scoped zlib proof programs.
-It is not a request to verify only the slice writer.
+Run `cargo verus verify` from the repository root after the one-time setup
+below. The default features include the accumulated ownership, State,
+streaming, and scoped zlib proof programs.
 
 ### Prerequisites
 
 | Requirement | Configuration |
 |---|---|
-| Shell | PowerShell 7 on Windows. |
 | Verus candidate | A compatible modified Verus/vstd checkout and build, based on `bb65579233a294e19c1fea003f22c324bc8f498a`. An unchanged upstream release is not a substitute. |
-| Rust | The candidate runner uses `1.100.0-x86_64-pc-windows-msvc`. |
+| Rust | `1.100.0-x86_64-pc-windows-msvc`, with `rustc-dev` and `llvm-tools`. |
 | Targets and linker | Both `i686-pc-windows-msvc` and `x86_64-pc-windows-msvc`, with their Windows MSVC build tools. |
-| Solver | Z3 4.16.0, supplied through `-Solver`. |
+| Solver | Z3 4.16.0, selected with `VERUS_Z3_PATH`. |
 
 The candidate includes dynamic slice permissions and related pointer, copy,
 iterator, and feature-detection contracts. Those changes enlarge the trusted
@@ -159,73 +158,83 @@ boundary and require independent review. The
 
 The commands require an existing compatible candidate checkout and build.
 This repository does not install that toolchain for you.
-Keep the verifier executables and proof libraries from the same candidate build.
+Keep `cargo-verus`, `verus`, and `rust_verify` from the same candidate build.
+Cargo builds the matching proof libraries for the selected target from source;
+it does not need a separate prebuilt x86 `vstd.vir`.
 
-`-BuildDirectory` is the directory containing these layouts:
+### One-time setup
 
-| Subdirectory | Contents used by the runner |
-|---|---|
-| `release` | Host `verus.exe`, `rust_verify.exe`, and x64 proof libraries. |
-| `i686-pc-windows-msvc\release` | x86 proof libraries, including `vstd.vir`, the required `.rlib` files, and macro libraries. |
-
-The runner calls the verifier by its full path. It does not require `verus`
-on PATH. It selects the Rust toolchain and the proof libraries for each target.
-
-The nested [Cargo manifest](Cargo.toml), [toolchain file](rust-toolchain.toml),
-and [verify.ps1](verify.ps1) describe a separate official-release configuration.
-That configuration uses Rust 1.99.1 and the pinned Verus release
-`0.2026.11.02.8bf68ee`. A plain Cargo-Verus invocation of that package does not
-enable the composed experiment scope described here.
-
-### Unrestricted proof run
-
-Run the following from the repository root.
-Replace the example tool paths with your candidate checkout, build, and solver.
-Choose an output directory outside the repository.
+1. Put the candidate's host binaries on PATH. Select its Rust compiler and
+   solver. For example, in a Windows PowerShell terminal:
 
 ```powershell
-$ErrorActionPreference = 'Stop'
-$candidate = 'C:\tools\verus-candidate'
-$build = Join-Path $candidate 'source\target-verus'
-$solver = 'C:\tools\z3.exe'
-$output = Join-Path 'C:\verification-output\zlib-rs' `
-    ([guid]::NewGuid().ToString('N'))
-
-foreach ($target in 'i686-pc-windows-msvc', 'x86_64-pc-windows-msvc') {
-    & .\verus\experiments\verify-slice-writer.ps1 `
-        -VerusRoot $candidate `
-        -BuildDirectory $build `
-        -Solver $solver `
-        -EvidenceDirectory (Join-Path $output $target) `
-        -Target $target `
-        -Rlimit 40 `
-        -StoredDecoderRecycling
-
-    if ($LASTEXITCODE -ne 0) { throw "Verification failed for $target" }
-}
+$env:PATH = 'C:\tools\verus-candidate\source\target-verus\release;' + $env:PATH
+$env:RUSTUP_TOOLCHAIN = '1.100.0-x86_64-pc-windows-msvc'
+$env:VERUS_Z3_PATH = 'C:\tools\z3.exe'
+$env:CARGO_TARGET_DIR = 'C:\verification-output\zlib-rs-target'
 ```
 
-This runs the enabled proof root without module/function restrictions.
-The runner uses `--no-cheating`, compiles a runtime fixture, and executes it.
-Do not edit source while it runs.
+2. Copy [config.verus.example.toml](../.cargo/config.verus.example.toml) to
+   `.cargo\config.toml`. Set its `vstd` path to the candidate's `source\vstd`
+   directory. Merge the setting if you already have a Cargo configuration.
+   The local file is ignored by Git.
+3. Check `verus --version`, `cargo verus --help`, and the selected solver's
+   version before running the proofs.
 
-For each target, require a verification summary with zero errors and a
-successful verifier exit code. The runtime fixture must also exit successfully.
-The number of proved obligations is not a coverage percentage.
+The source override is necessary: the manifest's upstream revision does not
+contain the local trusted extensions. Without the matching override, the
+scoped proof must fail rather than silently use different models.
+No upstream merge is required.
 
-The runner writes `stdout.log`, `stderr.log`, and `results.json` beneath the
-selected output directory. These are generated outputs, not files that a reader
-must obtain from someone else's machine to understand this repository.
-Use a new directory for each attempt.
+Cargo updates `Cargo.lock` when applying the local patch. Keep those
+local-source lockfile changes out of commits; the tracked lockfile describes
+the portable upstream dependency graph for ordinary builds.
+
+### Unrestricted proof runs
+
+On a Windows x64 host, run these commands from the repository root:
+
+```powershell
+cargo verus verify
+cargo verus verify --target i686-pc-windows-msvc
+```
+
+The first command checks the host scope. **The second command is required
+for the composed zlib theorems.** Do not disable the default features.
+The heavier functions carry the solver budget previously supplied by the
+runner (`rlimit(40)`); no resource-budget argument is needed.
+
+For stricter assumption checking, use this form for each target:
+
+```powershell
+cargo verus verify --fwd-verus-args-to roots --target x86_64-pc-windows-msvc -- --no-cheating
+cargo verus verify --fwd-verus-args-to roots --target i686-pc-windows-msvc -- --no-cheating
+```
+
+Forward `--no-cheating` only to roots: `vstd` contains trusted specifications
+and cannot be checked with that flag. This does not disable dependency
+verification.
+
+Require zero errors and a successful command exit. On a fresh build, inspect
+every verification summary, including dependencies. The root must report
+nonzero verified obligations; "nothing to verify" is not success.
+Cargo can reuse successful
+checks; use a new `CARGO_TARGET_DIR` when you need fresh results. Do not edit
+source during a run. Counts are not coverage percentages.
+
+`cargo verus verify` checks proofs; it does not execute runtime fixtures,
+run mutation controls, or produce a review archive. Those are separate checks.
 
 ### Focused development is not full verification
 
-For a faster check of one module, use the same runner parameters with
-`-Focused -Module stored_allocator_cases` on the x86 target.
-Such a result covers only the selected module.
+For a faster check of one function or module, use `cargo verus focus`:
 
-Before reporting success for the full selected scope, remove `-Focused` and
-rerun the unrestricted command. Do not use `-ConsumerOnly` for that claim.
+```powershell
+cargo verus focus -p zlib-rs-verification --target i686-pc-windows-msvc -- --verify-module stored_stream_cases
+```
+
+Before reporting success for the selected scope, rerun unrestricted
+`cargo verus verify` on both targets.
 Do not disable lifetime checks or add assumptions to bypass missing proofs.
 
 ## Additional checks
@@ -245,11 +254,23 @@ following tasks:
 A compiler error, unsupported feature, or solver timeout is not a successful
 negative control. A command that selects zero tests is not a native test result.
 
-A proof-root run alone is not the complete review qualification.
-The audit additionally requires the relevant predecessor evidence.
-A fresh clone does not contain those generated inputs.
-See the [review procedure](../docs/verification-scoped-theorem.md#produce-new-evidence)
-for the full sequence and required inputs.
+A proof-root run alone is not complete review qualification. The existing
+auditor is tied to its recorded source inventory and predecessor evidence;
+it does not certify the Cargo refactor unchanged. See the
+[review procedure](../docs/verification-scoped-theorem.md#produce-new-evidence).
+
+The scripts remain for optional snapshot, runtime-fixture, mutation-control,
+and archive work, not normal verification. In particular,
+[verify-slice-writer.ps1](experiments/verify-slice-writer.ps1) still supports
+those snapshot consumers.
+
+The obsolete official-release runner and control script are removed.
+They cannot check the current sources, which require the candidate's trusted
+extensions. Their original versions remain in Git history.
+
+[CI](../.github/workflows/verus.yml) runs native regressions, not formal proofs.
+Automated scoped-proof CI still needs a way to provision the matching modified
+verifier and `vstd`. A green native job is not a Verus verification result.
 
 ### Ordinary Rust checks
 

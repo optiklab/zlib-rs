@@ -230,6 +230,7 @@ spec fn frame_payload_consumed(consumed: nat) -> nat {
 }
 
 #[verifier::spinoff_prover]
+#[verifier::rlimit(40)]
 fn supplied_cross_phase_frame_schedule<'a>(
     state: &mut State<'a>, ptr: *const u8, length: usize, start: Ghost<nat>,
     permission: Tracked<&'a PointsToSlice<u8>>, frame: Ghost<StoredFrame>,
@@ -418,6 +419,7 @@ spec fn header_written(header_payload: usize, output: Writer<'_>) -> nat {
 }
 
 #[verifier::spinoff_prover]
+#[verifier::rlimit(40)]
 fn supplied_body_calls<'a>(
     state: &mut State<'a>, ptr: *const u8, start: Ghost<nat>,
     permission: Tracked<&'a PointsToSlice<u8>>, length: usize, header_payload: usize,
@@ -915,6 +917,7 @@ spec fn cross_frame_capacity(outputs: Seq<Writer<'_>>, offers: Seq<u32>) -> int
 }
 
 #[verifier::spinoff_prover]
+#[verifier::rlimit(40)]
 fn supplied_cross_frame_calls<'a>(
     state: &mut State<'a>, ptr: *const u8, len: usize, start: Ghost<nat>,
     permission: Tracked<&'a PointsToSlice<u8>>, frames: Ghost<Seq<StoredFrame>>,
@@ -1201,6 +1204,7 @@ struct RecycledStream<'a> {
 }
 
 #[verifier::spinoff_prover]
+#[verifier::rlimit(40)]
 fn recycled_complete_calls<'a, 'b>(
     state: State<'a>, ptr: *const u8, len: usize, start: Ghost<nat>,
     permission: Tracked<PointsToSlice<u8>>, output_ptr: *mut u8, capacity: usize,
@@ -1681,6 +1685,7 @@ spec fn cross_phase_supply_valid(supply: CrossPhaseFrameSupply<'_>, frame: Store
 }
 
 #[verifier::spinoff_prover]
+#[verifier::rlimit(40)]
 fn supplied_cross_phase_history_calls<'a>(
     state: &mut State<'a>, ptr: *const u8, len: usize, start: Ghost<nat>,
     permission: Tracked<&'a PointsToSlice<u8>>, frames: Ghost<Seq<StoredFrame>>,

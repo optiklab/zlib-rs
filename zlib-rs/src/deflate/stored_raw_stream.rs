@@ -122,6 +122,7 @@ impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
                     mut_ref_future(output@).values(destination_start@, (old(self).avail_out - final(self).avail_out) as nat)
                         + final(self).state.bit_writer.pending.bytes(), end, used, last),
     ))]
+    #[cfg_attr(verus_keep_ghost, verifier::rlimit(40))]
     pub(super) unsafe fn deflate_stored_raw(
         &mut self,
         finish: bool,

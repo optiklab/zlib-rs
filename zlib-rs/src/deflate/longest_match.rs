@@ -431,6 +431,7 @@ pub(super) fn longest_match_slow(state: &State, cur_match: u16) -> (usize, u16) 
             || (SLOW && result == (clamped_initial(state), state.match_start))
             || found_match(state, result.0, result.1),
 ))]
+#[cfg_attr(verus_keep_ghost, verifier::rlimit(40))]
 fn longest_match_help<const SLOW: bool>(state: &State, mut cur_match: u16) -> (usize, u16) {
     let mut match_start = state.match_start;
 

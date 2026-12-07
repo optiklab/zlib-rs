@@ -434,7 +434,6 @@ if ($StoredStream) {
     Copy-Item -LiteralPath (Join-Path $repo 'verus\c_api.rs') -Destination (Join-Path $source 'verus')
 }
 Copy-Item -LiteralPath (Join-Path $repo 'verus\crc32.rs') -Destination (Join-Path $source 'verus')
-Copy-Item -LiteralPath (Join-Path $repo 'verus\verify.ps1') -Destination (Join-Path $source 'verus')
 Copy-Item -LiteralPath $PSCommandPath -Destination $EvidenceDirectory
 $originalRoot = [IO.File]::ReadAllText((Join-Path $repo 'verus\lib.rs'))
 $proofRoot = $originalRoot

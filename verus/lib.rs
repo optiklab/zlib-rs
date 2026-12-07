@@ -1,6 +1,7 @@
 //! Same-source proof root. Only the modules explicitly imported here are covered.
-#![feature(proc_macro_hygiene)]
-#![feature(cfg_eval)]
+#![cfg_attr(rustfmt, rustfmt::skip)]
+#![cfg(verus_keep_ghost)]
+#![cfg_attr(verus_keep_ghost, feature(proc_macro_hygiene, cfg_eval))]
 
 #[path = "../zlib-rs/src/return_code.rs"]
 mod return_code;
@@ -24,8 +25,22 @@ mod reset_config;
 mod reset_state;
 #[path = "../zlib-rs/src/inflate/dictionary.rs"]
 mod dictionary;
+#[cfg(not(feature = "scoped"))]
 #[path = "../zlib-rs/src/deflate/window/owned.rs"]
 mod encoder_window_owned;
+#[cfg(feature = "scoped")]
+mod encoder_window_owned {
+    include!("../zlib-rs/src/deflate/window/owned.rs");
+    mod raw_input {
+        include!("../zlib-rs/src/deflate/window/raw_input.rs");
+    }
+    mod input_tail {
+        include!("../zlib-rs/src/deflate/window/input_tail.rs");
+    }
+    mod raw_output {
+        include!("../zlib-rs/src/deflate/window/raw_output.rs");
+    }
+}
 #[cfg(target_arch = "x86")]
 #[path = "../zlib-rs/src/deflate/compare256.rs"]
 mod encoder_compare256;
@@ -732,3 +747,70 @@ mod window_metadata;
 mod window_metadata_proofs;
 #[path = "../specs/window_metadata.rs"]
 mod window_metadata_specs;
+
+#[cfg(feature = "scoped")]
+#[path = "experiments/slice_writer.rs"]
+#[rustfmt::skip]
+mod slice_writer_experiment;
+#[cfg(feature = "scoped")]
+#[path = "../zlib-rs/src/weak_slice/parts.rs"]
+mod weak_slice;
+#[cfg(feature = "scoped")]
+#[path = "../zlib-rs/src/cpu_features.rs"]
+mod cpu_features;
+#[cfg(feature = "scoped")]
+#[path = "../zlib-rs/src/inflate/writer/owned.rs"]
+mod writer_owned;
+#[cfg(feature = "scoped")]
+#[path = "../zlib-rs/src/inflate/window/owned.rs"]
+mod window_owned;
+#[cfg(feature = "scoped")]
+#[path = "experiments/writer_owner_cases.rs"]
+#[rustfmt::skip]
+mod writer_owner_cases;
+#[cfg(feature = "scoped")]
+#[path = "experiments/window_owner_cases.rs"]
+#[rustfmt::skip]
+mod window_owner_cases;
+#[cfg(feature = "scoped")]
+#[path = "experiments/gzip_string_cases.rs"]
+#[rustfmt::skip]
+mod gzip_string_cases;
+#[cfg(feature = "scoped")]
+#[path = "experiments/header_storage_cases.rs"]
+#[rustfmt::skip]
+mod header_storage_cases;
+#[cfg(feature = "scoped")]
+#[path = "experiments/stored_direct_header_cases.rs"]
+#[rustfmt::skip]
+mod stored_direct_header_cases;
+#[cfg(feature = "scoped")]
+#[path = "c_api.rs"]
+#[rustfmt::skip]
+mod c_api;
+#[cfg(feature = "scoped")]
+#[path = "../zlib-rs/src/allocate/callbacks.rs"]
+mod allocate;
+#[cfg(feature = "scoped")]
+#[path = "../zlib-rs/src/deflate/output_cursor.rs"]
+mod output_cursor;
+#[cfg(feature = "scoped")]
+#[path = "../zlib-rs/src/deflate/raw_input.rs"]
+mod raw_input;
+#[cfg(feature = "scoped")]
+#[path = "../zlib-rs/src/deflate/input_tail.rs"]
+mod input_tail;
+#[cfg(feature = "scoped")]
+#[path = "experiments/stored_stream_cases.rs"]
+#[rustfmt::skip]
+mod stored_stream_cases;
+#[cfg(feature = "scoped")]
+use encoder_window_owned as encoder_window;
+#[cfg(feature = "scoped")]
+#[path = "experiments/raw_input_copy_cases.rs"]
+#[rustfmt::skip]
+mod raw_input_copy_cases;
+#[cfg(feature = "scoped")]
+#[path = "experiments/raw_window_input_cases.rs"]
+#[rustfmt::skip]
+mod raw_window_input_cases;

@@ -164,6 +164,7 @@ impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
                 mut_ref_future(output@).values(destination_start@, (old(self).avail_out - final(self).avail_out) as nat),
                 final(self).state.block_start as int, (old(self).avail_in - final(self).avail_in) as nat, result),
     ))]
+    #[cfg_attr(verus_keep_ghost, verifier::rlimit(40))]
     pub(super) unsafe fn emit_stored_direct_batch(
         &mut self,
         minimum: usize,

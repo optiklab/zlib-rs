@@ -274,6 +274,7 @@ pub proof fn combine_reductions(a: int, b: int, reduced_a: u64, reduced_b: u64)
     lemma_fundamental_div_mod(b, 65521);
 }
 
+#[verifier::rlimit(40)]
 pub proof fn combine_formula(first: u32, second: u32, len: u64, rem: u64, a: u64, b: u64)
     requires specs::canonical(first), specs::canonical(second),
         rem as int == len as int % 65521,

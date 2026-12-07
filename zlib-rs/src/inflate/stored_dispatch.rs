@@ -295,6 +295,7 @@ impl State<'_> {
             },
     ))]
     #[cfg_attr(verus_keep_ghost, verifier::spinoff_prover)]
+    #[cfg_attr(verus_keep_ghost, verifier::rlimit(40))]
     pub(super) fn dispatch_stored_modes(&mut self, entry_mode: Mode) -> TypeStep {
         let mut mode = entry_mode;
         #[cfg(verus_keep_ghost)]

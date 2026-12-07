@@ -4,17 +4,23 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
-[workspace]
-
 [lib]
 path = "lib.rs"
+test = false
+doctest = false
+bench = false
+
+[features]
+default = ["std", "scoped"]
+std = []
+scoped = []
 
 [dependencies]
-vstd = { git = "https://github.com/verus-lang/verus", rev = "8bf68ee741df833ea5d0fe6a2255126fdea87e47" }
+vstd = { git = "https://github.com/verus-lang/verus", rev = "bb65579233a294e19c1fea003f22c324bc8f498a" }
 
 [package.metadata.verus]
 verify = true
 fmt-as-rust = true
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)', 'cfg(feature, values("ZLIB_DEBUG"))'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)', 'cfg(rustfmt)', 'cfg(feature, values("ZLIB_DEBUG", "avx512", "__internal-fuzz-disable-checksum"))'] }

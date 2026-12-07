@@ -107,6 +107,7 @@ pub(crate) fn append(
                 .skip(*old(have) as int + input.len() as int - *final(have)),
         *final(checksum) as int == crate::specs::scalar_update(*old(checksum), input@),
 ))]
+#[cfg_attr(verus_keep_ghost, verifier::rlimit(40))]
 pub(crate) fn append_adler(
     buffer: &mut [u8],
     have: &mut usize,
