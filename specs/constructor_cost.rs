@@ -7,6 +7,7 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 section 3.2.2: Table-construction helper recording a sorted symbol and its remaining length counts.
 pub(crate) open spec fn source_at(lengths: Seq<u16>, original: Seq<u16>, work: Seq<u16>,
     position: nat) -> source::Opening
     recommends position < work.len(), work[position as int] < lengths.len(),
@@ -18,6 +19,7 @@ pub(crate) open spec fn source_at(lengths: Seq<u16>, original: Seq<u16>, work: S
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Identify the first symbol that opens an implementation subtable for a canonical prefix.
 pub(crate) open spec fn first_source(lengths: Seq<u16>, original: Seq<u16>, work: Seq<u16>,
     root: nat, max: nat, position: nat) -> bool {
     original.len() == 16 && position < work.len() && work[position as int] < lengths.len()
@@ -27,6 +29,7 @@ pub(crate) open spec fn first_source(lengths: Seq<u16>, original: Seq<u16>, work
             source_at(lengths, original, work, position))
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Charge implementation subtable space only to its first source symbol.
 pub(crate) open spec fn source_cost(lengths: Seq<u16>, original: Seq<u16>, work: Seq<u16>,
     root: nat, max: nat, position: nat) -> nat {
     if first_source(lengths, original, work, root, max, position) {
@@ -35,6 +38,7 @@ pub(crate) open spec fn source_cost(lengths: Seq<u16>, original: Seq<u16>, work:
     } else { 0 }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Sum implementation subtable costs over processed symbols.
 pub(crate) open spec fn prefix_cost(lengths: Seq<u16>, original: Seq<u16>, work: Seq<u16>,
     root: nat, max: nat, processed: nat) -> nat
     decreases processed,
@@ -46,12 +50,14 @@ pub(crate) open spec fn prefix_cost(lengths: Seq<u16>, original: Seq<u16>, work:
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Compute implementation root and subtable space through the candidate symbol.
 pub(crate) open spec fn candidate_extent(lengths: Seq<u16>, original: Seq<u16>, work: Seq<u16>,
     root: nat, max: nat, position: nat) -> nat {
     h::capacity(root) as nat + prefix_cost(lengths, original, work, root, max, position + 1)
 }
 
 // Removing a page preserves its source cost, not the physical placement of other pages.
+// DEFLATE RFC 1951 section 3.2.2: Relate allocated implementation pages to their first processed source symbols.
 pub(crate) open spec fn certificate(lengths: Seq<u16>, original: Seq<u16>, work: Seq<u16>,
     root: nat, max: nat, processed: nat, regions: Seq<Option<pages::Page>>,
     openings: Seq<Option<source::Opening>>) -> bool {

@@ -14,18 +14,24 @@ pub(super) struct StoredFrame {
     pub last: bool,
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block sequences and BFINAL).
+// Models valid stored bodies with no final flag before the last frame in the sequence.
 pub(super) open spec fn frames_valid(frames: Seq<StoredFrame>) -> bool {
     forall|i: int| 0 <= i < frames.len() ==>
         crate::stored_block_specs::body((#[trigger] frames[i]).body, frames[i].payload)
         && (i + 1 < frames.len() ==> !frames[i].last)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block sequences and BFINAL).
+// Concatenates the uncompressed payload bytes of the stored-block sequence.
 pub(super) open spec fn payloads(frames: Seq<StoredFrame>) -> Seq<u8>
     decreases frames.len(),
 {
     if frames.len() == 0 { Seq::empty() } else { payloads(frames.drop_last()) + frames.last().payload }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block sequences and BFINAL).
+// Concatenates aligned stored headers and bodies in stream order.
 pub(super) open spec fn wire_bits(frames: Seq<StoredFrame>) -> Seq<bool>
     decreases frames.len(),
 {
@@ -37,10 +43,15 @@ pub(super) open spec fn wire_bits(frames: Seq<StoredFrame>) -> Seq<bool>
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block sequences and BFINAL).
+// Models completion as a nonempty frame sequence whose last frame sets BFINAL.
 pub(super) open spec fn finished(frames: Seq<StoredFrame>) -> bool {
     frames.len() > 0 && frames.last().last
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block sequences and BFINAL).
+// Internal trace helper: extracts window, input, and output positions after a given number of
+// steps.
 spec fn positions(trace: Seq<StoredDirectStep>, n: nat, start: int) -> (int, nat, nat) {
     if n == 0 { (start, 0, 0) }
     else { (trace[n - 1].window_end, trace[n - 1].input_end, trace[n - 1].output_end) }
@@ -135,6 +146,9 @@ proof fn concatenate_frames(left: Seq<StoredFrame>, right: Seq<StoredFrame>)
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block sequences and BFINAL).
+// Relates accepted input to block payloads and queued bytes, and relates encoded bits to emitted
+// and pending output.
 pub(super) open spec fn history_valid(
     frames: Seq<StoredFrame>, accepted: Seq<u8>, emitted: Seq<bool>,
     pending: Seq<bool>, queued: Seq<u8>, done: bool,

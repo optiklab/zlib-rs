@@ -48,16 +48,24 @@ pub(crate) struct BitWriter<'a> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> BitWriter<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal bit-writer invariant: bounded counters, valid pending storage, and a valid cached
+    // bit suffix.
     pub(crate) open spec fn valid(&self) -> bool {
         self.pending.valid() && self.bits_valid <= 64 && self.bits_used <= 8
             && bits::cached_suffix(self.bit_buffer, self.bits_valid, Seq::<bool>::empty())
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Models the emitted byte bits followed by the buffered bits in output order.
     pub(crate) open spec fn stream_bits(&self) -> Seq<bool> {
         bits::input_bits(self.pending.bytes()) + bits::buffered_bits(self.bit_buffer, self.bits_valid)
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal frame condition: preserves pending-buffer address, capacity, ownership, release
+    // state, and output offset.
     pub(crate) open spec fn same_storage(&self, before: &Self) -> bool {
         self.pending.pointer_spec() == before.pending.pointer_spec()
             && self.pending.capacity_spec() == before.pending.capacity_spec()

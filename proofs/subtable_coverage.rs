@@ -269,6 +269,8 @@ pub proof fn wire_root_no_revisit(lengths: Seq<u16>, counts: Seq<u16>,
     no_root_revisit(lengths, counts, first, second, third, root);
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.2 (canonical Huffman codes).
+// Internal subtable fixture: two length-two codes and four length-three codes.
 pub open spec fn fixture_counts() -> Seq<u16> {
     Seq::new(16, |level: int| if level == 2 { 2u16 }
         else if level == 3 { 4u16 } else { 0u16 })

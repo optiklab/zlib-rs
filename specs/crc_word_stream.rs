@@ -3,6 +3,7 @@ use vstd::prelude::*;
 
 verus! {
 
+// gzip RFC 1952 section 8 (non-normative): CRC adapter helper expanding a native word in the chosen host byte order.
 pub open spec fn native_bytes(value: usize, width: nat, little: bool) -> Seq<u8>
     recommends width <= 8,
 {
@@ -10,6 +11,7 @@ pub open spec fn native_bytes(value: usize, width: nat, little: bool) -> Seq<u8>
     if little { bytes } else { bytes.reverse() }
 }
 
+// gzip RFC 1952 section 8 (non-normative): CRC adapter helper concatenating bytes from native words.
 pub open spec fn words_bytes(words: Seq<usize>, width: nat, little: bool) -> Seq<u8>
     recommends width <= 8,
     decreases words.len(),
@@ -21,11 +23,13 @@ pub open spec fn words_bytes(words: Seq<usize>, width: nat, little: bool) -> Seq
     }
 }
 
+// gzip RFC 1952 section 8 (non-normative): CRC optimization helper reading a lane seed, with zero outside the sequence.
 pub open spec fn lane_at(lanes: Seq<u32>, index: int) -> u32 {
     if 0 <= index < lanes.len() { lanes[index] } else { 0 }
 }
 
 // Each lane seed is shifted through its own word and all following words.
+// gzip RFC 1952 section 8 (non-normative): CRC optimization helper combining shifted lane seeds by XOR.
 pub open spec fn lane_terms(lanes: Seq<u32>, count: nat, width: nat, index: nat) -> u32
     decreases count - index,
 {

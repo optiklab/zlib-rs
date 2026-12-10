@@ -6,6 +6,30 @@ arithmetic from RFC 1951, version 1.3.
 Independent human review of requirement/model fidelity is **outstanding**.
 Proof success does not establish that the RFC was interpreted correctly.
 
+## Reading the RFC comments
+
+Each `spec fn` has a nearby comment with the format, RFC number, section,
+and property that it models. This includes specification helpers in production
+source files, proof files, and experiments.
+
+| Format | Reference |
+|---|---|
+| zlib | [RFC 1950, version 3.3](https://www.rfc-editor.org/rfc/rfc1950.html) |
+| DEFLATE | [RFC 1951, version 1.3](https://www.rfc-editor.org/rfc/rfc1951.html) |
+| gzip | [RFC 1952, version 4.3](https://www.rfc-editor.org/rfc/rfc1952.html) |
+
+Comments distinguish format rules from internal properties, such as ownership,
+buffer capacity, and call scheduling. A related RFC section gives context for
+an internal property. It does not make that property an RFC requirement.
+Format-neutral ownership and allocator specifications explicitly state that
+the RFCs have no corresponding requirement.
+
+An RFC reference is not a claim of full section coverage or successful
+verification. Fixtures, restricted models, and experiments retain their stated
+limits. The imports in `verus/lib.rs` define the default verification scope.
+
+## Model notes and historical results
+
 The internal `encoder_symbols.rs` model describes SymBuf's three-byte records
 (little-endian distance plus literal/length byte), not emitted RFC bytes.
 An independent roundtrip theorem fixes that layout. Actual reset/literal

@@ -18,6 +18,9 @@ pub(crate) struct HashHead<'a, const N: usize> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a, const N: usize> HashHead<'a, N> {
+    // RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+    // Internal ownership and initialization invariant for the hash-head array. Its size and
+    // alignment are not RFC requirements.
     pub closed spec fn valid(&self) -> bool {
         256 <= N <= 65536 && N % 64 == 0
             && self.permission@.current().well_formed()
@@ -25,15 +28,26 @@ impl<'a, const N: usize> HashHead<'a, N> {
             && self.permission@.current().len() == N
             && self.permission@.current().initialized(0, N as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+    // Internal model of the hash-head array address.
     pub closed spec fn pointer_spec(&self) -> *mut [u16; N] { self.ptr }
+    // RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+    // Internal permission view of hash-head memory cells.
     pub closed spec fn contents(&self) -> Seq<MemContents<u16>> {
         self.permission@.current().view().contents
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+    // Internal sequence of initialized hash-head values.
     pub closed spec fn values(&self) -> Seq<u16> {
         self.permission@.current().values(0, N as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+    // Internal distinction between owned and borrowed hash-head storage.
     pub closed spec fn owns_storage(&self) -> bool { self.permission@.owned() }
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+    // Internal permission returned for borrowed storage on release, or no borrowed permission for
+    // owned storage.
     pub closed spec fn released(&self) -> Option<SliceData<u16>> {
         self.permission@.released()
     }

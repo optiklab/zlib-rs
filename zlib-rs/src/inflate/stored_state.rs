@@ -9,6 +9,9 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 verus! {
 impl State<'_> {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+    // Internal frame condition: preserves state outside stored-block control, reader, writer,
+    // flags, and table descriptors.
     pub(super) open spec fn same_non_stored_control_context(&self, before: &Self) -> bool {
         &&& self.wbits == before.wbits
         &&& self.wrap == before.wrap
@@ -41,16 +44,22 @@ impl State<'_> {
         &&& self.total_allocation_size == before.total_allocation_size
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+    // Internal frame condition: also preserves parser mode and error state during table work.
     pub(super) open spec fn same_non_stored_table_context(&self, before: &Self) -> bool {
         self.same_non_stored_control_context(before)
             && self.mode == before.mode && self.error_message == before.error_message
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+    // Internal frame condition: also preserves literal/length and distance table descriptors.
     pub(super) open spec fn same_non_stored_context(&self, before: &Self) -> bool {
         self.same_non_stored_table_context(before)
             && self.len_table == before.len_table && self.dist_table == before.dist_table
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+    // Internal frame condition: also preserves flags during stored-block I/O.
     pub(super) open spec fn same_non_stored_io(&self, before: &Self) -> bool {
         self.same_non_stored_context(before) && self.flags.0 == before.flags.0
     }

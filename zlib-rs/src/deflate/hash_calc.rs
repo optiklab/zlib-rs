@@ -12,6 +12,8 @@ use super::state::HashCalcVariant;
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal hash input: assembles a four-byte little-endian word, not a wire-format field.
 pub(super) open spec fn standard_word(window: Seq<u8>, position: usize) -> u32 {
     (window[position as int] as int
         + 256 * window[position as int + 1] as int
@@ -20,6 +22,9 @@ pub(super) open spec fn standard_word(window: Seq<u8>, position: usize) -> u32 {
 }
 
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal frame condition: preserves hash-buffer addresses, capacity, ownership, and release
+// state.
 pub(super) open spec fn hash_storage(before: &State, after: &State) -> bool {
     after.head.valid() && after.prev.valid()
         && after.head.pointer_spec() == before.head.pointer_spec()
@@ -31,6 +36,8 @@ pub(super) open spec fn hash_storage(before: &State, after: &State) -> bool {
         && after.prev.owns_storage() == before.prev.owns_storage()
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal bound: limits four-byte hash reads to the available window storage.
 pub(super) open spec fn standard_count(state: &State, position: usize, count: usize) -> nat {
     if state.window.capacity_spec() as int - position >= 3 {
         vstd::math::min(count as int, state.window.capacity_spec() as int - position - 3) as nat
@@ -38,6 +45,9 @@ pub(super) open spec fn standard_count(state: &State, position: usize, count: us
 }
 
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal transition: inserts one multiplicative hash and preserves unrelated state and array
+// entries.
 pub(super) open spec fn standard_inserted(
     before: &State, after: &State, position: usize, value: u32, previous: u16,
 ) -> bool {
@@ -58,6 +68,8 @@ pub(super) open spec fn standard_inserted(
 }
 
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal transition: updates the rolling hash and inserts one head/link pair.
 pub(super) open spec fn rolling_inserted(
     before: &State, after: &State, position: usize, previous: u16,
 ) -> bool {
@@ -80,6 +92,8 @@ pub(super) open spec fn rolling_inserted(
 }
 
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal transition: relates state to a bounded batch of multiplicative-hash insertions.
 pub(super) open spec fn standard_batch_inserted(
     before: &State, after: &State, position: usize, count: usize,
 ) -> bool {
@@ -97,6 +111,8 @@ pub(super) open spec fn standard_batch_inserted(
 }
 
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal transition: relates state to a batch of rolling-hash insertions.
 pub(super) open spec fn rolling_batch_inserted(
     before: &State, after: &State, position: usize, count: usize,
 ) -> bool {

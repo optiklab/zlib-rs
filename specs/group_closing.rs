@@ -5,6 +5,7 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 section 3.2.2: Table-cost helper relating a group's first symbol to its selected subtable depth.
 pub(crate) open spec fn selected_depth(counts: Seq<u16>, root: nat, max: nat,
     depth: nat, position: nat) -> bool {
     histogram::first_group(counts, root, max, position)
@@ -12,6 +13,7 @@ pub(crate) open spec fn selected_depth(counts: Seq<u16>, root: nat, max: nat,
             counts, position, histogram::source_length(counts, position), root, max)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Count implementation subtable groups selected at one depth among processed symbols.
 pub(crate) open spec fn depth_count(counts: Seq<u16>, root: nat, max: nat,
     depth: nat, processed: nat) -> nat
     decreases processed,
@@ -23,6 +25,7 @@ pub(crate) open spec fn depth_count(counts: Seq<u16>, root: nat, max: nat,
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Sum implementation group counts weighted by their subtable capacities.
 pub(crate) open spec fn weighted(counts: Seq<u16>, root: nat, max: nat,
     processed: nat, depth: nat) -> int
     decreases 16 - depth,

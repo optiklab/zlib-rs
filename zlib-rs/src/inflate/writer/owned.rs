@@ -93,6 +93,8 @@ pub(super) unsafe fn store_chunk_prefix<const N: usize>(
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored output).
+// Internal permission view that selects external input or existing output as the copy source.
 pub open spec fn copy_source(
     input: Option<&PointsToSlice<u8>>, output: &PointsToSlice<u8>,
 ) -> Seq<MemContents<u8>> {
@@ -102,6 +104,8 @@ pub open spec fn copy_source(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored output).
+// Internal permission condition that the selected source covers the requested copy range.
 pub open spec fn copy_source_range(
     input: Option<&PointsToSlice<u8>>, output: &PointsToSlice<u8>,
     ptr: *mut u8, start: nat, count: nat,
@@ -112,6 +116,9 @@ pub open spec fn copy_source_range(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored output).
+// Internal arithmetic bound for one fixed-width copy chunk. Copy chunk sizes are not RFC
+// requirements.
 pub open spec fn chunk_fits(capacity: nat, start: nat, step: nat, width: nat) -> bool {
     start + step * width + width <= capacity
 }
@@ -277,6 +284,9 @@ pub struct Writer<'a> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> Writer<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored
+    // output).
+    // Internal output permission, capacity, and initialized-prefix invariant.
     pub closed spec fn valid(&self) -> bool {
         self.permission@.valid()
             && self.permission@.current().matches_range(self.buf.pointer() as *mut u8, 0, self.buf.length() as nat)
@@ -285,20 +295,39 @@ impl<'a> Writer<'a> {
             && self.permission@.current().initialized(0, self.filled as nat)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored
+    // output).
+    // Models the initialized output bytes produced so far.
     pub closed spec fn bytes(&self) -> Seq<u8> {
         self.permission@.current().values(0, self.filled as nat)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored
+    // output).
+    // Internal permission view of all output memory cells.
     pub closed spec fn contents(&self) -> Seq<MemContents<u8>> {
         self.permission@.current().view().contents
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored
+    // output).
+    // Internal capacity of the output buffer.
     pub closed spec fn capacity_spec(&self) -> usize { self.buf.length() }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored
+    // output).
+    // Internal number of produced output bytes.
     pub closed spec fn filled_spec(&self) -> usize { self.filled }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored
+    // output).
+    // Internal model of the output-buffer address.
     pub closed spec fn pointer_spec(&self) -> *mut u8 { self.buf.pointer() as *mut u8 }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored
+    // output).
+    // Internal condition that output borrowing ended and the remaining permission covers no
+    // storage.
     pub closed spec fn retired(&self) -> bool {
         !self.permission@.borrowed() && self.permission@.current().len() == 0
     }
@@ -320,6 +349,9 @@ impl<'a> Writer<'a> {
     {}
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (literal, match, and stored
+    // output).
+    // Internal output permission state returned to the caller.
     pub closed spec fn released(&self) -> SliceData<u8> {
         self.permission@.released()
     }

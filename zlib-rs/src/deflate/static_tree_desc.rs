@@ -168,6 +168,10 @@ impl StaticTreeDesc {
 
 #[cfg(verus_keep_ghost)]
 verus! {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5-3.2.7 (symbol alphabets and code-length
+    // limits).
+    // Internal descriptor bounds for tree construction and extra-bit tables. Does not alone
+    // establish the RFC table contents.
     pub(crate) open spec fn ready(desc: &StaticTreeDesc) -> bool {
         3 <= desc.elems <= 286 && 1 <= desc.max_length <= 15
             && (desc.elems <= desc.extra_base || desc.elems - desc.extra_base <= desc.extra_bits.len())
@@ -177,6 +181,9 @@ verus! {
                 && forall|node: int| 0 <= node < desc.elems ==> #[trigger] desc.static_tree@[node].b <= 15))
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5-3.2.7 (symbol alphabets and code-length
+    // limits).
+    // Internal literal/length descriptor and fixed-cost bounds for the 286-symbol payload alphabet.
     pub(crate) open spec fn literal_ready(desc: &StaticTreeDesc) -> bool {
         ready(desc) && desc.elems == 286 && desc.max_length == 15
             && cost::static_minimum(desc.static_tree@, 286, 7)
@@ -184,6 +191,9 @@ verus! {
                 == 8 * padding::count(used)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5-3.2.7 (symbol alphabets and code-length
+    // limits).
+    // Internal distance descriptor and fixed-cost bounds for the 30 usable distance symbols.
     pub(crate) open spec fn distance_ready(desc: &StaticTreeDesc) -> bool {
         ready(desc) && desc.elems == 30 && desc.max_length == 15
             && cost::static_minimum(desc.static_tree@, 30, 5)
@@ -191,6 +201,10 @@ verus! {
                 == 5 * padding::count(used)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5-3.2.7 (symbol alphabets and code-length
+    // limits).
+    // Models the 19-symbol code-length alphabet with a maximum code length of seven under section
+    // 3.2.7.
     pub(crate) open spec fn code_lengths_ready(desc: &StaticTreeDesc) -> bool {
         ready(desc) && desc.elems == 19 && desc.max_length == 7 && desc.static_tree.len() == 0
     }

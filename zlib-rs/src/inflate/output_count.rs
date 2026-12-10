@@ -5,6 +5,9 @@ use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: gzip (RFC 1952), section 2.3.1 (ISIZE modulo 2^32).
+// Internal native-width output accounting. A separate projection proof connects this wrapping
+// counter to the 32-bit trailer field.
 pub open spec fn accounts(total: nat, current: usize, counted: nat) -> bool {
     current as nat == (total + counted) % (usize::MAX as nat + 1)
 }

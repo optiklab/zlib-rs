@@ -9,17 +9,24 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 verus! {
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal hash invariant: every nonzero link points to an earlier input position.
 pub open spec fn past(values: Seq<u16>, position: int) -> bool {
     forall|i: int| 0 <= i < values.len() ==>
         #[trigger] values[i] == 0 || (values[i] as int) < position
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal hash input: assembles four bytes into a little-endian word. This hash is not an RFC
+// requirement.
 pub open spec fn word(bytes: Seq<u8>, position: int) -> int {
     bytes[position] as int + 256 * bytes[position + 1] as int
         + 65536 * bytes[position + 2] as int + 16777216 * bytes[position + 3] as int
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal model of a batch of multiplicative-hash insertions into head and link arrays.
 pub open spec fn prefix(
     bytes: Seq<u8>, position: int, mask: usize,
     heads: Seq<u16>, links: Seq<u16>, count: nat,

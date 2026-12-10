@@ -126,6 +126,8 @@ pub(crate) proof fn emitted_child_lookup(alphabet: h::Alphabet,
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.2 (canonical Huffman codes).
+// Internal test fixture: counts at code lengths one and two for table emission.
 pub(crate) open spec fn fixture_counts() -> Seq<u16> {
     Seq::new(16, |level: int| if level == 1 { 1u16 }
         else if level == 2 { 2u16 } else { 0u16 })

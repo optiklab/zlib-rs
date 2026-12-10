@@ -3,10 +3,12 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE, RFC 1951 section 3.2.1: internal Huffman inventory joins active heap nodes and archived nodes.
 pub(crate) open spec fn inventory(heap: Seq<u32>, used: nat, end: nat) -> Seq<u32> {
     heap.subrange(1, used as int + 1) + heap.subrange(end as int, heap.len() as int)
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal heap invariant bounds unique nodes and orders archived parent links and depths.
 pub(crate) open spec fn ready(
     heap: Seq<u32>, tree: Seq<Value>, depths: Seq<u8>, used: nat, end: nat, next: nat,
 ) -> bool {
@@ -24,6 +26,7 @@ pub(crate) open spec fn ready(
         })
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal completed archive places each parent before its child, with the root first.
 pub(crate) open spec fn finished(
     heap: Seq<u32>, tree: Seq<Value>, depths: Seq<u8>, start: nat, root: u32,
 ) -> bool {
@@ -40,10 +43,12 @@ pub(crate) open spec fn finished(
         })
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal path edge follows a parent pointer to a higher node index.
 pub(crate) open spec fn edge(tree: Seq<Value>, nodes: Seq<u32>, index: int) -> bool {
     nodes[index + 1] == tree[nodes[index] as int].b as u32 && nodes[index] < nodes[index + 1]
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal bounded parent path connects a child to the Huffman root.
 pub(crate) open spec fn path(tree: Seq<Value>, nodes: Seq<u32>, child: u32, root: u32) -> bool {
     nodes.len() > 0 && nodes[0] == child && nodes.last() == root
         && (forall|index: int| 0 <= index < nodes.len() ==> #[trigger] nodes[index] < tree.len())
@@ -51,6 +56,7 @@ pub(crate) open spec fn path(tree: Seq<Value>, nodes: Seq<u32>, child: u32, root
             #[trigger] edge(tree, nodes, index))
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal count records how many listed nodes point to a given parent.
 pub(crate) open spec fn child_count(nodes: Seq<u32>, tree: Seq<Value>, parent: u32) -> nat
     decreases nodes.len(),
 {
@@ -61,6 +67,7 @@ pub(crate) open spec fn child_count(nodes: Seq<u32>, tree: Seq<Value>, parent: u
     }
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal tree invariant gives each parent in the specified range exactly two children.
 pub(crate) open spec fn binary(nodes: Seq<u32>, tree: Seq<Value>, first: nat, next: nat) -> bool {
     first <= next <= 65536
         && (forall|index: int| 0 <= index < nodes.len() ==> #[trigger] nodes[index] < tree.len()

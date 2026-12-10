@@ -12,6 +12,8 @@ pub proof fn bit_identities(value: u32)
         by (bit_vector);
 }
 
+// RFC mapping: gzip (RFC 1952), section 2.3.1 (CRC32) and appendix 8 (sample CRC code).
+// Internal polynomial-multiplication invariant at a given bit index, used for checksum combination.
 pub open spec fn multiplication_at(a: u32, initial_b: u32, mask: u32,
     partial: u32, current_b: u32, index: nat) -> bool
 {
@@ -20,6 +22,9 @@ pub open spec fn multiplication_at(a: u32, initial_b: u32, mask: u32,
         && model::product(a, initial_b) == partial ^ model::product_terms(a, initial_b, index)
 }
 
+// RFC mapping: gzip (RFC 1952), section 2.3.1 (CRC32) and appendix 8 (sample CRC code).
+// Internal polynomial-multiplication invariant with an existential bit index, used for checksum
+// combination.
 pub open spec fn multiplication_state(a: u32, initial_b: u32, mask: u32,
     partial: u32, current_b: u32) -> bool
 {

@@ -46,10 +46,16 @@ pub(crate) enum HeaderStep {
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (HLIT, HDIST, HCLEN, and code lengths).
+// Implementation count bounds. The distance-count cap is 30, narrower than the RFC header range of
+// 1 through 32.
 pub(crate) open spec fn valid_counts(counts: (usize, usize, usize)) -> bool {
     257 <= counts.0 <= 286 && 1 <= counts.1 <= 30 && 4 <= counts.2 <= 19
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (HLIT, HDIST, HCLEN, and code lengths).
+// Internal phase invariant for count parsing, code-length collection, and the code-length decoding
+// table.
 pub(crate) open spec fn phase_valid(
     phase: HeaderPhase, lens: Seq<u16>, have: nat, table: Seq<Code>,
 ) -> bool {
@@ -70,6 +76,9 @@ pub(crate) open spec fn phase_valid(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (HLIT, HDIST, HCLEN, and code lengths).
+// Internal outcome invariant, including the implementation distance-count cap and the required end-
+// of-block symbol 256.
 pub(crate) open spec fn step_valid(
     step: HeaderStep, lens: Seq<u16>, have: nat, table: Seq<Code>,
 ) -> bool {
@@ -91,6 +100,8 @@ pub(crate) open spec fn step_valid(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (HLIT, HDIST, HCLEN, and code lengths).
+// Internal phase-transition relation that preserves header counts and decoding-table metadata.
 pub(crate) open spec fn step_follows(phase: HeaderPhase, step: HeaderStep) -> bool {
     match phase {
         HeaderPhase::Counts => true,

@@ -137,10 +137,14 @@ fn supplied_tag_call<'a>(
     (code, previous, total_in, total_out, data_type)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Internal count of additional bytes needed for LEN/NLEN after cached header bits.
 spec fn header_input_bytes(count: nat) -> nat {
     (4int - count / 8) as nat
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Internal output bound after LEN/NLEN parsing, limited by remaining input and output capacity.
 spec fn header_output_bytes(
     outcome: stored_start::StoredOutcome, count: nat, len: nat, capacity: nat,
 ) -> nat {
@@ -756,6 +760,8 @@ fn decode_state_frame_prefix(
 }
 
 #[cfg(target_arch = "x86")]
+// RFC mapping: zlib (RFC 1950), sections 2.1 and 2.2 (ADLER32 byte order).
+// Models the four ADLER32 bytes in most-significant-byte-first order.
 spec fn zlib_stored_checksum_bytes(checksum: u32) -> Seq<u8> {
     seq![(checksum >> 24) as u8, (checksum >> 16) as u8, (checksum >> 8) as u8, checksum as u8]
 }
@@ -815,6 +821,9 @@ proof fn zlib_stored_header_word(word: u64)
 }
 
 #[cfg(target_arch = "x86")]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Constructs the scoped 0x78/0x01 zlib header, one stored frame, and the supplied ADLER32 trailer.
 spec fn zlib_stored_wire(frame: StoredFrame, checksum: u32) -> Seq<u8> {
     seq![0x78u8, 0x01u8] + frame_bytes(frame)
         + zlib_stored_checksum_bytes(checksum)
@@ -1248,6 +1257,10 @@ fn resume_zlib_stored_output<'storage>(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Internal streaming invariant for the scoped two-byte 0x78/0x01 header and initial Adler-32 value
+// of one.
 spec fn zlib_header_phase(stream: stream::InflateStreamView<'_, '_>, accepted: nat) -> bool {
     &&& accepted <= 2
     &&& stream.total_in == accepted
@@ -1593,6 +1606,10 @@ fn retry_bad_zlib_stream<'storage>(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Internal parser invariant while consuming the final stored-block header after the scoped zlib
+// header.
 spec fn zlib_stored_header_phase(
     stream: stream::InflateStreamView<'_, '_>, frame: StoredFrame, accepted: nat,
 ) -> bool {
@@ -1855,6 +1872,9 @@ fn resume_zlib_stored_header_fragment<'storage>(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Combines the scoped zlib-header and final stored-header parser phases, not all zlib streams.
 spec fn zlib_header_io_phase(
     stream: stream::InflateStreamView<'_, '_>, frame: StoredFrame, accepted: nat,
 ) -> bool {
@@ -2002,6 +2022,10 @@ fn resume_zlib_header_schedule<'storage>(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Internal partial-copy invariant: tracks remaining stored bytes and Adler-32 of the decoded
+// prefix.
 spec fn zlib_output_pending(stream: stream::InflateStreamView<'_, '_>, frame: StoredFrame, copied: nat) -> bool {
     &&& crate::stored_block_specs::body(frame.body, frame.payload)
     &&& frame.last
@@ -2140,6 +2164,10 @@ fn resume_zlib_stored_output_fragment<'storage>(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Internal ownership frame for scoped zlib output calls. Allocation identity and borrowing are not
+// RFC requirements.
 spec fn zlib_output_resources_same(
     after: stream::InflateStreamView<'_, '_>, before: stream::InflateStreamView<'_, '_>,
 ) -> bool {
@@ -2266,6 +2294,10 @@ fn resume_zlib_stored_io_fragment<'storage>(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Models acceptance or rejection of ADLER32 after one stored frame, with trailing input left
+// unconsumed.
 spec fn zlib_output_completed(
     stream: stream::InflateStreamView<'_, '_>, frame: StoredFrame, checksum: u32, tail: Seq<u8>,
 ) -> bool {
@@ -2291,6 +2323,10 @@ spec fn zlib_output_completed(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Internal partial-trailer invariant: accumulates fewer than four ADLER32 bytes after the stored
+// payload.
 spec fn zlib_trailer_pending(
     stream: stream::InflateStreamView<'_, '_>, frame: StoredFrame, checksum: u32, accepted: nat,
 ) -> bool {
@@ -2542,6 +2578,9 @@ fn resume_zlib_typed_trailer<'storage>(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: zlib (RFC 1950), sections 2.2 and 2.3 (header and ADLER32); DEFLATE (RFC 1951),
+// sections 3.2.3 and 3.2.4 (final stored block).
+// Combines partial stored-output and partial ADLER32-trailer states for the scoped member.
 spec fn zlib_io_pending(
     stream: stream::InflateStreamView<'_, '_>, frame: StoredFrame, checksum: u32,
     consumed: nat, decoded: nat,
@@ -5123,6 +5162,8 @@ proof fn control_prefix_header(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Internal capacity bound for copying after the five-byte aligned stored header.
 spec fn frame_prefix_output(offered: nat, capacity: nat) -> nat {
     if offered < 5 { 0 } else { vstd::math::min(offered as int - 5, capacity as int) as nat }
 }
@@ -5264,15 +5305,22 @@ fn supplied_frame_prefix_call<'a>(
     (code, previous, total_in, total_out, consumed, data_type)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Internal count of aligned stored-header bytes not yet consumed.
 spec fn frame_header_remaining(consumed: nat) -> nat {
     if consumed < 5 { (5 - consumed) as nat } else { 0 }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Internal bound on bytes copied in a call after the remaining aligned stored header.
 spec fn frame_call_output(consumed: nat, offered: nat, capacity: nat) -> nat {
     let header = frame_header_remaining(consumed);
     if offered < header { 0 } else { vstd::math::min(offered - header, capacity as int) as nat }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Relates an aligned stored frame's consumed prefix to BFINAL, cached header bytes, remaining
+// length, and parser mode.
 spec fn frame_cursor(state: &State<'_>, frame: StoredFrame, consumed: nat) -> bool {
     &&& consumed <= frame_bytes(frame).len()
     &&& (state.flags.0 & 1 != 0) == (consumed > 0 && frame.last)
@@ -5549,6 +5597,8 @@ struct HistoryCursor {
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Internal bounded-input/output cursor over an aligned sequence of stored frames.
 spec fn history_prefix_cursor(frames: Seq<StoredFrame>, offered: nat, capacity: nat) -> HistoryCursor
     decreases frames.len(),
 {
@@ -5591,6 +5641,9 @@ proof fn history_cursor_step(frames: Seq<StoredFrame>, offered: nat, capacity: n
     reveal(history_prefix_cursor);
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Maps a stored-frame cursor to abstract control state, remaining input, output, and final-block
+// status.
 spec fn cursor_control(frames: Seq<StoredFrame>, offered: nat, length: nat, cursor: HistoryCursor)
     -> stored_dispatch::ControlResult
 {
@@ -5903,6 +5956,8 @@ proof fn control_history_prefix(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Relates the implementation parser state to a cursor within a stored-frame sequence.
 spec fn cursor_state(state: &State<'_>, frames: Seq<StoredFrame>, cursor: HistoryCursor) -> bool {
     &&& cursor.frame <= frames.len()
     &&& if cursor.frame == frames.len() {
@@ -7119,6 +7174,9 @@ fn resume_state_output<'a>(state: &mut State<'a>, output: Writer<'a>) -> (previo
     previous
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Models incomplete, invalid, or accepted LEN/NLEN input prefixes and the corresponding internal
+// parser states.
 spec fn header_prefix_state(
     state: &State<'_>, initial: &State<'_>, header: Seq<u8>, offered: nat, code: crate::ReturnCode,
 ) -> bool {
@@ -7148,6 +7206,9 @@ spec fn header_prefix_state(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (stored-block headers and payloads).
+// Internal scheduling measure: counts nonempty input offers. The RFC does not define call
+// schedules.
 spec fn positive_offers(offers: Seq<u8>) -> nat
     decreases offers.len(),
 {

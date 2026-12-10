@@ -12,10 +12,17 @@ use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal search threshold: uses the previous match length or the minimum search baseline.
 pub(super) open spec fn initial_best(state: &State) -> usize {
     if state.prev_length > 0 { state.prev_length as usize } else { 2 }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal search budget: reduces the chain limit when the current match meets the good-match
+// threshold.
 pub(super) open spec fn initial_chain(state: &State) -> u16 {
     if initial_best(state) >= state.good_match {
         state.max_chain_length >> 2u16
@@ -24,12 +31,18 @@ pub(super) open spec fn initial_chain(state: &State) -> u16 {
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal earliest search position, with implementation-specific lookahead space.
 pub(super) open spec fn initial_limit(state: &State) -> u16 {
     (if state.strstart >= state.w_size - MIN_LOOKAHEAD {
         state.strstart - (state.w_size - MIN_LOOKAHEAD)
     } else { 0 }) as u16
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal fast-search precondition: readable window, bounded candidate, and an ordered chain.
 pub(super) open spec fn fast_entry(state: &State, current: u16) -> bool {
     state.window.valid() && state.window.storage_initialized() && state.prev.valid()
         && MIN_LOOKAHEAD <= state.w_size <= state.prev.capacity_spec()
@@ -42,24 +55,41 @@ pub(super) open spec fn fast_entry(state: &State, current: u16) -> bool {
             current, initial_limit(state), model::chain_budget(initial_chain(state)))
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal slow-search precondition: adds hash-head validity and recent-link ordering to the fast-
+// search conditions.
 pub(super) open spec fn slow_entry(state: &State, current: u16) -> bool {
     fast_entry(state, current) && state.head.valid() && current > 0
         && model::recent_links(state.prev.values().take(state.w_size as int),
             state.strstart as nat + 1)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal search baseline capped by the available input lookahead.
 pub(super) open spec fn clamped_initial(state: &State) -> usize {
     if initial_best(state) <= state.lookahead { initial_best(state) } else { state.lookahead }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Models equal input bytes at a valid backward position within the implementation search bounds.
 pub(super) open spec fn found_match(state: &State, length: usize, start: u16) -> bool {
     state.current_match(length, start)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Models the saved match for the preceding input position used by lazy matching.
 pub(super) open spec fn deferred_match(state: &State) -> bool {
     state.deferred_match()
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal choice between rolling and multiplicative hashes. The RFC does not require either
+// formula.
 spec fn slow_hash(rolling: bool, history: u32, byte: u8) -> u32 {
     if rolling {
         ((history << 5u32) ^ byte as u32) & 32767u32
@@ -69,6 +99,9 @@ spec fn slow_hash(rolling: bool, history: u32, byte: u8) -> u32 {
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal search model: selects the earliest candidate head over a prefix of hash probes.
 spec fn slow_head_prefix(
     heads: Seq<u16>, bytes: Seq<u8>, rolling: bool, seed: u32, initial: u16, count: nat,
 ) -> (u16, u16, u32)
@@ -85,6 +118,9 @@ spec fn slow_head_prefix(
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (backward copies and non-normative match
+// search).
+// Internal search model: follows candidate links until the distance limit rejects a position.
 spec fn slow_link_prefix(
     links: Seq<u16>, mask: usize, initial: u16, limit: u16, count: nat,
 ) -> Option<(u16, u16)>

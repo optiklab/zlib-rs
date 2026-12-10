@@ -503,6 +503,9 @@ impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
 verus! {
 impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2 (block streams). No RFC API-field or borrowing
+    // requirement.
+    // Internal frame condition: preserves non-input stream fields and the future state reference.
     pub(super) open spec fn same_non_input_fields(&self, before: &Self) -> bool {
         Self {
             next_in: before.next_in, avail_in: before.avail_in,
@@ -511,6 +514,9 @@ impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2 (block streams). No RFC API-field or borrowing
+    // requirement.
+    // Internal frame condition: preserves non-I/O stream fields and the future state reference.
     pub(super) open spec fn same_non_io_fields(&self, before: &Self) -> bool {
         Self {
             next_in: before.next_in, avail_in: before.avail_in,
@@ -521,6 +527,9 @@ impl<'a, 'storage> DeflateStreamView<'a, 'storage> {
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2 (block streams). No RFC API-field or borrowing
+    // requirement.
+    // Internal frame condition: preserves non-output stream fields and the future state reference.
     pub(super) open spec fn same_non_output_fields(&self, before: &Self) -> bool {
         Self {
             next_out: before.next_out, avail_out: before.avail_out,

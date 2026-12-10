@@ -7,6 +7,10 @@ verus! {
 pub type AllocatorId = (int, int);
 
 pub trait ReleaseAuthority {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding
+    // allocator-callback requirement.
+    // Internal abstract release-authority predicate. It is an allocator contract, not a wire-format
+    // specification.
     spec fn permits(&self, owner: AllocatorId, ptr: *mut u8, base: *mut u8, size: usize) -> bool;
 }
 
@@ -19,6 +23,10 @@ pub struct Block<R: ReleaseAuthority> {
 }
 
 impl<R: ReleaseAuthority> Block<R> {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding
+    // allocator-callback requirement.
+    // Internal allocated-block invariant: address bounds, raw permission, and matching release
+    // authority.
     pub open spec fn valid(&self, owner: AllocatorId, size: usize) -> bool {
         self.size == size
             && 0 < size <= isize::MAX
@@ -30,6 +38,10 @@ impl<R: ReleaseAuthority> Block<R> {
     }
 }
 
+// RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding allocator-
+// callback requirement.
+// Internal callback contract: a successful allocation returns a block valid for the requested owner
+// and size.
 pub open spec fn allocation_contract<R: ReleaseAuthority, A: FnOnce(usize) -> Option<Block<R>>>(
     allocate: A, owner: AllocatorId, size: usize,
 ) -> bool {
@@ -38,6 +50,9 @@ pub open spec fn allocation_contract<R: ReleaseAuthority, A: FnOnce(usize) -> Op
             ==> output.is_some() ==> output.unwrap().valid(owner, size)
 }
 
+// RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding allocator-
+// callback requirement.
+// Internal callback contract: the release callback accepts every block valid for its owner.
 pub open spec fn release_contract<R: ReleaseAuthority, F: FnOnce(Block<R>)>(
     free: F, owner: AllocatorId,
 ) -> bool {

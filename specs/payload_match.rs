@@ -3,15 +3,18 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 section 3.2.3: Implementation circular-history invariant relating available bytes and the next write position.
 pub(crate) open spec fn window_valid(have: usize, next: usize, size: usize) -> bool {
     next <= have <= size && (have < size ==> next == have)
 }
 
+// DEFLATE RFC 1951 section 3.2.3: Implementation copy-planning helper selecting the smaller bound.
 pub(crate) open spec fn smaller(a: nat, b: nat) -> nat {
     if a < b { a } else { b }
 }
 
 // RFC 1951 section 3.2.3: distance counts back from the next output byte.
+// DEFLATE RFC 1951 section 3.2.3: Map a backward history distance to an implementation circular-window index.
 pub(crate) open spec fn window_origin(next: usize, size: usize, needed: nat) -> int
     recommends size > 0,
 {
@@ -21,6 +24,7 @@ pub(crate) open spec fn window_origin(next: usize, size: usize, needed: nat) -> 
 // 5dbef501d08c31190bedf07dae5d3d3a29149831, inflate.rs,
 // State::{len_and_friends,dispatch}, Match: exhaustion precedes history errors.
 // Window copies stop at the physical end or the transition into current output.
+// DEFLATE RFC 1951 section 3.2.3: Model implementation match-copy planning, output limits, and error precedence for unavailable history.
 pub(crate) open spec fn selection(
     offset: usize, length: usize, written: usize, remaining: usize,
     have: usize, next: usize, size: usize, plan: CopyPlan,
@@ -43,6 +47,7 @@ pub(crate) open spec fn selection(
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.3: Expose implementation circular-window bytes in chronological history order.
 pub(crate) open spec fn window_history(bytes: Seq<u8>, have: usize, next: usize) -> Seq<u8> {
     if bytes.len() == 0 { Seq::empty() } else {
         Seq::new(have as nat, |i: int| bytes[(next as int + bytes.len() - have + i) % (bytes.len() as int)])

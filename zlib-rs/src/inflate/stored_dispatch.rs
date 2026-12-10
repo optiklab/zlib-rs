@@ -22,6 +22,8 @@ pub(super) enum StoredStep {
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+// Internal termination measure for control steps that consume no input.
 pub(super) open spec fn control_rank(mode: Mode) -> nat {
     match mode {
         Mode::CopyBlock => 3,
@@ -41,12 +43,17 @@ pub(super) struct ControlResult {
     pub(super) error: Option<&'static str>,
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+// Internal result constructor for a control exit with no new output.
 pub(super) open spec fn control_exit(
     step: TypeStep, published: Mode, last: bool, length: nat, input: Seq<bool>,
 ) -> ControlResult {
     ControlResult { step, published, last, length, input, output: Seq::empty(), error: None }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+// Internal error result for invalid BTYPE or LEN/NLEN. The Mode::Bad state and return code are
+// implementation choices.
 pub(super) open spec fn control_error(
     message: &'static str, last: bool, length: nat, input: Seq<bool>,
 ) -> ControlResult {
@@ -54,6 +61,8 @@ pub(super) open spec fn control_error(
         ..control_exit(TypeStep::Return(ReturnCode::DataError), Mode::Bad, last, length, input) }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+// Internal composition helper that prepends copied bytes to a later control result.
 pub(super) open spec fn with_output(prefix: Seq<bool>, result: ControlResult) -> ControlResult {
     ControlResult { output: prefix + result.output, ..result }
 }
@@ -65,6 +74,9 @@ proof fn with_output_compose(prefix: Seq<bool>, middle: Seq<bool>, result: Contr
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+// Models BFINAL/BTYPE dispatch, stored alignment, LEN/NLEN validation, and copying. Input/output
+// pauses and flush modes are internal API behavior.
 pub(super) open spec fn control_run(
     mode: Mode, flush: InflateFlush, last: bool, input: Seq<bool>, length: nat, capacity: nat,
 ) -> ControlResult
@@ -129,11 +141,16 @@ pub(super) open spec fn control_run(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+// Models cached bits followed by unread input bytes for block parsing.
 pub(super) open spec fn control_input(state: &State<'_>) -> Seq<bool> {
     crate::bit_specs::buffered_bits(state.bit_reader.word(), state.bit_reader.count())
         + crate::bit_specs::input_bits(state.bit_reader.source())
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored bytes).
+// Applies the abstract block-control model to the current reader, flags, remaining length, and
+// output capacity.
 pub(super) open spec fn control_state(state: &State<'_>, mode: Mode) -> ControlResult {
     control_run(mode, state.flush, state.flags.0 & 1 != 0, control_input(state),
         state.length as nat, (state.writer.capacity_spec() - state.writer.filled_spec()) as nat)

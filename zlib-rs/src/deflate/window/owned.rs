@@ -36,6 +36,9 @@ pub struct Window<'a> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> Window<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal ownership and double-window storage invariant. The RFC bounds backward distances,
+    // not this allocation layout.
     pub closed spec fn valid(&self) -> bool {
         8 <= self.window_bits <= 15
             && 512 <= self.buf.length() <= 65536
@@ -45,19 +48,34 @@ impl<'a> Window<'a> {
             && self.permission@.current().len() == self.buf.length()
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal capacity of the combined history and lookahead storage.
     pub closed spec fn capacity_spec(&self) -> usize { self.buf.length() }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal model of the encoder-window address.
     pub closed spec fn pointer_spec(&self) -> *mut u8 { self.buf.pointer() }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal distinction between owned and borrowed window storage.
     pub closed spec fn owns_storage(&self) -> bool { self.permission@.owned() }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal permission view of initialized and uninitialized window cells.
     pub closed spec fn contents(&self) -> Seq<MemContents<u8>> {
         self.permission@.current().view().contents
     }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal byte sequence for the entire encoder window.
     pub closed spec fn values(&self) -> Seq<u8> {
         self.permission@.current().values(0, self.buf.length() as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal condition that all window storage has initialized values.
     pub closed spec fn storage_initialized(&self) -> bool {
         self.permission@.current().initialized(0, self.buf.length() as nat)
     }
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal permission returned for borrowed storage on release, or no borrowed permission for
+    // owned storage.
     pub closed spec fn released(&self) -> Option<SliceData<u8>> {
         self.permission@.released()
     }

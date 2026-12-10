@@ -2,6 +2,8 @@ use vstd::prelude::*;
 
 verus! {
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.1 (Huffman coding).
+// Internal tree-construction invariant: leaf nodes originate in the input node sequence.
 pub(crate) open spec fn origin(nodes: Seq<u32>, original: Seq<u32>, first_parent: nat) -> bool {
     forall|index: int| 0 <= index < nodes.len() && #[trigger] nodes[index] < first_parent
         ==> original.contains(nodes[index])

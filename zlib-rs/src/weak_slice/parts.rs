@@ -23,6 +23,10 @@ pub tracked enum StoragePermission<'a, T> {
 }
 
 impl<'a, T> StoragePermission<'a, T> {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal storage abstraction: selects the current borrowed or owned slice permission, not a
+    // format property.
     pub open spec fn current(&self) -> vstd::raw_slice::PointsToSlice<T> {
         match self {
             Self::Borrowed(permission) => **permission,
@@ -30,11 +34,17 @@ impl<'a, T> StoragePermission<'a, T> {
         }
     }
 
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal storage abstraction: identifies the owned permission case, not a format property.
     pub open spec fn owned(&self) -> bool {
         matches!(self, Self::Owned(_))
     }
 
     #[verifier::prophetic]
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal storage abstraction: returns a borrowed future permission or None for owned storage.
     pub open spec fn released(&self) -> Option<vstd::raw_slice::SliceData<T>> {
         match self {
             Self::Borrowed(permission) => Some(mut_ref_future(*permission)@),
@@ -105,6 +115,10 @@ pub(crate) tracked enum SlicePermission<'a> {
 }
 
 impl<'a> SlicePermission<'a> {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal output abstraction: selects the borrowed or empty slice permission, not a format
+    // property.
     pub(crate) open spec fn current(&self) -> vstd::raw_slice::PointsToSlice<u8> {
         match self {
             Self::Borrowed(permission) => **permission,
@@ -112,6 +126,9 @@ impl<'a> SlicePermission<'a> {
         }
     }
 
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal output abstraction: identifies an active borrow, not a format property.
     pub(crate) open spec fn borrowed(&self) -> bool {
         match self {
             Self::Borrowed(_) => true,
@@ -119,11 +136,18 @@ impl<'a> SlicePermission<'a> {
         }
     }
 
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal output invariant: permissions are well formed and nonborrowed output has zero
+    // length.
     pub(crate) open spec fn valid(&self) -> bool {
         self.current().well_formed() && (!self.borrowed() ==> self.current().len() == 0)
     }
 
     #[verifier::prophetic]
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal output abstraction: returns the future borrowed slice or the empty permission state.
     pub(crate) open spec fn released(&self) -> vstd::raw_slice::SliceData<u8> {
         match self {
             Self::Borrowed(permission) => mut_ref_future(*permission)@,
@@ -186,7 +210,13 @@ pub(crate) proof fn empty_permission(ptr: *mut u8) -> (tracked result: vstd::raw
 }
 
 impl<'a, T> WeakSliceMut<'a, T> {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal raw-slice address accessor, not a format property.
     pub(crate) open spec fn pointer(&self) -> *mut T { self.ptr }
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding memory-
+    // ownership requirement.
+    // Internal raw-slice element-count accessor, not a format property.
     pub(crate) open spec fn length(&self) -> usize { self.len }
 }
 }

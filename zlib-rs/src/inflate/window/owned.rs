@@ -42,6 +42,9 @@ impl<'a> Window<'a> {
         Tracked(self.permission.borrow().borrow())
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal ownership and initialized-prefix invariant. The RFC does not prescribe pointer
+    // permissions.
     pub closed spec fn valid(&self) -> bool {
         self.permission@.current().well_formed()
             && self.permission@.current().matches_range(self.buf.pointer(), 0, self.buf.length() as nat)
@@ -49,30 +52,56 @@ impl<'a> Window<'a> {
             && self.permission@.current().initialized(0, self.have as nat)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal allocated byte count, including implementation padding beyond the history ring.
     pub closed spec fn capacity_spec(&self) -> usize { self.buf.length() }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal count of available history bytes.
     pub closed spec fn have_spec(&self) -> usize { self.have }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal ring offset for the next history write.
     pub closed spec fn next_spec(&self) -> usize { self.next }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal model of the history storage address.
     pub closed spec fn pointer_spec(&self) -> *mut u8 { self.buf.pointer() }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal distinction between owned and borrowed history storage.
     pub closed spec fn owns_storage(&self) -> bool { self.permission@.owned() }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal ring size after excluding 64 padding bytes. That padding is not an RFC requirement.
     pub closed spec fn size_spec(&self) -> usize {
         if self.buf.length() >= 64 { (self.buf.length() - 64) as usize } else { 0 }
     }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal permission view of all history-buffer memory cells.
     pub closed spec fn contents(&self) -> Seq<MemContents<u8>> {
         self.permission@.current().view().contents
     }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal initialized physical prefix of the history buffer, not necessarily logical history
+    // order.
     pub closed spec fn prefix_bytes(&self) -> Seq<u8> {
         self.permission@.current().values(0, self.have as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal condition that the requested physical prefix is initialized.
     pub closed spec fn prefix_initialized(&self, len: nat) -> bool {
         self.permission@.current().initialized(0, len)
     }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal condition that all history storage is initialized.
     pub closed spec fn storage_initialized(&self) -> bool {
         self.permission@.current().initialized(0, self.buf.length() as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal ring-metadata and padding invariant supporting backward-copy history.
     pub closed spec fn ring_valid(&self) -> bool {
         (self.buf.length() == 0 || self.buf.length() >= 64)
             && planner::window_valid(self.have, self.next, self.size_spec())
     }
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Models retained output bytes in logical history order for backward copies across block
+    // boundaries.
     pub closed spec fn history(&self) -> Seq<u8> {
         planner::window_history(
             self.permission@.current().values(0, self.size_spec() as nat), self.have, self.next)
@@ -109,6 +138,9 @@ impl<'a> Window<'a> {
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
+    // Internal permission returned for borrowed storage on release, or no borrowed permission for
+    // owned storage.
     pub closed spec fn released(&self) -> Option<SliceData<u8>> {
         self.permission@.released()
     }

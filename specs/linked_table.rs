@@ -7,10 +7,12 @@ use vstd::prelude::*;
 verus! {
 
 // RFC 1951 canonical prefixes; root/child layout is an implementation representation.
+// DEFLATE RFC 1951 section 3.2.2: Recognize implementation subtable-link operation values, not encoded symbols.
 pub(crate) open spec fn is_link(code: Code) -> bool {
     1 <= code.op < 16
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Require an implementation subtable link to stay within the allocated table.
 pub(crate) open spec fn region(root: nat, used: nat, code: Code) -> bool {
     is_link(code)
         && h::subtable_link(code, root, code.val as nat, code.op as nat,
@@ -18,6 +20,7 @@ pub(crate) open spec fn region(root: nat, used: nat, code: Code) -> bool {
         && code.val as int + h::capacity(code.op as nat) <= used
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Relate an implementation leaf to a unique canonical symbol or an invalid root hole.
 pub(crate) open spec fn leaf(alphabet: h::Alphabet, lengths: Seq<u16>,
     code: Code, word: u32, dropped: nat) -> bool {
     (exists|symbol: int| #[trigger] h::code_prefix_matches(lengths, symbol, word)
@@ -30,6 +33,7 @@ pub(crate) open spec fn leaf(alphabet: h::Alphabet, lengths: Seq<u16>,
             && forall|symbol: int| !h::code_prefix_matches(lengths, symbol, word))
 }
 
+// DEFLATE RFC 1951 sections 3.2.2, 3.2.5, and 3.2.7: Require implementation root/child lookup to preserve canonical symbol meanings.
 #[verifier::opaque]
 pub(crate) open spec fn table(alphabet: h::Alphabet, lengths: Seq<u16>,
     root: nat, used: nat, codes: Seq<Code>) -> bool {

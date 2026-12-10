@@ -6,10 +6,12 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 section 3.2.5: Implementation accounting helper adding the consumed distance-code width.
 pub(crate) open spec fn advance_back(old_back: usize, code: Code, root: u8, back: usize) -> bool {
     back as int == old_back as int + root as int + code.bits as int
 }
 
+// DEFLATE RFC 1951 sections 3.1.1, 3.2.2, and 3.2.5: Relate a distance symbol's input prefix to implementation state and remaining bits.
 pub(crate) open spec fn source_relation(
     lengths: Seq<u16>, before: u64, count: u8, pending: Seq<bool>,
     advanced: nat, word: u64, final_count: u8, old_back: usize, old_offset: usize, old_extra: usize,
@@ -24,6 +26,7 @@ pub(crate) open spec fn source_relation(
                 == (bit_specs::buffered_bits(before, count) + pending).skip(lengths[symbol] as int)
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Connect implementation distance lookup and state changes to canonical distance symbols.
 pub(crate) open spec fn path(
     table: Seq<Code>, width: usize, before: u64, count: u8, pending: Seq<bool>,
     advanced: nat, word: u64, final_count: u8, old_back: usize, old_offset: usize, old_extra: usize,
@@ -48,6 +51,7 @@ pub(crate) open spec fn path(
                     }
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Model distance decoding or input suspension with implementation buffer and counter bounds.
 pub(crate) open spec fn result(
     table: Seq<Code>, width: usize, before: u64, count: u8, pending: Seq<bool>,
     advanced: nat, word: u64, final_count: u8, old_back: usize, old_offset: usize, old_extra: usize,

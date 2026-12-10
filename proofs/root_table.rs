@@ -379,10 +379,17 @@ pub(crate) proof fn legacy_codes(lengths: Seq<u16>, work: Seq<u16>,
     decode::root_table_decodes(lengths, work, codes, original);
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.2 and 3.2.7 (canonical codes and a single distance
+// code).
+// Test fixture: one distance symbol with a one-bit code.
 pub(crate) open spec fn fixture_lengths() -> Seq<u16> {
     seq![1u16]
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.2 and 3.2.7 (canonical codes and a single distance
+// code).
+// Internal lookup-table fixture: one distance entry and one invalid entry for the unused one-bit
+// code.
 pub(crate) open spec fn fixture_codes() -> Seq<Code> {
     seq![Code { op: 16, bits: 1, val: 1 }, Code { op: 64, bits: 1, val: 0 }]
 }

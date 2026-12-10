@@ -9,6 +9,8 @@ use vstd::{prelude::*, raw_slice::PointsToSlice};
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (BFINAL and stored blocks).
+// Relates an emitted aligned stored block to the consumed input prefix and the queued suffix.
 pub(super) open spec fn buffered_result(
     accepted: Seq<u8>, queued: Seq<u8>, wire: Seq<bool>, last: bool,
 ) -> bool {

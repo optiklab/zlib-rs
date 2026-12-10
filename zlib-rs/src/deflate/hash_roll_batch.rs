@@ -12,6 +12,8 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 verus! {
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal model of rolling-hash batch insertion, including the final rolling-hash value.
 pub(crate) open spec fn prefix(
     bytes: Seq<u8>, position: int, mask: usize,
     heads: Seq<u16>, links: Seq<u16>, history: u32, count: nat,

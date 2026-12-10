@@ -10,6 +10,9 @@ use vstd::{prelude::*, raw_slice::PointsToSlice};
 #[cfg(verus_keep_ghost)]
 verus! {
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (cross-block history and stored bytes).
+// Internal transition that retains input history after direct stored output and preserves storage
+// ownership and unrelated state.
 pub(super) open spec fn history_after(
     before: &State, after: &State, input: &PointsToSlice<u8>, start: nat, used: u32,
 ) -> bool {

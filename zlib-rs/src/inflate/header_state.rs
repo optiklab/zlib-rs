@@ -101,10 +101,14 @@ impl HeaderAction {
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (dynamic Huffman headers).
+// Internal classification of count, code-length-alphabet, and decoded-length parser modes.
 pub(crate) open spec fn is_header_mode(mode: Mode) -> bool {
     matches!(mode, Mode::Table | Mode::LenLens | Mode::CodeLens)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (dynamic Huffman headers).
+// Maps implementation modes and counters to the abstract dynamic-header phase.
 pub(crate) open spec fn phase(
     mode: Mode, counts: (usize, usize, usize), table: Table, next: usize,
 ) -> HeaderPhase {
@@ -115,6 +119,8 @@ pub(crate) open spec fn phase(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (dynamic Huffman headers).
+// Internal relation between parser state, decoded lengths, and the code-length decoding table.
 pub(crate) open spec fn state_valid(
     mode: Mode, counts: (usize, usize, usize), table: Table, next: usize,
     lens: Seq<u16>, have: nat, codes: Seq<Code>,
@@ -124,6 +130,9 @@ pub(crate) open spec fn state_valid(
         && (mode == Mode::CodeLens ==> table.codes == Codes::Codes)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (dynamic Huffman headers).
+// Maps header outcomes to parser actions, including incomplete input, invalid repeats, and missing
+// end-of-block codes.
 pub(crate) open spec fn action(step: HeaderStep) -> HeaderAction {
     match step {
         HeaderStep::NeedCounts | HeaderStep::NeedAlphabet { .. } => HeaderAction::NeedInput,

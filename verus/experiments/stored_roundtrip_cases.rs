@@ -4,10 +4,15 @@ use vstd::prelude::*;
 
 verus! {
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (BFINAL and stored blocks).
+// Encodes an aligned stored-block tag with BTYPE=00 and zero padding, followed by its LEN/NLEN and
+// payload body.
 pub(super) open spec fn frame_bytes(frame: StoredFrame) -> Seq<u8> {
     seq![if frame.last { 1u8 } else { 0u8 }] + frame.body
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (BFINAL and stored blocks).
+// Concatenates aligned stored-frame byte encodings in stream order.
 pub(super) open spec fn wire_bytes(frames: Seq<StoredFrame>) -> Seq<u8>
     decreases frames.len(),
 {

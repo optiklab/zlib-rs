@@ -12,6 +12,9 @@ pub(super) struct Config {
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative compression tuning guidance).
+// Internal mapping from compression level to search thresholds. These numeric choices are not RFC
+// requirements.
 pub(super) open spec fn parameters(level: int) -> (u16, u16, u16, u16) {
     match level as i8 {
         0 | 1 => (0, 0, 0, 0),

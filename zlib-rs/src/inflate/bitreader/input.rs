@@ -9,6 +9,9 @@ use vstd::{prelude::*, raw_slice::*};
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed input bits). No RFC pointer-permission
+// requirement.
+// Internal permission condition for a possibly empty initialized input byte range.
 pub open spec fn readable(
     ptr: *const u8, len: usize, start: nat, permission: Option<&PointsToSlice<u8>>,
 ) -> bool {
@@ -17,6 +20,9 @@ pub open spec fn readable(
         && permission.unwrap().initialized(start, len as nat)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed input bits). No RFC pointer-permission
+// requirement.
+// Models the available input bytes, with an empty sequence when no bytes remain.
 pub open spec fn bytes(
     len: usize, start: nat, permission: Option<&PointsToSlice<u8>>,
 ) -> Seq<u8> {

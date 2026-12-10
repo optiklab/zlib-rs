@@ -19,6 +19,10 @@ pub(super) tracked struct PartitionPermission<T> {
 }
 
 impl<T> PartitionPermission<T> {
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2 (block processing). No RFC allocation-layout
+    // requirement.
+    // Internal ownership invariant: state, window, and padding cover exactly one allocation with
+    // common pointer provenance.
     pub(super) open spec fn covers(&self, allocation: *mut u8, size: usize) -> bool {
         self.state.ptr()@.provenance == allocation@.provenance
             && self.window.ptr()@.provenance == allocation@.provenance

@@ -3,10 +3,12 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE, RFC 1951 section 3.2.1: internal padding adds enough dummy leaves to reach two, not a format requirement.
 pub(crate) open spec fn count(used: nat) -> nat {
     if used < 2 { (2 - used) as nat } else { 0 }
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal cost sums code lengths of the selected dummy leaves.
 pub(crate) open spec fn cost(tree: Seq<Value>, used: nat, maximum: int) -> nat {
     if tree.len() == 0 || used >= 2 {
         0

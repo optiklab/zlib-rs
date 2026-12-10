@@ -7,10 +7,12 @@ use vstd::prelude::*;
 verus! {
 
 // Baseline zlib compatibility policy, not the RFC's raw HDIST range.
+// DEFLATE RFC 1951 section 3.2.7: State implementation count limits, including a stricter distance limit than the raw HDIST range.
 pub(crate) open spec fn compatibility_profile(nlen: nat, ndist: nat) -> bool {
     nlen <= 286 && ndist <= 30
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.7: Model count-field decoding with implementation buffer and input accounting.
 #[verifier::opaque]
 pub(crate) open spec fn counts_result(before: lengths::State, after: lengths::State,
     pending: Seq<bool>, counts: Option<(usize, usize, usize)>) -> bool {
@@ -39,10 +41,12 @@ pub(crate) open spec fn counts_result(before: lengths::State, after: lengths::St
         }
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Implementation helper resetting counters before the code-length alphabet phase.
 pub(crate) open spec fn alphabet_start(middle: lengths::State) -> lengths::State {
     lengths::state(middle.lengths, 0, middle.word, middle.count, 0, 0)
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Compose count and alphabet decoding under implementation count limits and state accounting.
 #[verifier::opaque]
 pub(crate) open spec fn composed_result(before: lengths::State, after: lengths::State,
     middle: lengths::State, pending: Seq<bool>, before_table: Seq<Code>, table: Seq<Code>,
@@ -60,6 +64,7 @@ pub(crate) open spec fn composed_result(before: lengths::State, after: lengths::
             counts.0 as nat + counts.1 as nat, before_table, table, before_work, work, outcome)
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Model dynamic-header startup outcomes and implementation workspace preservation.
 #[verifier::opaque]
 pub(crate) open spec fn result(before: lengths::State, after: lengths::State,
     pending: Seq<bool>, before_table: Seq<Code>, table: Seq<Code>,

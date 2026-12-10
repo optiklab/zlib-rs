@@ -32,6 +32,9 @@ pub(crate) struct SymBuf<'a> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> SymBuf<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal ownership, initialization, and three-byte record invariant. The RFC does not
+    // prescribe this storage layout.
     pub closed spec fn valid(&self) -> bool {
         3 <= self.buf.length() <= 98304 && self.buf.length() % 3 == 0
             && self.filled <= self.buf.length() && self.filled % 3 == 0
@@ -40,26 +43,47 @@ impl<'a> SymBuf<'a> {
             && self.permission@.current().len() == self.buf.length()
             && self.permission@.current().initialized(0, self.filled as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal capacity of the symbol-record storage in bytes.
     pub closed spec fn capacity_spec(&self) -> usize { self.buf.length() }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal count of initialized symbol-record bytes in use.
     pub closed spec fn filled_spec(&self) -> usize { self.filled }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal model of the symbol-buffer address.
     pub closed spec fn pointer_spec(&self) -> *mut u8 { self.buf.pointer() }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal permission view of symbol-buffer memory cells.
     pub closed spec fn contents(&self) -> Seq<MemContents<u8>> {
         self.permission@.current().view().contents
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal initialized prefix that contains the buffered symbol records.
     pub closed spec fn bytes(&self) -> Seq<u8> {
         self.permission@.current().values(0, self.filled as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal byte sequence for the entire symbol storage.
     pub closed spec fn values(&self) -> Seq<u8> {
         self.permission@.current().values(0, self.buf.length() as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal condition that all symbol storage has initialized values.
     pub closed spec fn storage_initialized(&self) -> bool {
         self.permission@.current().initialized(0, self.buf.length() as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Decodes internal three-byte records into distance/value pairs, not wire-format Huffman codes.
     pub closed spec fn records(&self) -> Seq<(u16, u8)> {
         storage::records(self.values(), self.filled as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal distinction between owned and borrowed symbol storage.
     pub closed spec fn owns_storage(&self) -> bool { self.permission@.owned() }
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2.5 (literal and length/distance symbols).
+    // Internal permission returned for borrowed storage on release, or no borrowed permission for
+    // owned storage.
     pub closed spec fn released(&self) -> Option<SliceData<u8>> { self.permission@.released() }
 
     pub(crate) proof fn storage_shape(&self)

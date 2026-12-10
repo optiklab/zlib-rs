@@ -5,15 +5,27 @@ use vstd::prelude::*;
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: zlib (RFC 1950), section 2.2; DEFLATE (RFC 1951), section 2; gzip (RFC 1952),
+// section 2.3.1.
+// Internal API encoding of allowed window/wrapper options. The RFCs define formats, not these
+// numeric API options.
 pub(crate) open spec fn accepted(bits: i32) -> bool {
     -15 <= bits <= -8 || bits == 0 || 8 <= bits <= 16
         || 24 <= bits <= 32 || 40 <= bits <= 47
 }
 
+// RFC mapping: zlib (RFC 1950), section 2.2; DEFLATE (RFC 1951), section 2; gzip (RFC 1952),
+// section 2.3.1.
+// Internal extraction of window bits from the API option, related to zlib CINFO and DEFLATE history
+// limits.
 pub(crate) open spec fn width(bits: i32) -> int {
     if bits < 0 { -(bits as int) } else { bits as int % 16 }
 }
 
+// RFC mapping: zlib (RFC 1950), section 2.2; DEFLATE (RFC 1951), section 2; gzip (RFC 1952),
+// section 2.3.1.
+// Internal extraction of raw, zlib, gzip, or detection mode from the API option. This encoding is
+// not an RFC requirement.
 pub(crate) open spec fn wrapper(bits: i32) -> int {
     if bits < 0 { 0 } else { bits as int / 16 + 5 }
 }

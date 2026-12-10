@@ -2,10 +2,12 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal search budget interprets a zero counter as 65536 attempts.
 pub(crate) open spec fn chain_budget(chain: u16) -> nat {
     if chain == 0 { 65536 } else { chain as nat }
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal match probe counts equal bytes in an eight-byte prefix.
 pub(crate) open spec fn prefix8(left: Seq<u8>, right: Seq<u8>) -> nat {
     if left[0] != right[0] { 0 }
     else if left[1] != right[1] { 1 }
@@ -18,6 +20,7 @@ pub(crate) open spec fn prefix8(left: Seq<u8>, right: Seq<u8>) -> nat {
     else { 8 }
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal hash chain visits nonincreasing positions until its limit or budget.
 #[verifier::opaque]
 pub(crate) open spec fn ordered_chain(
     prev: Seq<u16>, current: u16, limit: u16, budget: nat,
@@ -33,17 +36,20 @@ pub(crate) open spec fn ordered_chain(
     }
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal circular hash links point backward for recent positions.
 pub(crate) open spec fn recent_links(links: Seq<u16>, upper: nat) -> bool {
     0 < links.len() <= 32768 && 1 <= upper <= 65536
         && forall|i: int| 1 <= i < upper && upper <= i + links.len() ==>
             (#[trigger] links[((i as usize) & ((links.len() - 1) as usize)) as int] as int) < i
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal hash window widths are powers of two from 512 through 32768.
 pub(crate) open spec fn hash_window_width(width: nat) -> bool {
     width == 512 || width == 1024 || width == 2048 || width == 4096
         || width == 8192 || width == 16384 || width == 32768
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal chain search tests two eight-byte regions and returns its remaining search state.
 #[verifier::opaque]
 pub(crate) open spec fn probe_search(
     window: Seq<u8>, prev: Seq<u16>, scan: usize, offset: usize,
@@ -71,6 +77,8 @@ pub(crate) open spec fn probe_search(
     }
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal chain search finds a better short prefix or an eight-byte match.
+// Some(0) marks the eight-byte match.
 #[verifier::opaque]
 pub(crate) open spec fn prefix_search(
     window: Seq<u8>, prev: Seq<u16>, scan: usize, best: usize,
@@ -98,25 +106,30 @@ pub(crate) open spec fn prefix_search(
     }
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal match predicate requires equal bounded prefixes.
 pub(crate) open spec fn matching(left: Seq<u8>, right: Seq<u8>, count: nat) -> bool {
     count <= left.len() && count <= right.len()
         && forall|index: int| 0 <= index < count ==> #[trigger] left[index] == right[index]
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal longest prefix ends at a sequence boundary or the first unequal byte.
 pub(crate) open spec fn longest(left: Seq<u8>, right: Seq<u8>, count: nat) -> bool {
     matching(left, right, count)
         && (count == left.len() || count == right.len() || left[count as int] != right[count as int])
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal word comparison uses the XOR of two probe words.
 pub(crate) open spec fn word_pair(word: u64, left: u64, right: u64) -> bool {
     word == left ^ right
 }
 
+// DEFLATE, RFC 1951 sections 3.2.3 and 3.2.5: internal distance-one probe relates its source slice and preceding byte to input.
 pub(crate) open spec fn rle_window(input: Seq<u8>, src: Seq<u8>, position: nat, byte: u8) -> bool {
     0 < position && position + src.len() <= input.len() && input[position as int - 1] == byte
         && src == input.subrange(position as int, (position + src.len()) as int)
 }
 
+// DEFLATE, RFC 1951 section 3.2.3: internal match windows represent equal-sized input slices separated by a backward distance.
 pub(crate) open spec fn window_pair(
     input: Seq<u8>, left: Seq<u8>, right: Seq<u8>, position: nat, distance: nat,
 ) -> bool {
@@ -125,6 +138,7 @@ pub(crate) open spec fn window_pair(
         && right == input.subrange((position - distance) as int, (position - distance + right.len()) as int)
 }
 
+// DEFLATE, RFC 1951 section 3.2.5: internal window correspondence includes history and at most 258 lookahead bytes.
 pub(crate) open spec fn lz_window(
     input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
 ) -> bool {
@@ -135,6 +149,7 @@ pub(crate) open spec fn lz_window(
             == input.subrange((position - start) as int, (position + readable) as int)
 }
 
+// DEFLATE, RFC 1951 section 3.2.3: internal window correspondence includes history and all available lookahead bytes.
 pub(crate) open spec fn full_lz_window(
     input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
 ) -> bool {
@@ -144,6 +159,7 @@ pub(crate) open spec fn full_lz_window(
             == input.subrange((position - start) as int, (position + lookahead) as int)
 }
 
+// DEFLATE, RFC 1951 section 3.2.5: internal 258-byte run probe has two initial repeated bytes and a 256-byte tail.
 pub(crate) open spec fn rle_tail_window(input: Seq<u8>, tail: Seq<u8>, position: nat, byte: u8) -> bool {
     0 < position && position + 258 <= input.len() && tail.len() == 256
         && input[position as int - 1] == byte && input[position as int] == byte
@@ -151,11 +167,13 @@ pub(crate) open spec fn rle_tail_window(input: Seq<u8>, tail: Seq<u8>, position:
         && tail == input.subrange((position + 2) as int, (position + 258) as int)
 }
 
+// DEFLATE, RFC 1951 section 3.2.5: internal run probe contains the preceding byte and 258 possible match bytes.
 pub(crate) open spec fn rle_probe_window(input: Seq<u8>, scan: Seq<u8>, start: nat) -> bool {
     0 < start && start + 258 <= input.len() && scan.len() == 259
         && scan == input.subrange((start - 1) as int, (start + 258) as int)
 }
 
+// DEFLATE, RFC 1951 section 3.2.5: internal 259-byte run buffer matches input only through the available lookahead, capped at 258.
 pub(crate) open spec fn rle_available_window(
     input: Seq<u8>, scan: Seq<u8>, start: nat, lookahead: nat,
 ) -> bool {
@@ -165,6 +183,7 @@ pub(crate) open spec fn rle_available_window(
             == input.subrange((start - 1) as int, (start + readable) as int)
 }
 
+// DEFLATE, RFC 1951 section 3.2.5: internal run source reserves 258 bytes and matches input from the preceding byte through lookahead.
 pub(crate) open spec fn rle_source_window(
     input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
 ) -> bool {
@@ -175,12 +194,14 @@ pub(crate) open spec fn rle_source_window(
             #[trigger] input[position + index] == window[start + index]
 }
 
+// DEFLATE, RFC 1951 section 4 (non-normative): internal capacity partitions the window into consumed space, lookahead, and free space.
 pub(crate) open spec fn window_capacity(
     size: nat, start: nat, lookahead: nat, free: nat,
 ) -> bool {
     start + lookahead + free == size
 }
 
+// DEFLATE, RFC 1951 section 3.2.3: internal window invariant matches input throughout lookahead and the preceding byte when available.
 pub(crate) open spec fn window_input(
     input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
 ) -> bool {
@@ -190,6 +211,7 @@ pub(crate) open spec fn window_input(
                 #[trigger] input[position + index] == window[start + index]
 }
 
+// DEFLATE, RFC 1951 section 3.2.5: internal pending run window matches input from the preceding byte through at most 258 lookahead bytes.
 pub(crate) open spec fn rle_pending_window(
     input: Seq<u8>, window: Seq<u8>, start: nat, position: nat, lookahead: nat,
 ) -> bool {

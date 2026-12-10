@@ -69,6 +69,10 @@ tracked struct EncoderBufferPermissions {
 }
 
 impl EncoderBufferPermissions {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (history and non-normative hash/lazy
+    // search guidance).
+    // Internal fixture invariant: encoder buffer permissions match selected pointer ranges. These
+    // allocation sizes are not RFC requirements.
     spec fn matches(&self, ptrs: EncoderBufferPointers) -> bool {
         self.window.matches_range(ptrs.window, 0, 65536) && self.window.len() == 65536
             && self.prev.matches_range(ptrs.prev, 0, 32768) && self.prev.len() == 32768
@@ -119,6 +123,9 @@ fn constructed_raw_encoder_state<'a>(
     result
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (history and non-normative hash/lazy search
+// guidance).
+// Internal power-of-two hash-window width constraint, not an RFC hash-table layout requirement.
 spec fn unwrapped_width(width: nat) -> bool {
     crate::encoder_match_prefix_specs::hash_window_width(width)
 }
@@ -134,6 +141,9 @@ proof fn retained_indices(width: usize, position: usize, earlier: usize)
     crate::encoder_match_prefix_proofs::recent_indices(width, position, earlier);
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (history and non-normative hash/lazy search
+// guidance).
+// Internal invariant: retained hash links point backward within a supported power-of-two window.
 spec fn retained_links(links: Seq<u16>, upper: nat) -> bool {
     unwrapped_width(links.len())
         && crate::encoder_match_prefix_specs::recent_links(links, upper)
@@ -705,6 +715,10 @@ fn finish_retained_previous_match(state: &mut State<'_>, max_insert: usize) -> (
 }
 
 #[cfg(target_arch = "x86")]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (history and non-normative hash/lazy search
+// guidance).
+// Internal lazy-compression invariant that relates window bytes, hash links, deferred matches,
+// tallied records, and the accepted input prefix.
 spec fn lazy_history(state: &State<'_>, input: Seq<u8>, origin: nat, position: nat) -> bool {
     state.window.valid() && state.window.storage_initialized()
         && state.head.valid() && state.prev.valid()
@@ -861,6 +875,10 @@ fn lazy_nonflushing_tokens(
 
 #[cfg(target_arch = "x86")]
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 4 (history and non-normative hash/lazy search
+// guidance).
+// Internal frame condition: construction preserves encoder allocation identity, buffer ownership,
+// and release permissions.
 spec fn lazy_storage_frame(storage: state::StateStorage<'_>, result: &State<'_>) -> bool {
     result.allocation_start == storage.allocation_start
         && result.total_allocation_size == storage.total_allocation_size

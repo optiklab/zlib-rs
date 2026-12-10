@@ -337,6 +337,9 @@ impl<'a> State<'a> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> State<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Models a matching input prefix of at most 258 bytes at an earlier position, with stricter
+    // implementation window bounds.
     pub(super) open spec fn current_match(&self, length: usize, start: u16) -> bool {
         length <= 258 && length <= self.lookahead && (start as usize) < self.strstart
             && self.strstart - start <= self.w_size - MIN_LOOKAHEAD
@@ -345,6 +348,9 @@ impl<'a> State<'a> {
                 self.window.values().subrange(start as int, start as int + 258), length as nat)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Models a saved length-3-to-258 match at the preceding position for the non-normative lazy
+    // search in section 4.
     pub(super) open spec fn deferred_match(&self) -> bool {
         3 <= self.prev_length <= 258 && 0 < self.strstart
             && self.match_start as int + 1 < self.strstart
@@ -356,6 +362,9 @@ impl<'a> State<'a> {
                 self.prev_length as nat)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal initial block invariant: empty symbol storage and an initial frequency of one for
+    // end-of-block symbol 256.
     pub(super) open spec fn block_initialized(&self) -> bool {
         self.sym_buf.valid() && self.sym_buf.storage_initialized()
             && self.sym_buf.filled_spec() == 0
@@ -374,6 +383,9 @@ impl<'a> State<'a> {
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal frame condition: only symbol storage, match count, and frequency trees can change
+    // during match tallying.
     pub(super) open spec fn same_non_match_tally_state(&self, before: &Self) -> bool {
         Self {
             sym_buf: before.sym_buf, matches: before.matches,
@@ -385,6 +397,9 @@ impl<'a> State<'a> {
             && self.d_desc.max_code == before.d_desc.max_code
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal tally precondition: room for symbol records, consistent frequencies, and a bounded
+    // match window.
     pub(super) open spec fn token_tally_ready(&self) -> bool {
         self.sym_buf.valid() && self.sym_buf.storage_initialized()
             && self.sym_buf.filled_spec() + 6 <= self.sym_buf.capacity_spec()
@@ -402,6 +417,8 @@ impl<'a> State<'a> {
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal frame condition: preserves state outside tree, symbol, cost, and bit-writer fields.
     pub(super) open spec fn same_non_tree_state(&self, before: &Self) -> bool {
         Self {
             bit_writer: before.bit_writer, sym_buf: before.sym_buf,
@@ -411,11 +428,17 @@ impl<'a> State<'a> {
         } == *before
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal one-call capacity condition for a stored payload and its five-byte aligned header
+    // under section 3.2.4.
     pub(super) open spec fn stored_finish_fits(&self, available_in: u32, available_out: u32) -> bool {
         let payload = self.strstart as int - self.block_start + available_in;
         0 <= payload <= MAX_STORED && payload + 5 <= available_out
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal policy for selecting a buffered stored block and its final flag. Flush policy is not
+    // an RFC requirement.
     pub(super) open spec fn stored_buffered_selection(
         &self, available_in: u32, no_flush: bool, finish: bool,
     ) -> Option<(usize, bool)> {
@@ -433,6 +456,9 @@ impl<'a> State<'a> {
         }
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal policy for selecting a direct stored block that fits the output. Flush policy is not
+    // an RFC requirement.
     pub(super) open spec fn stored_direct_selection(
         &self, available_in: u32, available_out: u32, minimum: usize,
         no_flush: bool, finish: bool,
@@ -451,16 +477,22 @@ impl<'a> State<'a> {
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal frame condition: only the bit writer and block-start position can change.
     pub(super) open spec fn same_non_buffered_state(&self, before: &Self) -> bool {
         Self { bit_writer: before.bit_writer, block_start: before.block_start, ..*self } == *before
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal frame condition: only the window and match counter can change.
     pub(super) open spec fn same_non_sliding_state(&self, before: &Self) -> bool {
         Self { window: before.window, matches: before.matches, ..*self } == *before
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3-3.2.5 (blocks, stored bytes, and matches).
+    // Internal frame condition: preserves every state field outside the bit writer.
     pub(super) open spec fn same_non_writer_state(&self, before: &Self) -> bool {
         self.status == before.status && self.last_flush == before.last_flush
             && self.wrap == before.wrap && self.strategy == before.strategy

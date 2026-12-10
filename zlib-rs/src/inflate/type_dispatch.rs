@@ -20,6 +20,9 @@ pub(super) enum TypeStep {
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.3 (BFINAL and BTYPE).
+// Models block-type selection and rejection of reserved BTYPE=11. Flush yields and parser modes are
+// internal API behavior.
 pub(super) open spec fn action(
     was_last: bool, flush: InflateFlush, header: Option<(bool, u8)>,
 ) -> TypeAction {

@@ -21,6 +21,9 @@ pub(super) const fn rank_flush(f: i8) -> i8 {
 #[cfg(verus_keep_ghost)]
 verus! {
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (BFINAL and stored blocks).
+// Internal composition of stored-block steps: accounts for window/input consumption, output,
+// pending bytes, and completion.
 pub(super) open spec fn controller_trace(
     window: Seq<u8>, range: (int, int), input: Seq<u8>, accepted: nat,
     queued: Seq<u8>, old_pending: Seq<u8>, output: Seq<u8>, pending: Seq<u8>, finished: bool,
@@ -79,6 +82,9 @@ proof fn prepend_controller_trace(
 }
 
 impl<'a> State<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (BFINAL and stored blocks).
+    // Internal state invariant for raw level-zero stored streams. Wrap mode, flush state, and
+    // buffer layout are not RFC requirements.
     pub(super) open spec fn raw_stored_stream_valid(&self) -> bool {
         &&& self.wrap == 0 && self.level == 0 && self.lookahead == 0
         &&& matches!(self.status, Status::Init | Status::Busy | Status::Finish)

@@ -3,10 +3,12 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.5: Implementation accounting helper consuming extra bits only when the field is complete.
 pub(crate) open spec fn dropped(width: usize, outcome: Option<u16>) -> nat {
     if outcome.is_some() { width as nat } else { 0 }
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.5: Decode a low-first field with implementation refill, suspension, and exact buffer accounting.
 pub(crate) open spec fn field_result(
     before: u64, count: u8, pending: Seq<bool>, width: usize,
     advanced: nat, word: u64, final_count: u8, outcome: Option<u16>,
@@ -31,12 +33,14 @@ pub(crate) open spec fn field_result(
                 && word == loaded >> (dropped(width, outcome) as u8)
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.5: Decode a match length as its symbol base plus low-first extra bits.
 pub(crate) open spec fn length_value(symbol: nat, source: Seq<bool>, length: usize) -> bool {
     257 <= symbol <= 285 && h::length_extra(symbol) <= source.len()
         && length as int == h::length_base(symbol)
             + bit_specs::low_first_value(source.take(h::length_extra(symbol) as int))
 }
 
+// DEFLATE RFC 1951 section 3.2.5: Model length extra-bit decoding with implementation saved-length and consumed-bit counters.
 pub(crate) open spec fn length_path(
     before: u64, count: u8, pending: Seq<bool>, width: usize, advanced: nat, word: u64, final_count: u8,
     old_length: usize, old_back: usize, old_was: usize,
@@ -51,6 +55,7 @@ pub(crate) open spec fn length_path(
         }
 }
 
+// DEFLATE RFC 1951 section 3.2.5: Require an implementation length-extra path through field completion or input suspension.
 pub(crate) open spec fn length_result(
     before: u64, count: u8, pending: Seq<bool>, width: usize, advanced: nat, word: u64, final_count: u8,
     old_length: usize, old_back: usize, old_was: usize,

@@ -3,6 +3,9 @@ use vstd::prelude::*;
 
 verus! {
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.1 (Huffman coding).
+// Internal heap model: places two selected nodes between active and retired nodes. The RFC does not
+// prescribe this layout.
 pub(crate) open spec fn with_pair(active: Seq<u32>, retired: Seq<u32>, left: u32, right: u32) -> Seq<u32> {
     active + seq![right, left] + retired
 }

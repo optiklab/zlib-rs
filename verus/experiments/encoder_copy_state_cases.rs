@@ -15,6 +15,10 @@ pub(super) struct LiveEncoderCopy {
 }
 
 impl LiveEncoderCopy {
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2 (block processing). No RFC state-cloning or
+    // allocation-layout requirement.
+    // Internal owner invariant: initialized encoder state and its owned buffers match the
+    // allocation partition and release padding.
     pub(super) closed spec fn valid(&self) -> bool {
         self.slot@.ptr() == self.ptr && self.slot@.is_init() && {
             let value = self.slot@.value();
@@ -40,10 +44,16 @@ impl LiveEncoderCopy {
         }
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2 (block processing). No RFC state-cloning or
+    // allocation-layout requirement.
+    // Internal model of the initialized encoder state stored in the owned slot.
     pub(super) closed spec fn value(&self) -> State<'static> {
         self.slot@.value()
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.2 (block processing). No RFC state-cloning or
+    // allocation-layout requirement.
+    // Internal model of the owned encoder-state address.
     pub(super) closed spec fn pointer(&self) -> *mut State<'static> {
         self.ptr
     }

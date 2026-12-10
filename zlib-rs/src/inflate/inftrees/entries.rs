@@ -39,6 +39,8 @@ const DEXT: [u8; 32] = [
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.7 (payload and code-length alphabets).
+// Maps internal table kinds to the literal/length, distance, and code-length alphabets.
 pub(crate) open spec fn alphabet(kind: &CodeType) -> huffman_specs::Alphabet {
     match kind {
         CodeType::Codes => huffman_specs::Alphabet::CodeLengths,

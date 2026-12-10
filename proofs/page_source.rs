@@ -28,6 +28,9 @@ pub proof fn opening_result(remaining: Seq<u16>, length: nat, root: nat,
 {
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.2 (canonical Huffman codes).
+// Internal table-capacity fixture: four remaining codes of length three. The RFC does not prescribe
+// table pages.
 pub open spec fn fixture_remaining() -> Seq<u16> {
     Seq::new(16, |level: int| if level == 3 { 4u16 } else { 0u16 })
 }

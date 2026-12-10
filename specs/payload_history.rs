@@ -6,11 +6,13 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 section 3.2.3: Append the bytes of a possibly overlapping backward match to the output history.
 pub(crate) open spec fn copied(before: Seq<u8>, offset: nat, count: nat) -> Seq<u8> {
     before + crate::match_copy_specs::repeated(before, offset, count)
 }
 
 // RFC 1951 sections 3.2.3 and 3.2.5, using the decoder's existing field meanings.
+// DEFLATE RFC 1951 sections 3.2.3 and 3.2.5: Relate one literal or valid length/distance record to its output-history extension.
 pub(crate) open spec fn record(
     literals: Seq<u16>, distances: Seq<u16>, source: Seq<bool>,
     before: Seq<u8>, after: Seq<u8>,
@@ -31,6 +33,7 @@ pub(crate) open spec fn record(
         && after == copied(before, offset as nat, count as nat))
 }
 
+// DEFLATE RFC 1951 sections 3.2.3 and 3.2.5: Model a sequence of literal and match records before the end-of-block code.
 pub(crate) open spec fn prefix(
     literals: Seq<u16>, distances: Seq<u16>, source: Seq<bool>,
     before: Seq<u8>, after: Seq<u8>,
@@ -45,6 +48,7 @@ pub(crate) open spec fn prefix(
     }
 }
 
+// DEFLATE RFC 1951 sections 3.2.3 and 3.2.5: Model a payload's output history and final end-of-block code, excluding its block header.
 pub(crate) open spec fn payload(
     literals: Seq<u16>, distances: Seq<u16>, source: Seq<bool>,
     before: Seq<u8>, after: Seq<u8>,

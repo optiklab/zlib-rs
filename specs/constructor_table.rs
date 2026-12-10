@@ -17,6 +17,7 @@ pub(crate) struct Refusal {
     pub opening: source::Opening,
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Model a constructor refusal caused by implementation capacity policy, not malformed wire data.
 pub(crate) open spec fn refused(alphabet: h::Alphabet, lengths: Seq<u16>,
     counts: Seq<u16>, work: Seq<u16>, root: nat, max: nat,
     original: Seq<Code>, codes: Seq<Code>, witness: Refusal) -> bool {
@@ -40,6 +41,7 @@ pub(crate) open spec fn refused(alphabet: h::Alphabet, lengths: Seq<u16>,
             (witness.used + h::capacity(witness.width)) as nat)
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Model constructor outcomes, table meaning, and implementation workspace preservation.
 #[verifier::opaque]
 pub(crate) open spec fn result(alphabet: h::Alphabet, lengths: Seq<u16>, requested: nat,
     original: Seq<Code>, codes: Seq<Code>, original_work: Seq<u16>, work: Seq<u16>,
@@ -79,12 +81,14 @@ pub(crate) open spec fn result(alphabet: h::Alphabet, lengths: Seq<u16>, request
         }
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.2: Look up an implementation subtable from low-order buffered bits.
 pub(crate) open spec fn lookup_page(root: nat, regions: Seq<Option<pages::Page>>,
     word: u64) -> Option<pages::Page> {
     let key = (word as u32 as int) % h::capacity(root);
     if 0 <= key < regions.len() { regions[key] } else { None }
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.2: Compute an implementation root or subtable index from buffered bits.
 pub(crate) open spec fn lookup_index(root: nat, regions: Seq<Option<pages::Page>>,
     word: u64) -> int {
     match lookup_page(root, regions, word) {
@@ -93,11 +97,13 @@ pub(crate) open spec fn lookup_index(root: nat, regions: Seq<Option<pages::Page>
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Count root bits skipped by the implementation when lookup enters a subtable.
 pub(crate) open spec fn lookup_drop(root: nat, regions: Seq<Option<pages::Page>>,
     word: u64) -> nat {
     match lookup_page(root, regions, word) { Some(_) => root, None => 0 }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Find the implementation table region that stores a canonical symbol.
 pub(crate) open spec fn region_for(lengths: Seq<u16>, root: nat,
     regions: Seq<Option<pages::Page>>, symbol: int) -> Option<pages::Page> {
     if !(0 <= symbol < lengths.len() && 1 <= lengths[symbol] <= 15) {
@@ -110,6 +116,7 @@ pub(crate) open spec fn region_for(lengths: Seq<u16>, root: nat,
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Count symbol bits stored in an implementation root entry or subtable entry.
 pub(crate) open spec fn symbol_bits(lengths: Seq<u16>, root: nat, symbol: int) -> nat
     recommends 0 <= symbol < lengths.len(),
 {
@@ -117,6 +124,7 @@ pub(crate) open spec fn symbol_bits(lengths: Seq<u16>, root: nat, symbol: int) -
     else { (lengths[symbol] - root) as nat }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Identify implementation table slots that replicate a sorted symbol's canonical prefix.
 #[verifier::opaque]
 pub(crate) open spec fn target(lengths: Seq<u16>, work: Seq<u16>, position: int,
     root: nat, regions: Seq<Option<pages::Page>>, index: int) -> bool {
@@ -132,12 +140,14 @@ pub(crate) open spec fn target(lengths: Seq<u16>, work: Seq<u16>, position: int,
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Track implementation table slots targeted by processed symbols.
 pub(crate) open spec fn seen(lengths: Seq<u16>, work: Seq<u16>, processed: nat,
     root: nat, regions: Seq<Option<pages::Page>>, index: int) -> bool {
     exists|position: int| 0 <= position < processed
         && target(lengths, work, position, root, regions, index)
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Relate a written implementation entry to a processed symbol's decoded meaning.
 pub(crate) open spec fn written(alphabet: h::Alphabet, lengths: Seq<u16>,
     work: Seq<u16>, processed: nat, root: nat,
     regions: Seq<Option<pages::Page>>, index: int, code: Code) -> bool {
@@ -147,6 +157,7 @@ pub(crate) open spec fn written(alphabet: h::Alphabet, lengths: Seq<u16>,
             symbol_bits(lengths, root, work[position] as int), code)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Require an implementation table region for each processed symbol.
 pub(crate) open spec fn assigned(lengths: Seq<u16>, work: Seq<u16>, processed: nat,
     root: nat, regions: Seq<Option<pages::Page>>) -> bool {
     processed <= work.len()
@@ -154,6 +165,7 @@ pub(crate) open spec fn assigned(lengths: Seq<u16>, work: Seq<u16>, processed: n
             #[trigger] region_for(lengths, root, regions, work[position] as int) != None
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Model partial table construction, links, decoded leaves, and untouched implementation storage.
 #[verifier::opaque]
 pub(crate) open spec fn progress(alphabet: h::Alphabet, lengths: Seq<u16>,
     work: Seq<u16>, processed: nat, root: nat, used: int,

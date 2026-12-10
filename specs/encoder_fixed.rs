@@ -4,6 +4,7 @@ use vstd::prelude::*;
 verus! {
 
 // RFC 1951 sections 3.1.1 and 3.2.6: canonical fixed codes in low-first storage.
+// DEFLATE, RFC 1951 sections 3.1.1 and 3.2.6: stores a fixed literal/length code reversed for low-bit-first output.
 pub(crate) open spec fn literal(symbol: int) -> Value
     recommends 0 <= symbol < 288,
 {

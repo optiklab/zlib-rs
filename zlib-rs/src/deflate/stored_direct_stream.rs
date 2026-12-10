@@ -12,6 +12,9 @@ pub(super) struct StoredDirectStep {
     pub body: Seq<u8>,
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (BFINAL, LEN/NLEN, and stored bytes).
+// Models one aligned stored block assembled from window bytes and input bytes, with byte counts and
+// final-flag constraints.
 pub(super) open spec fn direct_step(
     trace: Seq<StoredDirectStep>, window: Seq<u8>, window_start: int, window_limit: int,
     input: Seq<u8>, wire: Seq<u8>, i: int,
@@ -34,6 +37,8 @@ pub(super) open spec fn direct_step(
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (BFINAL, LEN/NLEN, and stored bytes).
+// Composes stored-block steps and relates final input/output positions to the final block flag.
 pub(super) open spec fn direct_batch(
     trace: Seq<StoredDirectStep>, window: Seq<u8>, window_start: int, window_limit: int,
     input: Seq<u8>, wire: Seq<u8>, window_end: int, input_used: nat, finished: bool,

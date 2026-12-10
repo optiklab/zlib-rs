@@ -3,27 +3,32 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE, RFC 1951 sections 3.2.5 and 3.2.6: counts fixed length-code bits plus length extra bits.
 pub(crate) open spec fn fixed_length_size(offset: u8) -> nat {
     let code = mapping::length_code(offset as int);
     crate::fixed_tree_specs::literal_length((code + 257) as int) as nat + h::length_extra(code + 257)
 }
 
+// DEFLATE, RFC 1951 sections 3.2.5 and 3.2.6: counts the five fixed distance-code bits plus extra bits.
 pub(crate) open spec fn fixed_distance_size(value: u16) -> nat
     recommends 1 <= value <= 32768,
 {
     5 + h::distance_extra(mapping::distance_code(value as int))
 }
 
+// DEFLATE, RFC 1951 sections 3.2.5 and 3.2.6: sums fixed length and distance widths for one match.
 pub(crate) open spec fn fixed_match_size(offset: u8, value: u16) -> nat
     recommends 1 <= value <= 32768,
 {
     fixed_length_size(offset) + fixed_distance_size(value)
 }
 
+// DEFLATE, RFC 1951 sections 3.1.1 and 3.2.2: internal stored code uses one to fifteen bits with no higher set bits.
 pub(crate) open spec fn node_ready(node: Value) -> bool {
     1 <= node.b <= 15 && bits::cached_suffix(node.a as u64, node.b as u8, Seq::empty())
 }
 
+// DEFLATE, RFC 1951 section 3.2.5: counts a literal code or both match codes and their extra bits.
 pub(crate) open spec fn record_size(
     literal: Seq<Value>, distance: Seq<Value>, offset: u8, value: u16,
 ) -> nat
@@ -38,6 +43,7 @@ pub(crate) open spec fn record_size(
     }
 }
 
+// DEFLATE, RFC 1951 sections 3.2.2 and 3.2.5: internal record readiness bounds distance and requires usable stored codes.
 pub(crate) open spec fn record_ready(
     literal: Seq<Value>, distance: Seq<Value>, offset: u8, value: u16,
 ) -> bool {
@@ -51,6 +57,7 @@ pub(crate) open spec fn record_ready(
         }
 }
 
+// DEFLATE, RFC 1951 sections 3.1.1 and 3.2.5: internal packed word holds a length code followed by its low-bit-first extra bits.
 pub(crate) open spec fn length_fields(tree: Seq<Value>, offset: u8, word: u64, width: nat) -> bool {
     1 <= width <= 20 && bits::cached_suffix(word, width as u8, Seq::empty())
         && exists|code: nat| #[trigger] mapping::length_cell(offset as int, code)
@@ -65,6 +72,7 @@ pub(crate) open spec fn length_fields(tree: Seq<Value>, offset: u8, word: u64, w
                 == offset as int + 3
 }
 
+// DEFLATE, RFC 1951 sections 3.1.1 and 3.2.5: internal packed word holds a distance code followed by its low-bit-first extra bits.
 pub(crate) open spec fn distance_fields(tree: Seq<Value>, distance: u16, word: u64, width: nat) -> bool {
     1 <= width <= 28 && bits::cached_suffix(word, width as u8, Seq::empty())
         && exists|code: nat| #[trigger] mapping::distance_value(distance as int, code)
@@ -77,6 +85,7 @@ pub(crate) open spec fn distance_fields(tree: Seq<Value>, distance: u16, word: u
                     .skip(tree[code as int].b as int)) == distance
 }
 
+// DEFLATE, RFC 1951 sections 3.1.1 and 3.2.5: concatenates packed length and distance fields in that order.
 pub(crate) open spec fn match_parts(
     literal: Seq<Value>, distance: Seq<Value>, offset: u8, value: u16, word: u64, width: nat,
     left: u64, left_width: nat, right: u64, right_width: nat,
@@ -89,6 +98,7 @@ pub(crate) open spec fn match_parts(
                 + bits::buffered_bits(right, right_width as u8)
 }
 
+// DEFLATE, RFC 1951 sections 3.1.1 and 3.2.5: internal match word contains both fields within 48 bits and clears higher bits.
 pub(crate) open spec fn match_fields(
     literal: Seq<Value>, distance: Seq<Value>, offset: u8, value: u16, word: u64, width: nat,
 ) -> bool {
@@ -98,6 +108,7 @@ pub(crate) open spec fn match_fields(
                 left, left_width, right, right_width)
 }
 
+// DEFLATE, RFC 1951 sections 3.1.1, 3.2.5, and 3.2.6: packs a match with fixed literal/length and distance codes.
 pub(crate) open spec fn fixed_match_fields(
     offset: u8, value: u16, word: u64, width: nat,
 ) -> bool {

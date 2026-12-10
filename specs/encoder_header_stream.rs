@@ -6,6 +6,7 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE, RFC 1951 sections 3.2.2 and 3.2.7: combines header constraints with internal sentinels and a 30-distance-code limit.
 pub(crate) open spec fn ready(
     literal: Seq<crate::Value>, distance: Seq<crate::Value>, codes: Seq<crate::Value>,
     lcodes: nat, dcodes: nat, blcodes: nat,
@@ -20,6 +21,7 @@ pub(crate) open spec fn ready(
             #[trigger] codes[crate::dynamic_header_specs::wire_symbol(rank) as int].b == 0)
 }
 
+// DEFLATE, RFC 1951 sections 3.1.1 and 3.2.7: emits biased alphabet counts followed by code-length alphabet lengths.
 pub(crate) open spec fn prefix_bits(
     codes: Seq<crate::Value>, lcodes: nat, dcodes: nat, blcodes: nat,
 ) -> Seq<bool> {
@@ -27,6 +29,7 @@ pub(crate) open spec fn prefix_bits(
         (blcodes - 4) as u64, codes, blcodes + 3)
 }
 
+// DEFLATE, RFC 1951 section 3.2.7: internal bit cost sums count fields, code-length fields, and encoded length runs.
 pub(crate) open spec fn cost(
     codes: Seq<crate::Value>, blcodes: nat, left: Seq<u16>, right: Seq<u16>,
     schedules: (Seq<int>, Seq<int>),
@@ -34,6 +37,7 @@ pub(crate) open spec fn cost(
     14 + 3 * blcodes + runs::coded_tokens_cost(codes, cursor::pair_tokens(left, right, schedules))
 }
 
+// DEFLATE, RFC 1951 sections 3.1.1, 3.2.2, and 3.2.7: joins the dynamic header prefix and canonical length-run codes.
 pub(crate) open spec fn wire_bits(
     codes: Seq<crate::Value>, lcodes: nat, dcodes: nat, blcodes: nat,
     left: Seq<u16>, right: Seq<u16>, schedules: (Seq<int>, Seq<int>),

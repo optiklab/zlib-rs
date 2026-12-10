@@ -9,6 +9,10 @@ struct Allocation {
 }
 
 impl Allocation {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding
+    // allocator-callback requirement.
+    // Internal experiment: matches raw memory and deallocation authority by address, size,
+    // alignment, and pointer provenance.
     spec fn valid(&self, size: usize) -> bool {
         self.size == size
             && self.raw@.is_range(self.ptr.addr() as int, size as int)

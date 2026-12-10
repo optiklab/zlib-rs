@@ -22,6 +22,10 @@ struct PersistentEncoderWindow {
 }
 
 impl PersistentEncoderWindow {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history,
+    // and symbols).
+    // Internal encoder-window owner invariant: initialized storage matches its deallocation
+    // authority.
     closed spec fn valid(&self) -> bool {
         self.window.valid() && self.window.owns_storage() && self.window.storage_initialized()
             && self.release@.addr() == self.window.pointer_spec().addr()
@@ -117,6 +121,9 @@ fn persistent_window_free(state: PersistentEncoderWindow)
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Internal model of a sequence of indexed writes to window storage, not a format rule.
 spec fn window_writes(bytes: Seq<u8>, writes: Seq<(usize, u8)>, count: nat) -> Seq<u8>
     decreases count,
 {
@@ -210,6 +217,10 @@ struct PersistentPending {
 }
 
 impl PersistentPending {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history,
+    // and symbols).
+    // Internal pending-buffer owner invariant: storage and capacity match its deallocation
+    // authority.
     closed spec fn valid(&self) -> bool {
         self.buffer.valid() && self.buffer.owns_storage()
             && 1 <= self.buffer.capacity_spec() <= 131072
@@ -384,6 +395,9 @@ fn persistent_pending_clone(state: &PersistentPending) -> (result: Option<Persis
     Some(PersistentPending { buffer, release: Tracked(release) })
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Internal pending-buffer model for draining, appending, and rewinding bytes within capacity.
 spec fn pending_step(
     before: (int, Seq<u8>), capacity: int, input: Seq<u8>, drain: nat, rewind: nat,
 ) -> (int, Seq<u8>) {
@@ -397,6 +411,9 @@ spec fn pending_step(
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Internal composition of pending-buffer steps over an input/drain/rewind schedule.
 spec fn pending_schedule(
     inputs: Seq<&[u8]>, drains: Seq<usize>, rewinds: Seq<usize>, count: nat, capacity: int,
 ) -> (int, Seq<u8>)
@@ -522,6 +539,9 @@ struct PersistentBitWriter {
 }
 
 impl PersistentBitWriter {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history,
+    // and symbols).
+    // Internal bit-writer owner invariant: pending storage matches its deallocation authority.
     closed spec fn valid(&self) -> bool {
         self.writer.valid() && self.writer.pending.owns_storage()
             && 1 <= self.writer.pending.capacity_spec() <= 131072
@@ -701,6 +721,10 @@ fn input_accounting_after_copy(
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Internal scheduling measure: sums output offers. The RFC does not prescribe buffer sizes or call
+// schedules.
 spec fn output_offer_total(offers: Seq<usize>) -> nat
     decreases offers.len(),
 {
@@ -975,6 +999,10 @@ struct PersistentSymbols {
 }
 
 impl PersistentSymbols {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history,
+    // and symbols).
+    // Internal symbol-buffer owner invariant: initialized storage matches its deallocation
+    // authority.
     closed spec fn valid(&self) -> bool {
         self.buffer.valid() && self.buffer.owns_storage() && self.buffer.storage_initialized()
             && self.release@.addr() == self.buffer.pointer_spec().addr()
@@ -1270,6 +1298,10 @@ struct PersistentDecoderWindow {
 }
 
 impl PersistentDecoderWindow {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history,
+    // and symbols).
+    // Internal decoder-window owner invariant: history ring and padding match the owned allocation
+    // and release authority.
     closed spec fn valid(&self) -> bool {
         self.window.valid() && self.window.owns_storage()
             && self.window.ring_valid() && self.window.storage_initialized()
@@ -1371,6 +1403,10 @@ fn persistent_decoder_clone(state: &PersistentDecoderWindow) -> (result: Option<
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Models the retained suffix of decoded chunks up to the configured history size for backward
+// copies.
 spec fn decoder_history(chunks: Seq<&[u8]>, count: nat, size: nat) -> Seq<u8>
     decreases count,
 {
@@ -1416,6 +1452,10 @@ fn persistent_decoder_across_calls(bits: usize, chunks: &[&[u8]]) -> bool
 }
 
 impl PersistentHashTables {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history,
+    // and symbols).
+    // Internal hash-table owner invariant: head/link storage matches release authority. Section 4
+    // describes hash search only as non-normative guidance.
     closed spec fn valid(&self) -> bool {
         self.head.valid() && self.prev.valid()
             && self.head.owns_storage() && self.prev.owns_storage()
@@ -1551,6 +1591,10 @@ fn persistent_tables_free(state: PersistentHashTables)
         Tracked(prev_permission.into_raw()), state.prev_release);
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Internal choice between standard and rolling hash-batch models, related to the non-normative
+// search guidance in section 4.
 spec fn table_batch(
     bytes: Seq<u8>, position: int, mask: usize, heads: Seq<u16>, links: Seq<u16>,
     history: u32, count: nat, rolling: bool,
@@ -1594,6 +1638,10 @@ fn persistent_tables_batch(
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Internal scheduling measure: accumulates hash-insertion requests up to a limit. Hash batching is
+// not an RFC requirement.
 spec fn requested_hashes(requests: Seq<usize>, count: nat, limit: nat) -> nat
     decreases count,
 {
@@ -3200,6 +3248,9 @@ fn parse_window_wrapper_words(window: &Window<'_>, total: usize, validate: bool)
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Internal scheduling measure: totals the requested input chunk sizes.
 spec fn scheduled_bytes(chunks: Seq<usize>) -> nat
     decreases chunks.len(),
 {
@@ -3207,6 +3258,9 @@ spec fn scheduled_bytes(chunks: Seq<usize>) -> nat
     else { chunks[0] as nat + scheduled_bytes(chunks.drop_first()) }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.3, and 3.2.5 (packed output, history, and
+// symbols).
+// Internal input model: takes the available prefix selected by the chunk schedule.
 spec fn scheduled_prefix(input: Seq<u8>, chunks: Seq<usize>) -> Seq<u8> {
     let supplied = scheduled_bytes(chunks);
     input.take(if supplied < input.len() { supplied as int } else { input.len() as int })

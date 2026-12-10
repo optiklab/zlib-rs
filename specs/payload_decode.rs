@@ -6,10 +6,12 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 section 3.2.2: Implementation helper totaling root and leaf bits only for a completed lookup.
 pub(crate) open spec fn consumed(outcome: Option<(Code, u8)>) -> nat {
     match outcome { Some((code, root)) => root as nat + code.bits as nat, None => 0 }
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.2: Model implementation buffer shifts after a complete Huffman code, or preservation when incomplete.
 pub(crate) open spec fn finish(
     read_word: u64, read_count: u8, word: u64, count: u8, outcome: Option<(Code, u8)>,
 ) -> bool {
@@ -23,6 +25,7 @@ pub(crate) open spec fn finish(
     }
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.2: Connect implementation lookup, input preservation, and decoded-bit removal.
 pub(crate) open spec fn path(
     table: Seq<Code>, width: usize, literals: bool, before: u64, count: u8,
     pending: Seq<bool>, advanced: nat, word: u64, final_count: u8,
@@ -35,6 +38,7 @@ pub(crate) open spec fn path(
         && finish(read_word, read_count, word, final_count, outcome)
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Connect an implementation decode path to the selected canonical leaf's meaning.
 pub(crate) open spec fn decoded_path(
     alphabet: h::Alphabet, lengths: Seq<u16>, table: Seq<Code>, width: usize, literals: bool,
     before: u64, count: u8, pending: Seq<bool>, advanced: nat, word: u64, final_count: u8,
@@ -48,6 +52,7 @@ pub(crate) open spec fn decoded_path(
         }
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Require an implementation decode path with the selected canonical symbol meaning.
 pub(crate) open spec fn decoded(
     alphabet: h::Alphabet, lengths: Seq<u16>, table: Seq<Code>, width: usize, literals: bool,
     before: u64, count: u8, pending: Seq<bool>, advanced: nat, word: u64, final_count: u8,
@@ -58,6 +63,7 @@ pub(crate) open spec fn decoded(
         read_word, read_count)
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.2: Match an available input prefix to a symbol's canonical Huffman code.
 pub(crate) open spec fn source_prefix(lengths: Seq<u16>, symbol: int, source: Seq<bool>) -> bool {
     0 <= symbol < lengths.len() && 1 <= lengths[symbol] <= 15
         && lengths[symbol] <= source.len()
@@ -65,6 +71,7 @@ pub(crate) open spec fn source_prefix(lengths: Seq<u16>, symbol: int, source: Se
             == h::canonical_prefix(lengths, symbol)
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.2: Model implementation decode results with exact byte advancement and consumed-bit accounting.
 pub(crate) open spec fn result(
     table: Seq<Code>, width: usize, literals: bool, before: u64, count: u8,
     pending: Seq<bool>, advanced: nat, word: u64, final_count: u8,

@@ -3,6 +3,7 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE, RFC 1951 section 3.2.1: internal archive inventory preserves original leaves and created parents, with bounded leaf indices.
 pub(crate) open spec fn leaves(
     heap: Seq<u32>, start: nat, root: u32, nodes: Seq<u32>, first: nat, max_code: nat,
 ) -> bool {

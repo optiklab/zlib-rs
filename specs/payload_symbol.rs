@@ -3,16 +3,19 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 section 3.2.2: Recognize implementation child-link flags with alphabet-specific treatment of zero.
 pub(crate) open spec fn is_child(code: Code, literals: bool) -> bool {
     code.op & 0xf0 == 0 && (!literals || code.op != 0)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Require implementation root lookup and every selected child table to be ready.
 pub(crate) open spec fn ready(table: Seq<Code>, width: usize, literals: bool) -> bool {
     root::ready(table, width)
         && forall|word: u64| is_child(#[trigger] root::entry(table, width, word), literals) ==>
             child::ready(table, root::entry(table, width, word), word)
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.2: Compose implementation root and optional child lookup, including refill and suspension.
 pub(crate) open spec fn path(
     table: Seq<Code>, width: usize, literals: bool, before: u64, count: u8,
     pending: Seq<bool>, root_advanced: nat, middle: u64, middle_count: u8,
@@ -36,6 +39,7 @@ pub(crate) open spec fn path(
         }
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.2: Model implementation symbol lookup with byte advancement but no code-bit consumption.
 pub(crate) open spec fn result(
     table: Seq<Code>, width: usize, literals: bool, before: u64, count: u8,
     pending: Seq<bool>, advanced: nat, word: u64, final_count: u8,

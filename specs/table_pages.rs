@@ -9,10 +9,12 @@ pub struct Page {
     pub width: nat,
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Implementation table-allocation helper counting cells in an optional subtable page.
 pub open spec fn cost(page: Option<Page>) -> int {
     match page { None => 0, Some(page) => h::capacity(page.width) }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Sum implementation subtable-page capacities, not an encoded size field.
 #[verifier::opaque]
 pub open spec fn cells(pages: Seq<Option<Page>>) -> int
     decreases pages.len(),
@@ -21,11 +23,13 @@ pub open spec fn cells(pages: Seq<Option<Page>>) -> int
     else { cells(pages.drop_last()) + cost(pages.last()) }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Require implementation subtable pages to occupy nonoverlapping cell ranges.
 pub open spec fn disjoint(first: Page, second: Page) -> bool {
     first.base + h::capacity(first.width) <= second.base
         || second.base + h::capacity(second.width) <= first.base
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Model implementation page bounds, disjoint ownership, and total table allocation.
 pub open spec fn valid(root: nat, max: nat, used: int, pages: Seq<Option<Page>>) -> bool {
     1 <= root <= max <= 15 && pages.len() == h::capacity(root)
         && used == h::capacity(root) + cells(pages)

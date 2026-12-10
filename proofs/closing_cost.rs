@@ -353,6 +353,8 @@ pub(crate) proof fn bounds_complete_histogram(lengths: Seq<u16>, counts: Seq<u16
     bounds_path(counts, root, bound, upper, 1, 2, remaining);
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.2 (canonical Huffman codes).
+// Internal table-capacity fixture: a small closed tree. The RFC does not prescribe table storage.
 pub(crate) open spec fn tiny(depth: nat, available: nat, remaining: nat) -> Option<nat> {
     if (depth == 1 && available == 2 && remaining == 2)
         || (2 <= depth <= 15 && available == 0 && remaining == 0) {
@@ -360,6 +362,9 @@ pub(crate) open spec fn tiny(depth: nat, available: nat, remaining: nat) -> Opti
     } else { None }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.2 (canonical Huffman codes).
+// Internal negative fixture: omits a child case to test the capacity contract, not a valid format
+// model.
 pub(crate) open spec fn missing_child(depth: nat, available: nat, remaining: nat) -> Option<nat> {
     if depth == 1 && available == 2 && remaining == 2 { Some(0) } else { None }
 }

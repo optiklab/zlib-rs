@@ -14,6 +14,8 @@ pub proof fn canonical_prefix_at_cursor(lengths: Seq<u16>, symbol: int, cursor: 
 }
 
 #[verifier::opaque]
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.2 (canonical Huffman codes).
+// Internal progress measure: subtracts processed symbols from the total during table construction.
 pub(crate) open spec fn remaining_symbols(total: nat, processed: nat) -> nat {
     (total - processed) as nat
 }

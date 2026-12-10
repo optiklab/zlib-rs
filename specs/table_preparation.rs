@@ -5,10 +5,12 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.7: Select the implementation's stricter tree-completeness policy for the code-length alphabet.
 pub open spec fn require_complete(alphabet: h::Alphabet) -> bool {
     matches!(alphabet, h::Alphabet::CodeLengths)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: State implementation table-capacity limits, not limits on the encoded DEFLATE format.
 #[verifier::opaque]
 pub open spec fn root_capacity_allowed(alphabet: h::Alphabet, used: nat) -> bool {
     match alphabet {
@@ -18,6 +20,7 @@ pub open spec fn root_capacity_allowed(alphabet: h::Alphabet, used: nat) -> bool
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Clamp the implementation's requested root width to the observed code-length range.
 #[verifier::opaque]
 pub open spec fn clamped_root(requested: nat, minimum: nat, maximum: nat) -> nat {
     if requested < minimum { minimum }
@@ -25,6 +28,7 @@ pub open spec fn clamped_root(requested: nat, minimum: nat, maximum: nat) -> nat
     else { requested }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Model symbol ordering in implementation length buckets and preservation of unused workspace.
 pub open spec fn sorted_workspace(lengths: Seq<u16>, before: Seq<u16>,
     after: Seq<u16>) -> bool {
     after.len() == before.len()
@@ -33,6 +37,7 @@ pub open spec fn sorted_workspace(lengths: Seq<u16>, before: Seq<u16>,
             ==> #[trigger] after[index] == before[index]
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Model the implementation's two invalid entries for an empty tree, preserving remaining storage.
 pub(crate) open spec fn empty_table(before: Seq<Code>, after: Seq<Code>) -> bool {
     after.len() == before.len() && before.len() >= 2
         && forall|index: int| 0 <= index < before.len() ==>
@@ -41,6 +46,7 @@ pub(crate) open spec fn empty_table(before: Seq<Code>, after: Seq<Code>) -> bool
             } else { before[index] }
 }
 
+// DEFLATE RFC 1951 sections 3.2.2, 3.2.5, and 3.2.7: Model implementation table preparation, alphabet meanings, rejection policies, and sorted workspace.
 pub(crate) open spec fn result(alphabet: h::Alphabet, lengths: Seq<u16>, requested: nat,
     before_table: Seq<Code>, table: Seq<Code>, before_work: Seq<u16>, work: Seq<u16>,
     outcome: TablePreparation) -> bool {

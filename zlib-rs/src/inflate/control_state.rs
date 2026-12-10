@@ -6,6 +6,9 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 verus! {
 impl State<'_> {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (block dispatch and stored blocks).
+    // Internal frame condition: control changes preserve the payload reader, writer, length, flags,
+    // and tables.
     pub(super) open spec fn same_control_payload(&self, before: &Self) -> bool {
         self.same_non_stored_control_context(before)
             && self.flags.0 == before.flags.0 && self.length == before.length

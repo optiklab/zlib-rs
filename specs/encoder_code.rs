@@ -4,6 +4,7 @@ use vstd::prelude::*;
 verus! {
 
 // RFC 1951 section 3.1.1: Huffman codewords are sent most-significant bit first.
+// DEFLATE, RFC 1951 section 3.1.1: emits a Huffman code from its most significant bit.
 pub open spec fn bits(word: u16, length: u16) -> Seq<bool>
     recommends 1 <= length <= 15,
 {

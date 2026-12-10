@@ -12,12 +12,14 @@ pub struct State {
     pub dropped: nat,
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Package implementation state for incremental dynamic code-length decoding.
 pub open spec fn state(lengths: Seq<u16>, have: nat, word: u64, count: u8,
     advanced: nat, dropped: nat) -> State {
     State { lengths, have, word, count, advanced, dropped }
 }
 
 // Exact register effects of one bounded field, including uncounted cached bits.
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.7: Model one implementation buffer refill and bit-consumption step.
 #[verifier::opaque]
 pub open spec fn register_step(before: State, after: State, pending: Seq<bool>) -> bool {
     before.advanced <= after.advanced <= pending.len() / 8
@@ -32,6 +34,7 @@ pub open spec fn register_step(before: State, after: State, pending: Seq<bool>) 
             && after.word == loaded >> ((after.dropped - before.dropped) as u8)
 }
 
+// DEFLATE RFC 1951 sections 3.1.1 and 3.2.7: Chain implementation buffer transitions across a nonempty state sequence.
 #[verifier::opaque]
 pub open spec fn register_path(path: Seq<State>, pending: Seq<bool>) -> bool {
     path.len() > 0 && forall|index: int| 0 <= index < path.len() - 1 ==>
@@ -39,6 +42,7 @@ pub open spec fn register_path(path: Seq<State>, pending: Seq<bool>) -> bool {
 }
 
 // RFC 1951 3.2.7, with the explicit baseline empty-tree/partial-commit policy.
+// DEFLATE RFC 1951 section 3.2.7: Model one code-length symbol step with implementation buffer and partial-commit behavior.
 #[verifier::opaque]
 pub open spec fn symbol_step(alphabet: Seq<u16>, source: Seq<bool>, pending: Seq<bool>, total: nat,
     available: nat, before: State, after: State, outcome: Option<bool>) -> bool {
@@ -53,6 +57,7 @@ pub open spec fn symbol_step(alphabet: Seq<u16>, source: Seq<bool>, pending: Seq
             (after.dropped - before.dropped) as nat, outcome)
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Model a sequence of successful code-length symbol steps in implementation state.
 #[verifier::opaque]
 pub open spec fn symbol_path(alphabet: Seq<u16>, source: Seq<bool>, pending: Seq<bool>, total: nat,
     available: nat, path: Seq<State>) -> bool {
@@ -62,6 +67,7 @@ pub open spec fn symbol_path(alphabet: Seq<u16>, source: Seq<bool>, pending: Seq
 }
 
 // A successful prefix followed by completion or the first suspended/error field.
+// DEFLATE RFC 1951 section 3.2.7: Model the code-length loop through completion or its first suspended or failed implementation step.
 #[verifier::opaque]
 pub open spec fn result(alphabet: Seq<u16>, source: Seq<bool>, pending: Seq<bool>, total: nat,
     available: nat, before: State, after: State, outcome: Option<bool>) -> bool {
@@ -77,6 +83,7 @@ pub open spec fn result(alphabet: Seq<u16>, source: Seq<bool>, pending: Seq<bool
 }
 
 // EOB is inspected only after all lengths, never ahead of a stopped field.
+// DEFLATE RFC 1951 sections 3.2.5 and 3.2.7: Model header outcomes and the implementation's end-of-block check after all lengths.
 #[verifier::opaque]
 pub(crate) open spec fn header_result(alphabet: Seq<u16>, source: Seq<bool>, pending: Seq<bool>, total: nat,
     available: nat, before: State, after: State, outcome: crate::huffman::HeaderOutcome) -> bool {

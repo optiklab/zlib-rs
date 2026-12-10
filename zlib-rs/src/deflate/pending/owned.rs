@@ -37,6 +37,9 @@ pub struct Pending<'a> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> Pending<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Internal invariant: pending byte range fits initialized storage with the required permission.
     pub closed spec fn valid(&self) -> bool {
         crate::pending_specs::valid(self.out, self.pending, self.buf.length())
             && self.permission@.current().matches_range(self.buf.pointer() as *mut u8,
@@ -44,18 +47,43 @@ impl<'a> Pending<'a> {
             && self.permission@.current().len() == self.buf.length()
             && self.permission@.current().initialized(self.out as nat, self.pending as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Internal model of pending-buffer capacity.
     pub closed spec fn capacity_spec(&self) -> usize { self.buf.length() }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Internal offset of the first pending output byte.
     pub closed spec fn out_spec(&self) -> usize { self.out }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Internal count of pending output bytes.
     pub closed spec fn pending_spec(&self) -> usize { self.pending }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Internal model of the pending-buffer address.
     pub closed spec fn pointer_spec(&self) -> *mut u8 { self.buf.pointer() as *mut u8 }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Internal permission view of all pending-buffer memory cells.
     pub closed spec fn contents(&self) -> Seq<MemContents<u8>> {
         self.permission@.current().view().contents
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Models the initialized output bytes that remain pending.
     pub closed spec fn bytes(&self) -> Seq<u8> {
         self.permission@.current().values(self.out as nat, self.pending as nat)
     }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Internal distinction between owned and borrowed pending storage.
     pub closed spec fn owns_storage(&self) -> bool { self.permission@.owned() }
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packed output bytes). No RFC buffer-ownership
+    // requirement.
+    // Internal permission returned for borrowed storage on release, or no borrowed permission for
+    // owned storage.
     pub closed spec fn released(&self) -> Option<SliceData<u8>> {
         self.permission@.released()
     }

@@ -15,9 +15,19 @@ struct Holder<'a> {
 }
 
 impl<'a> Holder<'a> {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding borrowing
+    // requirement.
+    // Internal probe: exposes the output-permission validity predicate, not a format property.
     spec fn valid(&self) -> bool { self.permission@.valid() }
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding borrowing
+    // requirement.
+    // Internal probe: exposes the current output slice permission state, not a format property.
     spec fn view(&self) -> SliceData<u8> { self.permission@.current()@ }
     #[verifier::prophetic]
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding borrowing
+    // requirement.
+    // Internal probe: exposes the slice permission state returned on release, not a format
+    // property.
     spec fn released(&self) -> SliceData<u8> { self.permission@.released() }
 
     fn take(&mut self, ptr: *mut u8) -> (result: Self)

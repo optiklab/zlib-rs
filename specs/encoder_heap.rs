@@ -3,10 +3,12 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE, RFC 1951 section 3.2.1: internal Huffman leaf selection uses positive frequency, not a wire-format rule.
 pub(crate) open spec fn active(node: Value) -> bool {
     node.a > 0
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal sequence lists positive-frequency nodes in symbol order.
 pub(crate) open spec fn selected(tree: Seq<Value>, used: nat) -> Seq<u32>
     recommends used <= tree.len(), used <= 288,
     decreases used,
@@ -20,6 +22,7 @@ pub(crate) open spec fn selected(tree: Seq<Value>, used: nat) -> Seq<u32>
     }
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal maximum active symbol is minus one when no frequency is positive.
 pub(crate) open spec fn maximum(tree: Seq<Value>, used: nat) -> int
     recommends used <= tree.len(), used <= 288,
 {

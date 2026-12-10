@@ -3,6 +3,7 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE, RFC 1951 section 3.2.1: internal depth follows increasing parent indices toward the root.
 pub(crate) open spec fn distance(tree: Seq<Value>, node: u32, root: u32) -> nat
     decreases root - node,
 {
@@ -13,10 +14,12 @@ pub(crate) open spec fn distance(tree: Seq<Value>, node: u32, root: u32) -> nat
     }
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal length helper caps a tree depth at the chosen code-length limit.
 pub(crate) open spec fn clamp(length: nat, limit: nat) -> nat {
     if length <= limit { length } else { limit }
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal progress replaces processed parent fields with capped depths and preserves other fields.
 pub(crate) open spec fn prefix(
     original: Seq<Value>, current: Seq<Value>, heap: Seq<u32>,
     start: nat, position: nat, root: u32, limit: nat,
@@ -33,6 +36,7 @@ pub(crate) open spec fn prefix(
             #[trigger] current[node].b == original[node].b)
 }
 
+// DEFLATE, RFC 1951 section 3.2.1: internal overflow count totals archived nodes whose depth exceeds the chosen limit.
 pub(crate) open spec fn overflows(
     tree: Seq<Value>, heap: Seq<u32>, start: nat, end: nat, root: u32, limit: nat,
 ) -> nat

@@ -15,6 +15,7 @@ pub(crate) struct HeaderBoundary {
     pub work: Seq<u16>,
 }
 
+// DEFLATE RFC 1951 sections 3.2.5 and 3.2.7: Connect completed lengths and an end-of-block code to implementation table installation.
 pub(crate) open spec fn from_header(
     boundary: HeaderBoundary, outcome: InstallOutcome,
     lengths: Seq<u16>, counts: (usize, usize, usize), have: nat, header_codes: Seq<Code>,
@@ -30,10 +31,12 @@ pub(crate) open spec fn from_header(
             original_literals, literals, original_distances, distances, boundary.work, work)
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Helper comparing implementation table identity and lookup width, not an encoded field.
 pub(crate) open spec fn same_table(left: Table, right: Table) -> bool {
     left.codes == right.codes && left.bits == right.bits
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.7: Model sequential payload-table construction under implementation root widths and capacity limits.
 pub(crate) open spec fn complete_chain(
     lengths: Seq<u16>, nlen: usize, ndist: usize, len: Table, dist: Table, next: usize,
     original_literals: Seq<Code>, literals: Seq<Code>,
@@ -52,6 +55,7 @@ pub(crate) open spec fn complete_chain(
             InflateTable::Success { root: dist.bits, used: distance_used })
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.7: Model payload-table installation outcomes and implementation state changes.
 pub(crate) open spec fn result(
     outcome: InstallOutcome, lengths: Seq<u16>, nlen: usize, ndist: usize,
     mode: Mode, original_len: Table, len: Table, original_dist: Table, dist: Table,
@@ -86,6 +90,7 @@ pub(crate) open spec fn result(
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Connect header decoding to payload-table installation at a shared implementation boundary.
 pub(crate) open spec fn wire_install(
     boundary: HeaderBoundary, before_meta: wire::Metadata, after_meta: wire::Metadata,
     before: lengths::State, after: lengths::State, pending: Seq<bool>,
@@ -103,6 +108,7 @@ pub(crate) open spec fn wire_install(
             before_literals, literals, before_distances, distances, work)
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Model header reading or table installation with implementation preservation of untouched tables.
 pub(crate) open spec fn wire_result(
     before_meta: wire::Metadata, after_meta: wire::Metadata,
     before: lengths::State, after: lengths::State, pending: Seq<bool>,

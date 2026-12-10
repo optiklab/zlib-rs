@@ -9,6 +9,10 @@ pub tracked struct GlobalRelease {
 }
 
 impl ReleaseAuthority for GlobalRelease {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding
+    // allocator-callback requirement.
+    // Internal allocator fixture: release authority matches the original base, owner, size,
+    // alignment, and pointer provenance.
     closed spec fn permits(&self, owner: AllocatorId, ptr: *mut u8, base: *mut u8, size: usize) -> bool {
         self.owner == owner
             && base == ptr
@@ -113,6 +117,10 @@ tracked struct PrefixRelease {
 }
 
 impl ReleaseAuthority for PrefixRelease {
+    // RFC mapping: zlib (RFC 1950), DEFLATE (RFC 1951), gzip (RFC 1952): no corresponding
+    // allocator-callback requirement.
+    // Internal offset-allocation fixture: release authority includes the 64-byte prefix and the
+    // original allocation base.
     closed spec fn permits(&self, owner: AllocatorId, ptr: *mut u8, base: *mut u8, size: usize) -> bool {
         owner == (1, 7)
             && base == self.original

@@ -9,10 +9,12 @@ verus! {
 
 // RFC 1951 (May 1996), 3.2.2 and 3.2.5-3.2.7: canonical prefixes
 // select alphabet-specific leaves; an unused one-bit prefix is invalid.
+// DEFLATE RFC 1951 section 3.2.2: Define the implementation's invalid entry for an unused one-bit prefix.
 pub(crate) open spec fn invalid_hole() -> Code {
     Code { op: 64, bits: 1, val: 0 }
 }
 
+// DEFLATE RFC 1951 sections 3.2.2, 3.2.5, and 3.2.7: Relate an implementation root entry to its unique symbol or unused prefix.
 pub(crate) open spec fn entry(alphabet: h::Alphabet, lengths: Seq<u16>,
     code: Code, word: u32) -> bool {
     (exists|symbol: int| #[trigger] h::code_prefix_matches(lengths, symbol, word)
@@ -23,6 +25,7 @@ pub(crate) open spec fn entry(alphabet: h::Alphabet, lengths: Seq<u16>,
             && forall|symbol: int| !h::code_prefix_matches(lengths, symbol, word))
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Model a direct implementation table whose root width equals the longest code.
 #[verifier::opaque]
 pub(crate) open spec fn table(alphabet: h::Alphabet, lengths: Seq<u16>,
     root: nat, codes: Seq<Code>) -> bool {
@@ -33,6 +36,7 @@ pub(crate) open spec fn table(alphabet: h::Alphabet, lengths: Seq<u16>,
 }
 
 // Capacity rejection is the inherited implementation policy, not an RFC limit.
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Model direct-table construction outcomes with implementation capacity and empty-tree policies.
 #[verifier::opaque]
 pub(crate) open spec fn result(alphabet: h::Alphabet, lengths: Seq<u16>,
     before: Seq<Code>, codes: Seq<Code>, before_work: Seq<u16>, work: Seq<u16>,
@@ -64,12 +68,14 @@ pub(crate) open spec fn result(alphabet: h::Alphabet, lengths: Seq<u16>,
         }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Track whether a processed symbol matches an implementation root-table prefix.
 pub(crate) open spec fn seen(lengths: Seq<u16>, work: Seq<u16>, processed: nat,
     word: u32) -> bool {
     exists|position: int| 0 <= position < processed && position < work.len()
         && h::code_prefix_matches(lengths, work[position] as int, word)
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Relate a written implementation root entry to a processed symbol's meaning.
 pub(crate) open spec fn written(alphabet: h::Alphabet, lengths: Seq<u16>,
     work: Seq<u16>, processed: nat, word: u32, code: Code) -> bool {
     exists|position: int| 0 <= position < processed && position < work.len()
@@ -78,6 +84,7 @@ pub(crate) open spec fn written(alphabet: h::Alphabet, lengths: Seq<u16>,
             lengths[work[position] as int] as nat, code)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Model partial implementation root-table writes while preserving untouched storage.
 #[verifier::opaque]
 pub(crate) open spec fn progress(alphabet: h::Alphabet, lengths: Seq<u16>,
     work: Seq<u16>, processed: nat, root: nat, original: Seq<Code>,

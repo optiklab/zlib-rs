@@ -6,6 +6,7 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 sections 3.2.3 and 3.2.5: Map implementation literal/length entry flags to decoder modes, values, and counters.
 pub(crate) open spec fn literal(
     code: Code, root: u8, old_extra: usize, back: usize, length: usize, extra: usize, mode: Mode,
 ) -> bool {
@@ -20,6 +21,7 @@ pub(crate) open spec fn literal(
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.5: Map implementation distance entry flags to the base distance, extra width, or invalid-code mode.
 pub(crate) open spec fn distance(
     code: Code, old_offset: usize, old_extra: usize, offset: usize, extra: usize, mode: Mode,
 ) -> bool {
@@ -31,6 +33,7 @@ pub(crate) open spec fn distance(
 }
 
 // RFC 1951 section 3.2.5: interpretation is expressed by symbol numbers, not op flags.
+// DEFLATE RFC 1951 sections 3.2.3 and 3.2.5: Interpret literal, end-of-block, length, and reserved symbols in implementation decoder state.
 pub(crate) open spec fn literal_symbol(
     symbol: nat, used: nat, old_extra: usize,
     back: usize, length: usize, extra: usize, mode: Mode,
@@ -47,6 +50,7 @@ pub(crate) open spec fn literal_symbol(
     }
 }
 
+// DEFLATE RFC 1951 section 3.2.5: Interpret valid and reserved distance symbols in implementation decoder state.
 pub(crate) open spec fn distance_symbol(
     symbol: nat, old_offset: usize, old_extra: usize, offset: usize, extra: usize, mode: Mode,
 ) -> bool {
@@ -58,6 +62,7 @@ pub(crate) open spec fn distance_symbol(
     }
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Relate implementation literal/length lookup and state changes to canonical input symbols.
 pub(crate) open spec fn literal_read_path(
     table: Seq<Code>, width: usize, before: u64, count: u8, pending: Seq<bool>,
     advanced: nat, word: u64, final_count: u8, old_length: usize, old_extra: usize,
@@ -88,6 +93,7 @@ pub(crate) open spec fn literal_read_path(
                     }
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Require an implementation literal/length read path through decoding or input suspension.
 pub(crate) open spec fn literal_read(
     table: Seq<Code>, width: usize, before: u64, count: u8, pending: Seq<bool>,
     advanced: nat, word: u64, final_count: u8, old_length: usize, old_extra: usize,

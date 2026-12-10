@@ -4,20 +4,24 @@ use vstd::prelude::*;
 
 verus! {
 
+// DEFLATE RFC 1951 section 3.2.2: Table-cost helper locating a sorted symbol position in a code-length bucket.
 pub(crate) open spec fn bucket(counts: Seq<u16>, position: nat, level: nat) -> bool {
     counts.len() == 16 && 1 <= level <= 15
         && h::before(counts, level) <= position < h::before(counts, level + 1)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Table-cost helper selecting the code length at a sorted symbol position.
 pub(crate) open spec fn source_length(counts: Seq<u16>, position: nat) -> nat {
     choose|level: nat| #[trigger] bucket(counts, position, level)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Table-cost helper deriving a root-prefix group from the canonical-code cursor.
 pub(crate) open spec fn root_key(counts: Seq<u16>, root: nat, position: nat) -> int {
     h::normalized_cursor(counts, source_length(counts, position), position)
         / h::capacity((32 - root) as nat)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Identify the first sorted symbol in an implementation subtable group.
 pub(crate) open spec fn first_group(counts: Seq<u16>, root: nat, max: nat,
     position: nat) -> bool {
     counts.len() == 16 && position < h::before(counts, 16)
@@ -26,6 +30,7 @@ pub(crate) open spec fn first_group(counts: Seq<u16>, root: nat, max: nat,
             ==> #[trigger] root_key(counts, root, earlier) != root_key(counts, root, position)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Charge implementation subtable capacity to the first symbol of its group.
 pub(crate) open spec fn charge(counts: Seq<u16>, root: nat, max: nat,
     position: nat) -> nat {
     if first_group(counts, root, max, position) {
@@ -34,6 +39,7 @@ pub(crate) open spec fn charge(counts: Seq<u16>, root: nat, max: nat,
     } else { 0 }
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Sum implementation subtable charges for a processed symbol prefix.
 pub(crate) open spec fn sum(counts: Seq<u16>, root: nat, max: nat, processed: nat) -> nat
     decreases processed,
 {
@@ -42,6 +48,7 @@ pub(crate) open spec fn sum(counts: Seq<u16>, root: nat, max: nat, processed: na
         + charge(counts, root, max, (processed - 1) as nat) }
 }
 
+// DEFLATE RFC 1951 sections 3.2.2 and 3.2.7: Helper tracking available prefixes and remaining leaves through a complete 15-bit-bounded tree.
 pub(crate) open spec fn path(counts: Seq<u16>, depth: nat, available: nat,
     remaining: nat) -> bool
     decreases 16 - depth,

@@ -41,6 +41,9 @@ pub(crate) struct BitReader<'a> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> BitReader<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal reader invariant: pointer range, input permissions, consumed history, and a cache of
+    // at most 64 bits.
     pub closed spec fn valid(&self) -> bool {
         self.origin@ <= self.start@
             && self.ptr.addr() <= self.end.addr()
@@ -54,21 +57,39 @@ impl<'a> BitReader<'a> {
             && self.bits_used <= 64
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal count of input bytes between the current pointer and the end pointer.
     pub closed spec fn remaining(&self) -> nat {
         (self.end.addr() as int - self.ptr.addr() as int) as nat
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Models the unread source bytes.
     pub closed spec fn source(&self) -> Seq<u8> {
         input::bytes(self.remaining() as usize, self.start@, self.permission@)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal model of the current input address.
     pub closed spec fn pointer(&self) -> *const u8 { self.ptr }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal model of the end of the input range.
     pub closed spec fn end_pointer(&self) -> *const u8 { self.end }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal condition that the reader no longer holds an input permission.
     pub closed spec fn input_retired(&self) -> bool { self.permission@.is_none() }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal cached word that holds packed input bits.
     pub closed spec fn word(&self) -> u64 { self.bit_buffer }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal number of cached input bits.
     pub closed spec fn count(&self) -> u8 { self.bits_used }
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal count of source bytes consumed since the input origin.
     pub closed spec fn consumed(&self) -> nat { (self.start@ - self.origin@) as nat }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Models the original input range, including consumed and remaining bytes.
     pub closed spec fn original_input(&self) -> Seq<u8> {
         if self.consumed() + self.remaining() == 0 { Seq::empty() }
         else { self.permission@.unwrap().values(self.origin@, self.consumed() + self.remaining()) }
@@ -84,6 +105,9 @@ impl<'a> BitReader<'a> {
         assert(self.source() =~= self.original_input().skip(self.consumed() as int));
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal condition that cached whole bytes match previously consumed input and can be
+    // returned without rewinding before the origin.
     pub open spec fn rewind_ready(&self) -> bool {
         self.valid() && self.count() as nat / 8 <= self.consumed()
             && bit_specs::buffered_bits(self.word(), self.count()).skip(self.count() as int % 8)
@@ -92,11 +116,15 @@ impl<'a> BitReader<'a> {
                     8 * self.consumed() as int)
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal relation between the cached bit suffix and the remaining source bits.
     pub open spec fn cache_valid(&self) -> bool {
         self.valid() && bit_specs::cached_suffix(self.word(), self.count(),
             bit_specs::input_bits(self.source()))
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), section 3.1.1 (packing bits into bytes).
+    // Internal cached-suffix condition with no following source bits.
     pub open spec fn clean_cache(&self) -> bool {
         bit_specs::cached_suffix(self.word(), self.count(), Seq::empty())
     }

@@ -5,12 +5,17 @@ use vstd::prelude::*;
 
 verus! {
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.6 (fixed Huffman codes).
+// Arithmetic helper: counts symbols in a fixed-code interval within a prefix.
 pub(crate) open spec fn range_population(prefix: int, lower: int, upper: int) -> nat {
     if prefix <= lower { 0 }
     else if prefix < upper { (prefix - lower) as nat }
     else { (upper - lower) as nat }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.6 (fixed Huffman codes).
+// Counts fixed literal/length symbols with each code length, including construction-only symbols
+// 286 and 287.
 pub(crate) open spec fn literal_population(prefix: int, length: u16) -> nat {
     if length == 7 { range_population(prefix, 256, 280) }
     else if length == 8 {

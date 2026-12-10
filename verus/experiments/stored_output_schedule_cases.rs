@@ -10,6 +10,8 @@ mod stored_allocator_cases;
 
 verus! {
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Internal scheduling model: sums capacities of supplied output buffers.
 pub(super) open spec fn capacity_sum(outputs: Seq<Writer<'_>>) -> int
     decreases outputs.len(),
 {
@@ -17,6 +19,8 @@ pub(super) open spec fn capacity_sum(outputs: Seq<Writer<'_>>) -> int
     else { capacity_sum(outputs.drop_last()) + outputs.last().capacity_spec() }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Concatenates produced output bytes across the supplied writers.
 pub(super) open spec fn output_bytes(outputs: Seq<Writer<'_>>) -> Seq<u8>
     decreases outputs.len(),
 {
@@ -24,12 +28,16 @@ pub(super) open spec fn output_bytes(outputs: Seq<Writer<'_>>) -> Seq<u8>
     else { output_bytes(outputs.drop_last()) + outputs.last().bytes() }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Internal precondition: writers are valid, empty, and bounded by the API's 32-bit capacity field.
 spec fn empty_bounded_outputs(outputs: Seq<Writer<'_>>) -> bool {
     forall|i: int| 0 <= i < outputs.len() ==>
         (#[trigger] outputs[i]).valid() && outputs[i].filled_spec() == 0
             && outputs[i].capacity_spec() <= u32::MAX
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Internal sum of usable output capacities, capped by each byte-sized offer.
 spec fn offered_capacity(outputs: Seq<Writer<'_>>, offers: Seq<u8>) -> int
     decreases outputs.len(),
 {
@@ -221,12 +229,17 @@ fn supplied_copy_call_schedule<'a>(
 }
 
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Internal frame condition: preserves an output buffer's address, capacity, and released
+// permission.
 pub(super) open spec fn same_storage(output: Writer<'_>, supplied: Writer<'_>) -> bool {
     output.pointer_spec() == supplied.pointer_spec()
         && output.capacity_spec() == supplied.capacity_spec()
         && output.released() == supplied.released()
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Models the consumed payload count after subtracting the five-byte aligned stored header.
 spec fn frame_payload_consumed(consumed: nat) -> nat {
     if consumed < 5 { 0 } else { (consumed - 5) as nat }
 }
@@ -412,6 +425,8 @@ fn supplied_cross_phase_frame_schedule<'a>(
     (retired, outputs, total_in, total_out)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Internal output bound for payload copied during the header-processing call.
 spec fn header_written(header_payload: usize, output: Writer<'_>) -> nat {
     vstd::math::min(header_payload as int, output.capacity_spec() as int) as nat
 }
@@ -644,6 +659,8 @@ struct FrameCallSupply<'a> {
     outputs: Vec<Writer<'a>>,
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Internal supply invariant: empty writers and sufficient offered capacity for the stored payload.
 spec fn frame_supply_valid(supply: FrameCallSupply<'_>, frame: StoredFrame) -> bool {
     &&& supply.length == frame.payload.len()
     &&& supply.header_payload <= supply.length
@@ -898,6 +915,8 @@ fn supplied_history_calls<'a>(
     (retired, unused, total_in, total_out)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Internal sum of usable output capacities, capped by each 32-bit offer across frames.
 spec fn cross_frame_capacity(outputs: Seq<Writer<'_>>, offers: Seq<u32>) -> int
     decreases outputs.len(),
 {
@@ -1662,6 +1681,8 @@ struct CrossPhaseFrameSupply<'a> {
     outputs: Vec<Writer<'a>>,
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored-block payloads).
+// Internal sufficient-supply condition for calls that cross stored-header and payload phases.
 spec fn cross_phase_supply_valid(supply: CrossPhaseFrameSupply<'_>, frame: StoredFrame) -> bool {
     &&& supply.length == frame_bytes(frame).len()
     &&& supply.length <= u32::MAX

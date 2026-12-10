@@ -3,6 +3,9 @@ use vstd::raw_slice::PointsToSlice;
 
 verus! {
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.4 (copying stored bytes).
+// Internal copy bound: selects the smaller of available input and destination size, not an RFC API
+// rule.
 pub open spec fn selected(available: u32, size: usize) -> usize {
     if available as usize <= size { available as usize } else { size }
 }

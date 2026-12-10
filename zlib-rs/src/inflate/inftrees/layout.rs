@@ -18,11 +18,17 @@ pub(super) struct TableLayout {
 
 #[cfg(verus_keep_ghost)]
 verus! {
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.2 (canonical Huffman decoding). No RFC lookup-table
+// layout requirement.
+// Internal invariant that the final table page ends at the recorded used-cell count.
 pub(super) open spec fn valid_layout(layout: &TableLayout) -> bool {
     1 <= layout.width <= 15 && layout.used > 0
         && layout.next + huffman_specs::capacity(layout.width as nat) == layout.used
 }
 
+// RFC mapping: DEFLATE (RFC 1951), section 3.2.2 (canonical Huffman decoding). No RFC lookup-table
+// layout requirement.
+// Internal per-alphabet capacity bound for the allocated literal/length and distance tables.
 pub(super) open spec fn fits_kind(kind: &CodeType, used: nat) -> bool {
     match kind {
         CodeType::Codes => true,

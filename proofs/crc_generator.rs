@@ -3,6 +3,9 @@ use vstd::prelude::*;
 
 verus! {
 
+// RFC mapping: gzip (RFC 1952), section 2.3.1 (CRC32) and appendix 8 (sample CRC code).
+// Internal arithmetic helper: powers of two for CRC polynomial exponents, not a separate format
+// requirement.
 pub(crate) open spec fn power_of_two(index: nat) -> nat
     decreases index,
 {
@@ -28,6 +31,8 @@ pub(crate) proof fn square_monomial(index: nat)
     crc_proofs::shift_compose(model::ONE, power_of_two(index), power_of_two(index));
 }
 
+// RFC mapping: gzip (RFC 1952), section 2.3.1 (CRC32) and appendix 8 (sample CRC code).
+// Internal CRC power-table invariant: successive entries are polynomial squares.
 pub(crate) open spec fn square_chain(table: Seq<u32>, index: nat) -> bool
     recommends table.len() == 32, index <= 32,
     decreases 32 - index,

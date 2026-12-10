@@ -51,12 +51,18 @@ pub(crate) proof fn leaf_role_separation(alphabet: Alphabet, symbol: nat,
     }
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.2 and 3.2.5 (canonical codes and length
+// decoding).
+// Internal table-emission fixture: initial lookup entries with a link and sentinel values.
 pub(crate) open spec fn fixture_before() -> Seq<Code> {
     Seq::new(24, |index: int| if index == 1 {
         Code { bits: 2, op: 4, val: 4 }
     } else { Code { bits: 1, op: 64, val: 99 } })
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.2.2 and 3.2.5 (canonical codes and length
+// decoding).
+// Internal table-emission fixture: replicated entries for length code 265 replace only selected cells.
 pub(crate) open spec fn fixture_after() -> Seq<Code> {
     Seq::new(24, |index: int| if index == 9 || index == 17 {
         Code { bits: 3, op: 17, val: 11 }

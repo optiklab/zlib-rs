@@ -4,6 +4,7 @@ use vstd::prelude::*;
 verus! {
 
 // Actual three-bit alphabet fields, padding, construction, and their raw state.
+// DEFLATE RFC 1951 section 3.2.7: Model code-length alphabet fields and omitted zeros with implementation table construction and buffer accounting.
 #[verifier::opaque]
 pub(crate) open spec fn alphabet_result(before: lengths::State, after: lengths::State,
     pending: Seq<bool>, target: nat, before_table: Seq<Code>, table: Seq<Code>,
@@ -39,10 +40,12 @@ pub(crate) open spec fn alphabet_result(before: lengths::State, after: lengths::
         }
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Implementation helper resetting counters before decoding literal/length and distance lengths.
 pub(crate) open spec fn decoder_start(middle: lengths::State) -> lengths::State {
     lengths::state(middle.lengths, 0, middle.word, middle.count, 0, 0)
 }
 
+// DEFLATE RFC 1951 section 3.2.7: Connect alphabet table construction to length decoding through shared implementation state.
 #[verifier::opaque]
 pub(crate) open spec fn constructed_result(before: lengths::State, after: lengths::State,
     middle: lengths::State, pending: Seq<bool>, target: nat, total: nat,
@@ -63,6 +66,7 @@ pub(crate) open spec fn constructed_result(before: lengths::State, after: length
 }
 
 // One intermediate state is shared by the wire producer, table and symbol loop.
+// DEFLATE RFC 1951 section 3.2.7: Model alphabet-read and length-decode outcomes, including implementation suspension and invalid-alphabet reporting.
 #[verifier::opaque]
 pub(crate) open spec fn result(before: lengths::State, after: lengths::State,
     pending: Seq<bool>, target: nat, total: nat, before_table: Seq<Code>, table: Seq<Code>,

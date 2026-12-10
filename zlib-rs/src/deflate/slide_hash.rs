@@ -9,6 +9,9 @@ use vstd::prelude::*;
 #[cfg(verus_keep_ghost)]
 verus! {
 #[verifier::prophetic]
+// RFC mapping: DEFLATE (RFC 1951), section 4 (non-normative hash-chain search guidance).
+// Internal sliding-window transition: subtracts the window width from retained positions and clears
+// older positions.
 pub(super) open spec fn hash_tables_shifted(before: &State, after: &State) -> bool {
     hash_calc::hash_storage(before, after)
         && (forall|i: int| 0 <= i < 65536 ==> #[trigger] after.head.values()[i] as int ==

@@ -9,6 +9,8 @@ use vstd::prelude::*;
 
 verus! {
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.5, and 3.2.6 (packed fixed-code payloads).
+// Models the decoder input as cached bits followed by unread source bits.
 spec fn source(reader: &BitReader<'_>) -> Seq<bool> {
     bits::buffered_bits(reader.word(), reader.count()) + bits::input_bits(reader.source())
 }
@@ -121,11 +123,16 @@ fn read_distance(
     mode
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.5, and 3.2.6 (packed fixed-code payloads).
+// Models one fixed-Huffman literal code and the corresponding appended output byte.
 spec fn literal_record(record: Seq<bool>, before: Seq<u8>, after: Seq<u8>, symbol: int) -> bool {
     0 <= symbol < 256 && decode::source_prefix(fixed::literal_lengths(), symbol, record)
         && record.len() == fixed::literal_lengths()[symbol] && after == before.push(symbol as u8)
 }
 
+// RFC mapping: DEFLATE (RFC 1951), sections 3.1.1, 3.2.5, and 3.2.6 (packed fixed-code payloads).
+// Models fixed length/distance codes with extra bits and the resulting possibly overlapping
+// backward copy from section 3.2.3.
 spec fn match_record(record: Seq<bool>, before: Seq<u8>, after: Seq<u8>,
     ls: nat, ds: nat, left: Seq<bool>, right: Seq<bool>, count: usize, offset: usize) -> bool {
     257 <= ls <= 285 && ds <= 29

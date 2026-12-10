@@ -140,6 +140,9 @@ pub(crate) struct State<'a> {
 #[cfg(verus_keep_ghost)]
 verus! {
 impl State<'_> {
+    // RFC mapping: zlib (RFC 1950), section 2.2 (dictionary and checksum state); gzip (RFC 1952),
+    // section 2.3.1 (checksum state).
+    // Internal reset frame condition: preserves work buffers, I/O fields, and allocation metadata.
     pub(super) open spec fn same_reset_work(&self, before: &Self) -> bool {
         &&& self.flush == before.flush
         &&& self.writer == before.writer
@@ -164,6 +167,10 @@ impl State<'_> {
         &&& self.total_allocation_size == before.total_allocation_size
     }
 
+    // RFC mapping: zlib (RFC 1950), section 2.2 (dictionary and checksum state); gzip (RFC 1952),
+    // section 2.3.1 (checksum state).
+    // Internal reset frame condition: preserves parser metadata, checksum, reader, and table
+    // descriptors.
     pub(super) open spec fn same_reset_metadata(&self, before: &Self) -> bool {
         &&& self.mode == before.mode
         &&& self.flags.0 == before.flags.0
@@ -179,6 +186,10 @@ impl State<'_> {
         &&& self.dist_table == before.dist_table
     }
 
+    // RFC mapping: zlib (RFC 1950), section 2.2 (dictionary and checksum state); gzip (RFC 1952),
+    // section 2.3.1 (checksum state).
+    // Internal dictionary frame condition: preserves state outside dictionary flags and window
+    // history.
     pub(super) open spec fn same_dictionary_context(&self, before: &Self) -> bool {
         &&& self.same_reset_work(before)
         &&& self.wrap == before.wrap
@@ -197,6 +208,9 @@ impl State<'_> {
         &&& self.dist_table == before.dist_table
     }
 
+    // RFC mapping: zlib (RFC 1950), section 2.2 (dictionary and checksum state); gzip (RFC 1952),
+    // section 2.3.1 (checksum state).
+    // Internal checksum frame condition: preserves all state except the checksum value.
     pub(super) open spec fn same_checksum_context(&self, before: &Self) -> bool {
         &&& self.same_reset_work(before)
         &&& self.window == before.window
@@ -217,6 +231,10 @@ impl State<'_> {
     }
 
     #[verifier::prophetic]
+    // RFC mapping: zlib (RFC 1950), section 2.2 (dictionary and checksum state); gzip (RFC 1952),
+    // section 2.3.1 (checksum state).
+    // Models preset-dictionary acceptance and retained history for zlib RFC 1950 sections 2.2 and
+    // 2.3, plus internal API error handling.
     pub(super) open spec fn dictionary_result(
         &self, before: &Self, bytes: Seq<u8>, identifier: int, result: ReturnCode,
     ) -> bool {

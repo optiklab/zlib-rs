@@ -12,6 +12,7 @@ pub struct Opening {
     pub remaining: Seq<u16>,
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Relate an implementation subtable-opening symbol to its canonical cursor, root key, and remaining counts.
 pub open spec fn context(lengths: Seq<u16>, original: Seq<u16>,
     root: nat, max: nat, key: int, opening: Opening) -> bool {
     coverage::source_context(lengths, original, opening.remaining,
@@ -26,6 +27,7 @@ pub open spec fn context(lengths: Seq<u16>, original: Seq<u16>,
         && key == (h::canonical_prefix(lengths, opening.symbol) as int) % h::capacity(root)
 }
 
+// DEFLATE RFC 1951 section 3.2.2: Require the implementation subtable width selected from its opening symbol's remaining counts.
 pub open spec fn valid_window(lengths: Seq<u16>, original: Seq<u16>,
     root: nat, max: nat, key: int, width: nat, opening: Opening) -> bool {
     context(lengths, original, root, max, key, opening)

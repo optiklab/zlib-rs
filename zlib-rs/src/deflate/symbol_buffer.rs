@@ -19,16 +19,25 @@ verus! {
     }
 
     impl RecordIter<'_> {
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Models valid literal or length/distance records in the implementation byte layout.
         pub closed spec fn valid_records(&self) -> bool {
             model::valid_records(model::records(self@, self@.len()))
         }
 
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Models the sum of fixed-Huffman encoded sizes for the buffered records.
         pub closed spec fn fixed_cost(&self) -> nat
             recommends self.valid_records(),
         {
             model::fixed_record_sum(model::records(self@, self@.len()))
         }
 
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Models the fixed-Huffman encoded size of one literal or length/distance record.
         pub closed spec fn record_cost(record: (u16, u8)) -> nat
             recommends record.0 <= 32768,
         {
@@ -38,24 +47,42 @@ verus! {
 
     impl View for RecordIter<'_> {
         type V = Seq<u8>;
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Internal iterator view of the remaining record bytes.
         closed spec fn view(&self) -> Seq<u8> { self.remaining@ }
     }
 
     impl IteratorSpecImpl for RecordIter<'_> {
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Internal Verus iterator-law marker. It is not a wire-format requirement.
         open spec fn obeys_prophetic_iter_laws(&self) -> bool { true }
 
         #[verifier::prophetic]
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Internal iterator model of the remaining decoded symbol records.
         closed spec fn remaining(&self) -> Seq<Self::Item> {
             model::records(self@, self@.len())
         }
 
         #[verifier::prophetic]
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Internal iterator model: one successful item for each complete three-byte record.
         open spec fn produces(&self) -> Seq<bool> {
             Seq::new(self@.len() / 3, |_: int| true)
         }
 
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Internal iterator termination measure based on remaining byte count.
         open spec fn decrease(&self) -> Option<nat> { Some(self@.len()) }
 
+        // RFC mapping: DEFLATE (RFC 1951), sections 3.2.5 and 3.2.6 (symbols and fixed-code bit
+        // costs).
+        // Internal indexed access to remaining symbol records, with None outside the record range.
         closed spec fn peek(&self, index: int) -> Option<Self::Item> {
             if 0 <= index < self@.len() / 3 {
                 Some(model::records(self@, self@.len())[index])

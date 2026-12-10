@@ -5,12 +5,18 @@ use vstd::{prelude::*, raw_slice::PointsToSlice};
 #[cfg(verus_keep_ghost)]
 verus! {
 impl<'a> State<'a> {
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (cross-block history and stored
+    // bytes).
+    // Internal condition for moving the retained window before a stored-input refill.
     pub(super) open spec fn stored_refill_slide(&self, available: u32) -> bool {
         available > self.window_size as int - self.strstart
             && self.block_start >= self.w_size
     }
 
     #[verifier::prophetic]
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (cross-block history and stored
+    // bytes).
+    // Internal frame condition: preserves state outside window/history bookkeeping.
     pub(super) open spec fn same_non_history_state(&self, before: &Self) -> bool {
         Self {
             window: before.window, matches: before.matches, strstart: before.strstart,
@@ -18,6 +24,9 @@ impl<'a> State<'a> {
         } == *before
     }
 
+    // RFC mapping: DEFLATE (RFC 1951), sections 3.2.3 and 3.2.4 (cross-block history and stored
+    // bytes).
+    // Internal start offset for retained bytes after a direct stored copy or window slide.
     pub(super) open spec fn retained_start(&self, used: u32) -> int {
         if used >= self.w_size { 0 }
         else if self.window_size - self.strstart <= used { self.strstart - self.w_size }
