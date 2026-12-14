@@ -16,7 +16,7 @@ pub open spec fn root_capacity_allowed(alphabet: h::Alphabet, used: nat) -> bool
     match alphabet {
         h::Alphabet::CodeLengths => true,
         h::Alphabet::LiteralLengths => used <= 1332,
-        h::Alphabet::Distances => used <= 592,
+        h::Alphabet::Distances => used <= 594,
     }
 }
 

@@ -11,7 +11,7 @@ use vstd::prelude::*;
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(verus_keep_ghost, verifier::spinoff_prover)]
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    requires 257 <= nlen <= 286, 1 <= ndist <= 30,
+    requires 257 <= nlen <= 286, 1 <= ndist <= 32,
         nlen + ndist <= lens.len(), *old(have) <= nlen + ndist,
         crate::dynamic_header_specs::decoded_prefix(old(lens)@, *old(have) as nat),
         1 <= root <= 7, table.len() >= crate::huffman_specs::capacity(root as nat),
@@ -22,7 +22,7 @@ use vstd::prelude::*;
     ensures result.0 <= input.len(), *final(count) <= 64,
         *final(count) <= *old(count) || *final(count) <= 22,
         *final(count) as int <= *old(count) as int + 8 * result.0 as int,
-        *old(have) <= *final(have) <= nlen + ndist <= 316,
+        *old(have) <= *final(have) <= nlen + ndist <= 318,
         crate::dynamic_header_specs::decoded_prefix(final(lens)@, *final(have) as nat),
         final(lens)@.len() == old(lens)@.len(),
         forall|index: int| 0 <= index < old(lens)@.len()

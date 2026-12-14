@@ -8,7 +8,7 @@ use vstd::prelude::*;
 
 #[inline]
 #[cfg_attr(verus_keep_ghost, verus_spec(outcome =>
-    requires 257 <= nlen <= 286, 1 <= ndist <= 30,
+    requires 257 <= nlen <= 286, 1 <= ndist <= 32,
         nlen + ndist <= lengths.len(),
         dynamic_header_specs::decoded_prefix(lengths@, (nlen + ndist) as nat),
         lengths@[256] != 0,
@@ -38,7 +38,7 @@ pub(crate) fn inflate_completed_literal_table(
 
 #[inline]
 #[cfg_attr(verus_keep_ghost, verus_spec(outcome =>
-    requires 257 <= nlen <= 286, 1 <= ndist <= 30,
+    requires 257 <= nlen <= 286, 1 <= ndist <= 32,
         nlen + ndist <= lengths.len(),
         dynamic_header_specs::decoded_prefix(lengths@, (nlen + ndist) as nat),
         lengths@[256] != 0,
@@ -103,7 +103,7 @@ pub(crate) fn inflate_literal_table(
 
 #[inline]
 #[cfg_attr(verus_keep_ghost, verus_spec(outcome =>
-    requires lengths.len() <= 30,
+    requires lengths.len() <= 32,
         forall|index: int| 0 <= index < lengths.len() ==> lengths@[index] <= 15,
     ensures constructor_table_specs::result(h::Alphabet::Distances,
             lengths@, 9, old(table)@, final(table)@, old(work)@, final(work)@, outcome),
@@ -139,6 +139,27 @@ pub(crate) fn inflate_distance_table(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn full_distance_alphabet_reaches_the_594_cell_bound() {
+        let counts = [0, 0, 3, 1, 1, 1, 1, 0, 0, 0, 11, 9, 1, 1, 1, 2];
+        let lengths: Vec<u16> = counts
+            .iter()
+            .enumerate()
+            .flat_map(|(length, &count)| std::iter::repeat(length as u16).take(count))
+            .collect();
+        let sentinel = Code {
+            op: 255,
+            bits: 15,
+            val: u16::MAX,
+        };
+        let mut table = [sentinel; ENOUGH_DISTS];
+        let mut work = [0; 288];
+        assert_eq!(
+            inflate_distance_table(&lengths, &mut table, &mut work),
+            InflateTable::Success { root: 9, used: 594 },
+        );
+    }
 
     #[test]
     fn completed_header_entries_preserve_exact_slices_and_constructor_frames() {

@@ -83,17 +83,11 @@ macro_rules! cfg_select {
 }
 use cfg_select;
 
-/// Maximum size of the dynamic table.  The maximum number of code structures is
-/// 1924, which is the sum of 1332 for literal/length codes and 592 for distance
-/// codes.  These values were found by exhaustive searches using the program
-/// examples/enough.c found in the zlib distributions.  The arguments to that
-/// program are the number of symbols, the initial root table size, and the
-/// maximum bit length of a code.  "enough 286 10 15" for literal/length codes
-/// returns 1332, and "enough 30 9 15" for distance codes returns 592.
-/// The initial root table size (10 or 9) is found in the fifth argument of the
-/// inflate_table() calls in inflate.c and infback.c.  If the root table size is
-/// changed, then these maximum sizes would be need to be recalculated and
-/// updated.
+/// Maximum combined dynamic-table size: 1332 literal/length entries and 594
+/// distance entries. The capacity proof covers 286 literal/length symbols with
+/// a ten-bit root and 32 distance symbols with a nine-bit root. Both alphabets
+/// have a maximum code length of 15 bits.
+/// If a root width or alphabet bound changes, recalculate and prove the limits.
 #[allow(unused)]
 pub(crate) const ENOUGH: usize = ENOUGH_LENS + ENOUGH_DISTS;
 

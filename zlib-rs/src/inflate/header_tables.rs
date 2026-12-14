@@ -183,7 +183,7 @@ pub(crate) fn install_header_tables(
 #[inline]
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    requires header_state::is_header_mode(*old(mode)), lengths.len() >= 316,
+    requires header_state::is_header_mode(*old(mode)), lengths.len() >= 318,
         header_codes.len() >= 128, *old(count) <= 64,
         header_state::state_valid(*old(mode), (*old(nlen), *old(ndist), *old(ncode)),
             *old(len_table), *old(next), old(lengths)@, *old(have) as nat, old(header_codes)@),

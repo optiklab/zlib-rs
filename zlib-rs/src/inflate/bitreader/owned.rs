@@ -883,7 +883,7 @@ impl<'a> BitReader<'a> {
     #[cfg_attr(verus_keep_ghost, cfg_eval)]
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>
         requires old(self).cache_valid(), crate::header_state::is_header_mode(*old(mode)),
-            lengths.len() >= 316, table.len() >= 128,
+            lengths.len() >= 318, table.len() >= 128,
             crate::header_state::state_valid(*old(mode), (*old(nlen), *old(ndist), *old(ncode)),
                 *old(len_table), *old(next), old(lengths)@, *old(have) as nat, old(table)@),
         ensures final(self).cache_valid(),

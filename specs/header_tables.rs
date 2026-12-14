@@ -44,7 +44,7 @@ pub(crate) open spec fn complete_chain(
     original_work: Seq<u16>, work: Seq<u16>,
     literal_used: usize, distance_used: usize, literal_work: Seq<u16>,
 ) -> bool {
-    literal_used <= 1332 && distance_used <= 592
+    literal_used <= 1332 && distance_used <= 594
         && next == literal_used + distance_used
         && constructor::result(Alphabet::LiteralLengths, lengths.subrange(0, nlen as int), 10,
             original_literals, literals, original_work, literal_work,

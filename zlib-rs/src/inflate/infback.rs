@@ -292,8 +292,7 @@ pub unsafe fn back(
                 state.ncode = bits!(4) as usize + 4;
                 dropbits!(4);
 
-                // TODO pkzit_bug_workaround
-                if state.nlen > 286 || state.ndist > 30 {
+                if state.nlen > 286 || state.ndist > 32 {
                     state.mode = Mode::Bad;
                     state.bad("too many length or distance symbols\0");
                     continue;

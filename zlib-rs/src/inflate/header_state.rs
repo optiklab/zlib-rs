@@ -279,7 +279,7 @@ pub(crate) fn apply_header_step(
 #[inline]
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-        requires is_header_mode(*old(mode)), lens.len() >= 316,
+        requires is_header_mode(*old(mode)), lens.len() >= 318,
             codes.len() >= 128, work.len() >= 19, *old(count) <= 64,
             state_valid(*old(mode), (*old(nlen), *old(ndist), *old(ncode)),
                 *old(table), *old(next), old(lens)@, *old(have) as nat, old(codes)@),
@@ -312,7 +312,7 @@ pub(crate) fn apply_header_step(
                 && final(lens)@[256] != 0,
             result.1 != HeaderAction::NeedInput && result.1 != HeaderAction::Complete
                 ==> *final(mode) == Mode::Bad,
-            result.1 == HeaderAction::InvalidCounts ==> *final(nlen) > 286 || *final(ndist) > 30,
+            result.1 == HeaderAction::InvalidCounts ==> *final(nlen) > 286 || *final(ndist) > 32,
             result.1 == HeaderAction::InvalidAlphabet ==> *final(have) == 19,
             result.1 == HeaderAction::MissingEob ==>
                 *final(have) == *final(nlen) + *final(ndist) && final(lens)@[256] == 0,

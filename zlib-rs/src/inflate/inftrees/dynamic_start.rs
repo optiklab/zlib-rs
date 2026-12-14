@@ -29,7 +29,7 @@ pub(crate) enum DynamicHeaderOutcome {
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(verus_keep_ghost, verifier::spinoff_prover)]
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    requires lens.len() >= 316, table.len() >= 128, work.len() >= 19,
+    requires lens.len() >= 318, table.len() >= 128, work.len() >= 19,
         *old(count) <= 64,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
     ensures result.0 <= input.len(), *final(count) <= 64,
@@ -56,9 +56,9 @@ pub(crate) enum DynamicHeaderOutcome {
             DynamicHeaderOutcome::InvalidCounts { counts } =>
                 *final(have) == *old(have) && final(lens)@ == old(lens)@
                     && final(table)@ == old(table)@ && final(work)@ == old(work)@
-                    && (counts.0 > 286 || counts.1 > 30),
+                    && (counts.0 > 286 || counts.1 > 32),
             DynamicHeaderOutcome::Header { counts, outcome } =>
-                257 <= counts.0 <= 286 && 1 <= counts.1 <= 30 && 4 <= counts.2 <= 19
+                257 <= counts.0 <= 286 && 1 <= counts.1 <= 32 && 4 <= counts.2 <= 19
                     && *final(have) <= counts.0 + counts.1
                     && match outcome {
                         HeaderReadOutcome::NeedAlphabet => *final(have) < counts.2
@@ -138,8 +138,7 @@ pub(crate) fn read_dynamic_header(
         proof! { reveal(model::result); }
         return (first, DynamicHeaderOutcome::NeedCounts);
     };
-    // TODO pkzit_bug_workaround
-    if nlen > 286 || ndist > 30 {
+    if nlen > 286 || ndist > 32 {
         #[cfg(verus_keep_ghost)]
         proof! { reveal(model::result); }
         return (
@@ -226,11 +225,13 @@ mod test {
             (0u64, (257, 1, 4), true),
             (16317, (286, 30, 19), true),
             (30, (287, 1, 4), false),
-            (960, (257, 31, 4), false),
+            (960, (257, 31, 4), true),
+            (992, (257, 32, 4), true),
+            (16381, (286, 32, 19), true),
         ] {
             let mut word = raw;
             let mut count = 14;
-            let mut lens = [9u16; 316];
+            let mut lens = [9u16; 318];
             let mut have = 37;
             let mut table = [sentinel; 128];
             let mut work = [42u16; 19];
@@ -258,7 +259,7 @@ mod test {
                 )
             );
             assert_eq!((word, count, have), (0, 0, if accepted { 0 } else { 37 }));
-            assert_eq!(lens, [9; 316]);
+            assert_eq!(lens, [9; 318]);
             assert_eq!(table, [sentinel; 128]);
             assert_eq!(work, [42; 19]);
         }
@@ -302,7 +303,7 @@ mod test {
         ] {
             let mut word = 0;
             let mut count = 0;
-            let mut lens = [9u16; 316];
+            let mut lens = [9u16; 318];
             let mut have = 37;
             let mut table = [sentinel; 128];
             let mut work = [42u16; 19];

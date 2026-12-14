@@ -47,10 +47,9 @@ pub(crate) enum HeaderStep {
 #[cfg(verus_keep_ghost)]
 verus! {
 // RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (HLIT, HDIST, HCLEN, and code lengths).
-// Implementation count bounds. The distance-count cap is 30, narrower than the RFC header range of
-// 1 through 32.
+// Full declared alphabet-count ranges, including unused reserved distance slots.
 pub(crate) open spec fn valid_counts(counts: (usize, usize, usize)) -> bool {
-    257 <= counts.0 <= 286 && 1 <= counts.1 <= 30 && 4 <= counts.2 <= 19
+    257 <= counts.0 <= 286 && 1 <= counts.1 <= 32 && 4 <= counts.2 <= 19
 }
 
 // RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (HLIT, HDIST, HCLEN, and code lengths).
@@ -77,14 +76,14 @@ pub(crate) open spec fn phase_valid(
 }
 
 // RFC mapping: DEFLATE (RFC 1951), section 3.2.7 (HLIT, HDIST, HCLEN, and code lengths).
-// Internal outcome invariant, including the implementation distance-count cap and the required end-
+// Internal outcome invariant, including the RFC distance-count range and the required end-
 // of-block symbol 256.
 pub(crate) open spec fn step_valid(
     step: HeaderStep, lens: Seq<u16>, have: nat, table: Seq<Code>,
 ) -> bool {
     match step {
         HeaderStep::NeedCounts => true,
-        HeaderStep::InvalidCounts { counts } => counts.0 > 286 || counts.1 > 30,
+        HeaderStep::InvalidCounts { counts } => counts.0 > 286 || counts.1 > 32,
         HeaderStep::NeedAlphabet { counts } =>
             phase_valid(HeaderPhase::Alphabet { counts }, lens, have, table)
                 && have < counts.2,
@@ -124,7 +123,7 @@ pub(crate) open spec fn step_follows(phase: HeaderPhase, step: HeaderStep) -> bo
 #[allow(clippy::too_many_arguments)]
 #[cfg_attr(verus_keep_ghost, verifier::spinoff_prover)]
 #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-    requires lens.len() >= 316, table.len() >= 128, work.len() >= 19,
+    requires lens.len() >= 318, table.len() >= 128, work.len() >= 19,
         *old(count) <= 64,
         bit_specs::cached_suffix(*old(word), *old(count), bit_specs::input_bits(input@)),
         phase_valid(phase, old(lens)@, *old(have) as nat, old(table)@),

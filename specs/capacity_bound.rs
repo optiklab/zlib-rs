@@ -6,7 +6,7 @@ verus! {
 // DEFLATE RFC 1951 sections 3.2.2 and 3.2.5: Implementation-specific backing sizes for selected Huffman table configurations.
 pub(crate) open spec fn tight_backing(lengths: Seq<u16>, requested: nat, extent: int) -> bool {
     (requested == 10 && lengths.len() <= 286 && extent >= 1332)
-        || (requested == 9 && lengths.len() <= 30 && extent >= 592)
+        || (requested == 9 && lengths.len() <= 32 && extent >= 594)
 }
 
 // DEFLATE RFC 1951 section 3.2.2: Table-capacity helper rounding available entries into groups, not a wire requirement.

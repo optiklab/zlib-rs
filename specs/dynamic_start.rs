@@ -6,10 +6,9 @@ use vstd::prelude::*;
 
 verus! {
 
-// Baseline zlib compatibility policy, not the RFC's raw HDIST range.
-// DEFLATE RFC 1951 section 3.2.7: State implementation count limits, including a stricter distance limit than the raw HDIST range.
-pub(crate) open spec fn compatibility_profile(nlen: nat, ndist: nat) -> bool {
-    nlen <= 286 && ndist <= 30
+// DEFLATE RFC 1951 sections 3.2.7 and 3.3: Accept the full declared alphabet-count ranges.
+pub(crate) open spec fn rfc_count_profile(nlen: nat, ndist: nat) -> bool {
+    257 <= nlen <= 286 && 1 <= ndist <= 32
 }
 
 // DEFLATE RFC 1951 sections 3.1.1 and 3.2.7: Model count-field decoding with implementation buffer and input accounting.
@@ -46,14 +45,14 @@ pub(crate) open spec fn alphabet_start(middle: lengths::State) -> lengths::State
     lengths::state(middle.lengths, 0, middle.word, middle.count, 0, 0)
 }
 
-// DEFLATE RFC 1951 section 3.2.7: Compose count and alphabet decoding under implementation count limits and state accounting.
+// DEFLATE RFC 1951 section 3.2.7: Compose count and alphabet decoding under RFC count limits and state accounting.
 #[verifier::opaque]
 pub(crate) open spec fn composed_result(before: lengths::State, after: lengths::State,
     middle: lengths::State, pending: Seq<bool>, before_table: Seq<Code>, table: Seq<Code>,
     before_work: Seq<u16>, work: Seq<u16>, counts: (usize, usize, usize),
     outcome: crate::huffman::HeaderReadOutcome) -> bool {
     counts_result(before, middle, pending, Some(counts))
-        && compatibility_profile(counts.0 as nat, counts.1 as nat)
+        && rfc_count_profile(counts.0 as nat, counts.1 as nat)
         && middle.advanced <= after.advanced <= pending.len() / 8
         && middle.dropped <= after.dropped
         && alphabet::result(alphabet_start(middle),
@@ -76,7 +75,7 @@ pub(crate) open spec fn result(before: lengths::State, after: lengths::State,
                 && table == before_table && work == before_work,
         crate::huffman::DynamicHeaderOutcome::InvalidCounts { counts } =>
             counts_result(before, after, pending, Some(counts))
-                && !compatibility_profile(counts.0 as nat, counts.1 as nat)
+                && !rfc_count_profile(counts.0 as nat, counts.1 as nat)
                 && table == before_table && work == before_work,
         crate::huffman::DynamicHeaderOutcome::Header { counts, outcome: decoded } =>
             exists|middle: lengths::State| #[trigger] composed_result(before, after, middle,

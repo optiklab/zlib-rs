@@ -23,11 +23,16 @@ pub(crate) proof fn finish(before: lengths::State, after: lengths::State,
     }
 }
 
-pub(crate) proof fn compatibility_boundaries()
-    ensures model::compatibility_profile(286, 30),
-        !model::compatibility_profile(287, 30),
-        !model::compatibility_profile(286, 31),
-        model::compatibility_profile(257, 1),
+// DEFLATE RFC 1951 sections 3.2.7 and 3.3: Include both reserved distance slots in the declared range.
+pub(crate) proof fn rfc_count_boundaries()
+    ensures model::rfc_count_profile(286, 30),
+        !model::rfc_count_profile(287, 30),
+        model::rfc_count_profile(286, 31),
+        model::rfc_count_profile(286, 32),
+        !model::rfc_count_profile(286, 33),
+        model::rfc_count_profile(257, 1),
+        !model::rfc_count_profile(256, 1),
+        !model::rfc_count_profile(257, 0),
 {
 }
 

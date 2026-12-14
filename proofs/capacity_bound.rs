@@ -199,13 +199,13 @@ pub(crate) proof fn minimum_short_leaves(counts: Seq<u16>, root: nat, bound: nat
     requires counts.len() == 16, h::valid_prefix(counts, 15), h::slots(counts, 15) == 0,
         h::before(counts, 16) <= bound, 1 <= root <= 14,
         h::slots(counts, root) > 0, 1 <= minimum <= root + 1,
-        bound < 2 * h::capacity((root + 1 - minimum) as nat),
+        bound < 2 * h::capacity((root + 1 - minimum) as nat) + minimum - 1,
     ensures h::before(counts, root + 1) >= minimum,
 {
     let used = h::before(counts, root + 1);
     if used < minimum {
         active_frontier(counts, root);
-        hp::capacity_monotone((root + 1 - minimum) as nat, (root - used) as nat);
+        capacity_linear_gap((root + 1 - minimum) as nat, (root - used) as nat);
         crate::histogram_cost_proofs::frontier(counts, root + 1);
         assert(false);
     }
@@ -267,10 +267,10 @@ pub(crate) proof fn skip_root(counts: Seq<u16>, root: nat, depth: nat)
 pub(crate) proof fn concrete_histogram_bounds(counts: Seq<u16>, root: nat)
     requires counts.len() == 16, h::valid_prefix(counts, 15), h::slots(counts, 15) == 0,
         (root == 10 && h::before(counts, 16) <= 286)
-            || (root == 9 && h::before(counts, 16) <= 30),
-    ensures cost::forest(counts, root, 1, 2) <= if root == 10 { 308int } else { 80int },
+            || (root == 9 && h::before(counts, 16) <= 32),
+    ensures cost::forest(counts, root, 1, 2) <= if root == 10 { 308int } else { 82int },
 {
-    let bound = if root == 10 { 286nat } else { 30nat };
+    let bound = if root == 10 { 286nat } else { 32nat };
     let minimum = if root == 10 { 3nat } else { 6nat };
     let available = (2 * h::slots(counts, root)) as nat;
     let remaining = (h::before(counts, 16) - h::before(counts, root + 1)) as nat;
@@ -317,16 +317,16 @@ pub(crate) proof fn dynamic_histogram_budget(lengths: Seq<u16>, counts: Seq<u16>
     requires h::valid_histogram(lengths, counts), h::bucket_ordered(lengths, counts, work),
         h::accepted_lengths(lengths, false),
         forall|index: int| 0 <= index < lengths.len() ==> lengths[index] <= 15,
-        (requested == 10 && lengths.len() <= 286) || (requested == 9 && lengths.len() <= 30),
+        (requested == 10 && lengths.len() <= 286) || (requested == 9 && lengths.len() <= 32),
     ensures ({
         let root = crate::table_preparation_specs::clamped_root(requested,
             h::minimum_length(lengths) as nat, h::maximum_length(lengths) as nat);
         h::capacity(root) + crate::histogram_cost_specs::sum(counts, root,
             h::maximum_length(lengths) as nat, h::before(counts, 16))
-            <= if requested == 10 { 1332int } else { 592int }
+            <= if requested == 10 { 1332int } else { 594int }
     }),
 {
-    let bound = if requested == 10 { 286nat } else { 30nat };
+    let bound = if requested == 10 { 286nat } else { 32nat };
     let max = h::maximum_length(lengths) as nat;
     let root = crate::table_preparation_specs::clamped_root(requested,
         h::minimum_length(lengths) as nat, max);
@@ -353,7 +353,7 @@ pub(crate) proof fn dynamic_no_capacity_error(alphabet: h::Alphabet,
             original, codes, original_work, work, outcome),
         forall|index: int| 0 <= index < lengths.len() ==> lengths[index] <= 15,
         (matches!(alphabet, h::Alphabet::LiteralLengths) && requested == 10 && lengths.len() <= 286)
-            || (matches!(alphabet, h::Alphabet::Distances) && requested == 9 && lengths.len() <= 30),
+            || (matches!(alphabet, h::Alphabet::Distances) && requested == 9 && lengths.len() <= 32),
     ensures !matches!(outcome, crate::huffman::InflateTable::EnoughIsNotEnough),
 {
     if matches!(outcome, crate::huffman::InflateTable::EnoughIsNotEnough) {
@@ -362,7 +362,7 @@ pub(crate) proof fn dynamic_no_capacity_error(alphabet: h::Alphabet,
         let counts = h::histogram(lengths);
         let root = crate::table_preparation_specs::clamped_root(requested,
             h::minimum_length(lengths) as nat, h::maximum_length(lengths) as nat);
-        let limit = if requested == 10 { 1332nat } else { 592nat };
+        let limit = if requested == 10 { 1332nat } else { 594nat };
         dynamic_histogram_budget(lengths, counts, work, requested);
         reveal(crate::table_preparation_specs::root_capacity_allowed);
         crate::histogram_cost_proofs::no_capacity_error(alphabet, lengths, requested,
@@ -379,7 +379,7 @@ pub(crate) proof fn dynamic_candidate_bound(lengths: Seq<u16>, counts: Seq<u16>,
     requires h::valid_histogram(lengths, counts), h::bucket_ordered(lengths, counts, work),
         h::accepted_lengths(lengths, false),
         forall|index: int| 0 <= index < lengths.len() ==> lengths[index] <= 15,
-        (requested == 10 && lengths.len() <= 286) || (requested == 9 && lengths.len() <= 30),
+        (requested == 10 && lengths.len() <= 286) || (requested == 9 && lengths.len() <= 32),
         root == crate::table_preparation_specs::clamped_root(requested,
             h::minimum_length(lengths) as nat, h::maximum_length(lengths) as nat),
         max == h::maximum_length(lengths), 1 <= root <= max <= 15,
@@ -391,7 +391,7 @@ pub(crate) proof fn dynamic_candidate_bound(lengths: Seq<u16>, counts: Seq<u16>,
         0 <= key < regions.len(), regions[key] == None, opening.position == processed,
         crate::constructor_pages_specs::first_opening(lengths, work, root, key, opening),
         crate::page_source_specs::valid_window(lengths, counts, root, max, key, width, opening),
-    ensures used + h::capacity(width) <= if requested == 10 { 1332int } else { 592int },
+    ensures used + h::capacity(width) <= if requested == 10 { 1332int } else { 594int },
 {
     crate::constructor_cost_proofs::before_fresh(lengths, counts, work, root, max,
         used, processed, regions, openings, key, opening);
@@ -420,7 +420,7 @@ pub(crate) proof fn root_storage(lengths: Seq<u16>, counts: Seq<u16>, requested:
     hp::metadata_bounds(lengths);
     hp::capacity_positive(max);
     if !crate::constructor_pages_specs::backing(root, max, extent) {
-        let bound = if requested == 10 { 286nat } else { 30nat };
+        let bound = if requested == 10 { 286nat } else { 32nat };
         assert(h::capacity(10) == 1024 && h::capacity(9) == 512) by (compute);
         crate::histogram_cost_proofs::root_not_raised(lengths, counts, requested, bound);
         hp::capacity_monotone(root, requested);

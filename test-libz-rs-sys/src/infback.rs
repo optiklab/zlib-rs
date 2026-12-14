@@ -4,6 +4,38 @@ use libz_sys as libz_ng_sys;
 
 use crate::assert_eq_rs_ng;
 
+#[path = "../../zlib-rs/tests/support/hdist.rs"]
+mod hdist_fixtures;
+
+#[test]
+fn rfc_hdist_declared_range() {
+    for (input, expected) in hdist_fixtures::witnesses() {
+        assert_eq!(run_inflate_back_rs::<1>(&input, 15).unwrap(), expected);
+        assert_eq!(run_inflate_back_rs::<512>(&input, 15).unwrap(), expected);
+    }
+    for ndist in 1..=32 {
+        let mut distances = vec![0; ndist];
+        distances[0] = 1;
+        if ndist > 1 {
+            distances[1] = 1;
+        }
+        let input = hdist_fixtures::dynamic(286, &distances, Some(0));
+        assert_eq!(run_inflate_back_rs::<1>(&input, 15).unwrap(), b"AAAA");
+    }
+    for symbol in [30, 31] {
+        let mut distances = vec![0; symbol + 1];
+        distances[0] = 1;
+        distances[symbol] = 1;
+        let valid = hdist_fixtures::dynamic(286, &distances, Some(0));
+        assert_eq!(run_inflate_back_rs::<1>(&valid, 15).unwrap(), b"AAAA");
+        let invalid = hdist_fixtures::dynamic(286, &distances, Some(symbol));
+        assert_eq!(
+            run_inflate_back_rs::<1>(&invalid, 15),
+            Err(libz_rs_sys::Z_DATA_ERROR)
+        );
+    }
+}
+
 #[test]
 fn edge_cases() {
     let mut tiny_window = [0u8; 16];

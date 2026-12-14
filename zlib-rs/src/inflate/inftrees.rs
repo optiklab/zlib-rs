@@ -608,7 +608,7 @@ pub(crate) fn read_code_length_table(
     ensures crate::constructor_table_specs::result(entries::alphabet(&codetype),
         lens@, bits as nat, old(table)@, final(table)@, old(work)@, final(work)@, result),
         ((matches!(codetype, CodeType::Lens) && bits == 10 && lens.len() <= 286)
-            || (matches!(codetype, CodeType::Dists) && bits == 9 && lens.len() <= 30))
+            || (matches!(codetype, CodeType::Dists) && bits == 9 && lens.len() <= 32))
             ==> !matches!(result, InflateTable::EnoughIsNotEnough),
         huffman_specs::maximum_length(lens@) <= bits ==>
         crate::root_table_specs::result(entries::alphabet(&codetype), lens@,
@@ -664,7 +664,7 @@ pub(crate) fn inflate_table(
                     crate::constructor_table_proofs::finished(entries::alphabet(&codetype),
                         lens@, bits as nat, original_table, table@, original_work, work@, outcome);
                     if (matches!(codetype, CodeType::Lens) && bits == 10 && lens.len() <= 286)
-                        || (matches!(codetype, CodeType::Dists) && bits == 9 && lens.len() <= 30) {
+                        || (matches!(codetype, CodeType::Dists) && bits == 9 && lens.len() <= 32) {
                         crate::capacity_bound_proofs::dynamic_no_capacity_error(
                             entries::alphabet(&codetype), lens@, bits as nat,
                             original_table, table@, original_work, work@, outcome);
@@ -975,7 +975,7 @@ pub(crate) fn inflate_table(
                         lens@, bits as nat, original_table, table@, original_work, work@,
                         InflateTable::EnoughIsNotEnough));
                     if (matches!(codetype, CodeType::Lens) && bits == 10 && lens.len() <= 286)
-                        || (matches!(codetype, CodeType::Dists) && bits == 9 && lens.len() <= 30) {
+                        || (matches!(codetype, CodeType::Dists) && bits == 9 && lens.len() <= 32) {
                         crate::capacity_bound_proofs::dynamic_no_capacity_error(
                             entries::alphabet(&codetype), lens@, bits as nat,
                             original_table, table@, original_work, work@,
@@ -1110,7 +1110,7 @@ mod test {
             ),
             (
                 CodeType::Dists,
-                [0usize, 0, 3, 1, 1, 1, 1, 0, 0, 0, 13, 5, 1, 1, 1, 2],
+                [0usize, 0, 3, 1, 1, 1, 1, 0, 0, 0, 11, 9, 1, 1, 1, 2],
                 9,
                 crate::ENOUGH_DISTS,
             ),
@@ -1320,6 +1320,8 @@ mod test {
             (257, 1, 257, 0, 1, 0, HeaderOutcome::MissingEob, 258),
             (257, 1, 257, 1, 1, 0, HeaderOutcome::Complete, 258),
             (286, 30, 315, 1, 1, 0, HeaderOutcome::Complete, 316),
+            (286, 31, 316, 1, 1, 0, HeaderOutcome::Complete, 317),
+            (286, 32, 317, 1, 1, 0, HeaderOutcome::Complete, 318),
         ] {
             let mut lens = [u16::MAX; 320];
             lens[..nlen + ndist].fill(0);
