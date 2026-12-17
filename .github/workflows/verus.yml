@@ -1,0 +1,37 @@
+name: Verification support - native regressions
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Scoped proofs require the modified Verus/vstd candidate described in
+  # verus/README.md. Stock Verus cannot verify this scope.
+  native:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        target: [x86_64-pc-windows-msvc, i686-pc-windows-msvc]
+    steps:
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
+        with:
+          persist-credentials: false
+      - name: Install Rust and target
+        shell: pwsh
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --component rustfmt --target ${{ matrix.target }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Ordinary Rust regressions
+        shell: pwsh
+        run: |
+          cargo +1.100.0 test -p zlib-rs --lib --features __internal-api --locked --target ${{ matrix.target }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo +1.100.0 test -p libz-rs-sys --locked --target ${{ matrix.target }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Format
+        shell: pwsh
+        run: cargo +1.100.0 fmt --all -- --check

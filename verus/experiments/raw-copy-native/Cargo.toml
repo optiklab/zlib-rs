@@ -1,0 +1,10 @@
+[package]
+name = "raw-copy-native-test"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+vstd = { path = '..\..\..\..\verus-raw-copy\source\vstd' }

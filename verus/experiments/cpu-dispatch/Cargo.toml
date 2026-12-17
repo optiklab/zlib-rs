@@ -1,0 +1,25 @@
+[package]
+name = "zlib-rs-cpu-dispatch-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+path = '..\cpu_dispatch_probe.rs'
+
+[features]
+atomic = []
+actual = ["std"]
+std = []
+
+[dependencies]
+vstd = { path = '..\..\..\..\verus\source\vstd' }
+
+[package.metadata.verus]
+verify = true
+fmt-as-rust = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_keep_ghost)', 'cfg(feature, values("lsx"))'] }

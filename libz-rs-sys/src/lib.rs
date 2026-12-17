@@ -734,7 +734,8 @@ pub unsafe extern "C" fn inflateBackInit_(
 
     // NOTE: normally we allocate a window with some additional padding. That doesn't happen here,
     // so the `infback` function uses `Window::buffer_size` instead of `Window::size`.
-    let window = unsafe { zlib_rs::inflate::Window::from_raw_parts(window, 1usize << windowBits) };
+    let window =
+        unsafe { zlib_rs::inflate::Window::from_unpadded_raw_parts(window, 1usize << windowBits) };
 
     let result = zlib_rs::inflate::back_init(&mut stream, config, window) as _;
 

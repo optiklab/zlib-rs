@@ -36,9 +36,14 @@ cfg_select! {
     }
 }
 
+mod code;
 mod cpu_features;
 mod stable;
+mod table_constants;
 mod weak_slice;
+
+pub(crate) use code::Code;
+pub(crate) use table_constants::{ENOUGH_DISTS, ENOUGH_LENS};
 
 pub use stable::{Deflate, DeflateError, Inflate, InflateError, Status};
 
@@ -58,15 +63,8 @@ macro_rules! traceln {
 }
 pub(crate) use traceln;
 
-macro_rules! trace {
-    ($($arg:tt)*) => {
-        #[cfg(feature = "ZLIB_DEBUG")]
-        {
-            eprint!($($arg)*)
-        }
-    };
-}
-pub(crate) use trace;
+mod trace;
+pub(crate) use trace::trace;
 
 macro_rules! cfg_select {
     ({ $($tt:tt)* }) => {{
@@ -89,26 +87,16 @@ macro_rules! cfg_select {
 }
 use cfg_select;
 
-/// Maximum size of the dynamic table.  The maximum number of code structures is
-/// 1924, which is the sum of 1332 for literal/length codes and 592 for distance
-/// codes.  These values were found by exhaustive searches using the program
-/// examples/enough.c found in the zlib distributions.  The arguments to that
-/// program are the number of symbols, the initial root table size, and the
-/// maximum bit length of a code.  "enough 286 10 15" for literal/length codes
-/// returns 1332, and "enough 30 9 15" for distance codes returns 592.
-/// The initial root table size (10 or 9) is found in the fifth argument of the
-/// inflate_table() calls in inflate.c and infback.c.  If the root table size is
-/// changed, then these maximum sizes would be need to be recalculated and
-/// updated.
+/// Maximum combined dynamic-table size: 1332 literal/length entries and 594
+/// distance entries. The capacity proof covers 286 literal/length symbols with
+/// a ten-bit root and 32 distance symbols with a nine-bit root. Both alphabets
+/// have a maximum code length of 15 bits.
+/// If a root width or alphabet bound changes, recalculate and prove the limits.
 #[allow(unused)]
 pub(crate) const ENOUGH: usize = ENOUGH_LENS + ENOUGH_DISTS;
-pub(crate) const ENOUGH_LENS: usize = 1332;
-pub(crate) const ENOUGH_DISTS: usize = 592;
 
-/// initial adler-32 hash value
-pub(crate) const ADLER32_INITIAL_VALUE: usize = 1;
-/// initial crc-32 hash value
-pub(crate) const CRC32_INITIAL_VALUE: u32 = 0;
+mod checksum_initial;
+pub(crate) use checksum_initial::{ADLER32_INITIAL_VALUE, CRC32_INITIAL_VALUE};
 
 pub(crate) const DEF_WBITS: i32 = MAX_WBITS;
 
@@ -190,15 +178,8 @@ impl TryFrom<i32> for DeflateFlush {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum InflateFlush {
-    #[default]
-    NoFlush = 0,
-    SyncFlush = 2,
-    Finish = 4,
-    Block = 5,
-    Trees = 6,
-}
+mod inflate_flush;
+pub use inflate_flush::InflateFlush;
 
 impl TryFrom<i32> for InflateFlush {
     type Error = ();
@@ -215,29 +196,8 @@ impl TryFrom<i32> for InflateFlush {
     }
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Code {
-    /// operation, extra bits, table bits
-    pub op: u8,
-    /// bits in this part of the code
-    pub bits: u8,
-    /// offset in table or code value
-    pub val: u16,
-}
-
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-#[repr(i32)]
-pub enum ReturnCode {
-    Ok = 0,
-    StreamEnd = 1,
-    NeedDict = 2,
-    ErrNo = -1,
-    StreamError = -2,
-    DataError = -3,
-    MemError = -4,
-    BufError = -5,
-    VersionError = -6,
-}
+mod return_code;
+pub use return_code::ReturnCode;
 
 impl From<i32> for ReturnCode {
     fn from(value: i32) -> Self {

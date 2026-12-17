@@ -1,0 +1,4 @@
+# Copy this file to .cargo/config.toml and set your candidate checkout path.
+# The checkout must match the modified verifier on PATH.
+[patch."https://github.com/verus-lang/verus"]
+vstd = { path = "C:\\tools\\verus-candidate\\source\\vstd" }

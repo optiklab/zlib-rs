@@ -3,6 +3,7 @@ members = [
     "zlib-rs",
     "libz-rs-sys",
     "test-libz-rs-sys",
+    "verus",
 ]
 exclude = [
     "libz-rs-sys-cdylib",

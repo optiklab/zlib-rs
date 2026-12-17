@@ -1,0 +1,13 @@
+[package]
+name = "verus-focus-cache-repro"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+vstd = { path = '..\..\..\..\verus\source\vstd' }
+
+[package.metadata.verus]
+verify = true

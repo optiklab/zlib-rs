@@ -17,11 +17,11 @@ use crate::{MAX_WBITS, MIN_WBITS};
 
 /// Initialize the stream in an inflate state
 pub fn back_init(stream: &mut z_stream, config: InflateConfig, window: Window) -> ReturnCode {
-    assert_eq!(1 << config.window_bits, window.buffer_size());
-
-    if !(MIN_WBITS..=MAX_WBITS).contains(&config.window_bits) {
+    const { assert!(MIN_WBITS == 8 && MAX_WBITS == 15) };
+    let Some(window_size) = super::reset_config::back_window_size(config.window_bits) else {
         return ReturnCode::StreamError as _;
-    }
+    };
+    assert_eq!(window_size, window.buffer_size());
 
     stream.msg = core::ptr::null_mut();
 
@@ -294,8 +294,7 @@ pub unsafe fn back(
                 state.ncode = bits!(4) as usize + 4;
                 dropbits!(4);
 
-                // TODO pkzit_bug_workaround
-                if state.nlen > 286 || state.ndist > 30 {
+                if state.nlen > 286 || state.ndist > 32 {
                     state.mode = Mode::Bad;
                     state.bad("too many length or distance symbols\0");
                     continue;

@@ -1,0 +1,10 @@
+[package]
+name = "zlib-rs-output-frame-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+zlib-rs = { path = '..\..\..\zlib-rs', features = ["__internal-api"] }

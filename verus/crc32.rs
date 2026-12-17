@@ -1,0 +1,27 @@
+#[path = "../zlib-rs/src/crc32/braid_block.rs"]
+pub(crate) mod braid_block;
+#[path = "../zlib-rs/src/crc32/braid_fragments.rs"]
+pub(crate) mod braid_fragments;
+#[path = "../zlib-rs/src/crc32/braid_step.rs"]
+pub(crate) mod braid_step;
+#[path = "../zlib-rs/src/crc32/braid_stream.rs"]
+pub(crate) mod braid_stream;
+#[path = "../zlib-rs/src/crc32/braid_table.rs"]
+pub(crate) mod braid_table;
+#[path = "../zlib-rs/src/crc32/byte.rs"]
+pub(crate) mod byte;
+#[path = "../zlib-rs/src/crc32/combine.rs"]
+pub(crate) mod combine;
+#[path = "../zlib-rs/src/crc32/constants.rs"]
+pub(crate) mod constants;
+#[path = "../zlib-rs/src/crc32/fold_state.rs"]
+mod fold_state;
+pub(crate) use fold_state::Crc32Fold;
+#[path = "../zlib-rs/src/crc32/tables.rs"]
+pub(crate) mod tables;
+#[path = "../zlib-rs/src/crc32/word.rs"]
+pub(crate) mod word;
+#[path = "../zlib-rs/src/crc32/word_bytes.rs"]
+pub(crate) mod word_bytes;
+#[path = "../zlib-rs/src/crc32/word_stream.rs"]
+pub(crate) mod word_stream;
