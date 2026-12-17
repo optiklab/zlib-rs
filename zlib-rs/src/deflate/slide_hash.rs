@@ -176,17 +176,6 @@ fn slide_hash_chain(table: &mut [u16], wsize: u16) {
         return unsafe { avx2::slide_hash_chain(table, wsize) };
     }
 
-    #[cfg(target_arch = "aarch64")]
-    if crate::cpu_features::is_enabled_neon() {
-        return unsafe { neon::slide_hash_chain(table, wsize) };
-    }
-
-    // FIXME: Remove lsx feature guard once MSRV is 1.89.0 or higher
-    #[cfg(all(target_arch = "loongarch64", feature = "lsx"))]
-    if crate::cpu_features::is_enabled_lsx() {
-        return unsafe { lsx::slide_hash_chain(table, wsize) };
-    }
-
     #[cfg(target_arch = "wasm32")]
     if crate::cpu_features::is_enabled_simd128() {
         // SAFETY: the simd128 target feature is enabled.
@@ -228,33 +217,6 @@ mod avx2 {
         //
         // This vectorizes well https://godbolt.org/z/sGbdYba7K
         super::generic_slide_hash_chain::<64>(table, wsize);
-    }
-}
-
-#[cfg(target_arch = "aarch64")]
-mod neon {
-    /// # Safety
-    ///
-    /// Behavior is undefined if the `neon` target feature is not enabled
-    #[target_feature(enable = "neon")]
-    pub unsafe fn slide_hash_chain(table: &mut [u16], wsize: u16) {
-        // 32 means that 4 128-bit values can be processed per iteration. That appear to be the
-        // optimal amount for neon.
-        super::generic_slide_hash_chain::<32>(table, wsize);
-    }
-}
-
-// FIXME: Remove lsx feature guard once MSRV is 1.89.0 or higher
-#[cfg(all(target_arch = "loongarch64", feature = "lsx"))]
-mod lsx {
-    /// # Safety
-    ///
-    /// Behavior is undefined if the `lsx` target feature is not enabled.
-    #[target_feature(enable = "lsx")]
-    pub unsafe fn slide_hash_chain(table: &mut [u16], wsize: u16) {
-        // 32 means that 4 128-bit values can be processed per iteration. That appear to be the
-        // optimal amount for LSX.
-        super::generic_slide_hash_chain::<32>(table, wsize);
     }
 }
 
@@ -361,7 +323,8 @@ mod tests {
                 for (after, before) in state.prev.as_slice().iter().zip(prev) {
                     assert_eq!(*after, before.saturating_sub(width as u16));
                 }
-                let _ = crate::deflate::end(&mut stream);
+                let _ =
+                    crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             }
         }
     }
@@ -406,7 +369,7 @@ mod tests {
             assert_eq!(state.match_start, 19);
             assert_eq!(state.ins_h, u32::MAX);
             assert!(state.window.filled().iter().all(|byte| *byte == 0xa5));
-            let _ = crate::deflate::end(&mut stream);
+            let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -457,31 +420,6 @@ mod tests {
             let mut input = INPUT;
 
             unsafe { avx2::slide_hash_chain(&mut input, WSIZE) };
-
-            assert_eq!(input, OUTPUT);
-        }
-    }
-
-    #[test]
-    #[cfg(target_arch = "aarch64")]
-    fn test_slide_hash_neon() {
-        if crate::cpu_features::is_enabled_neon() {
-            let mut input = INPUT;
-
-            unsafe { neon::slide_hash_chain(&mut input, WSIZE) };
-
-            assert_eq!(input, OUTPUT);
-        }
-    }
-
-    // FIXME: Remove lsx feature guard once MSRV is 1.89.0 or higher
-    #[test]
-    #[cfg(all(target_arch = "loongarch64", feature = "lsx"))]
-    fn test_slide_hash_lsx() {
-        if crate::cpu_features::is_enabled_lsx() {
-            let mut input = INPUT;
-
-            unsafe { lsx::slide_hash_chain(&mut input, WSIZE) };
 
             assert_eq!(input, OUTPUT);
         }

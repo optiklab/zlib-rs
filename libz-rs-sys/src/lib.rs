@@ -34,6 +34,7 @@ mod gz;
 #[cfg_attr(docsrs, doc(cfg(feature = "gz")))]
 #[cfg(feature = "gz")]
 pub use gz::*;
+use zlib_rs::deflate::DeflateStreamPartiallyInit;
 use zlib_rs::{MAX_WBITS, MIN_WBITS};
 
 use core::mem::MaybeUninit;
@@ -656,16 +657,13 @@ pub unsafe extern "C" fn inflate(strm: *mut z_stream, flush: i32) -> i32 {
 ///
 /// * Either
 ///     - `strm` is `NULL`
-///     - `strm` satisfies the requirements of `&mut *strm` and was initialized with [`inflateInit_`] or similar
+///     - `strm` was initialized with [`inflateInit_`] or similar
 #[cfg_attr(feature = "export-symbols", export_name = prefix!(inflateEnd))]
 pub unsafe extern "C" fn inflateEnd(strm: *mut z_stream) -> i32 {
-    match InflateStream::from_stream_mut(strm) {
-        Some(stream) => {
-            zlib_rs::inflate::end(stream);
-            ReturnCode::Ok as _
-        }
-        None => ReturnCode::StreamError as _,
-    }
+    let Some(stream) = strm.cast::<MaybeUninit<z_stream>>().as_mut() else {
+        return ReturnCode::StreamError as _;
+    };
+    zlib_rs::inflate::end(stream) as _
 }
 
 /// Initializes the state for decompression
@@ -705,9 +703,22 @@ pub unsafe extern "C" fn inflateBackInit_(
         return ReturnCode::VersionError as _;
     }
 
-    let Some(strm) = (unsafe { strm.as_mut() }) else {
+    if strm.is_null() {
         return ReturnCode::StreamError as _;
-    };
+    }
+
+    // The stream may only be partially initialized since we only require
+    // the `zalloc`, `zfree` and `opaque` fields to be initialized
+    // Therefore we construct a new, fully initialized stream and assign
+    // back all the fields that we initialize to the original stream
+    let mut stream = z_stream::default();
+
+    // SAFETY: the caller guarantees these fields are initialized
+    unsafe {
+        stream.zalloc = *core::ptr::addr_of!((*strm).zalloc);
+        stream.zfree = *core::ptr::addr_of!((*strm).zfree);
+        stream.opaque = *core::ptr::addr_of!((*strm).opaque);
+    }
 
     if window.is_null() {
         return ReturnCode::StreamError as _;
@@ -723,9 +734,26 @@ pub unsafe extern "C" fn inflateBackInit_(
 
     // NOTE: normally we allocate a window with some additional padding. That doesn't happen here,
     // so the `infback` function uses `Window::buffer_size` instead of `Window::size`.
-    let window = unsafe { zlib_rs::inflate::Window::from_raw_parts(window, 1usize << windowBits) };
+    let window =
+        unsafe { zlib_rs::inflate::Window::from_unpadded_raw_parts(window, 1usize << windowBits) };
 
-    zlib_rs::inflate::back_init(strm, config, window) as _
+    let result = zlib_rs::inflate::back_init(&mut stream, config, window) as _;
+
+    // Assign back all the now-initialized fields from `stream` to the
+    // user-provided stream, which may only be partially initialized
+    unsafe {
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).zalloc), stream.zalloc);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).zfree), stream.zfree);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).opaque), stream.opaque);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).total_in), stream.total_in);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).total_out), stream.total_out);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).adler), stream.adler);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).msg), stream.msg);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).state), stream.state);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).data_type), stream.data_type);
+    }
+
+    result
 }
 
 /// Decompresses as much data as possible, and stops when the input buffer becomes empty or the output buffer becomes full.
@@ -775,13 +803,15 @@ pub unsafe extern "C" fn inflateBack(
 ///
 /// * Either
 ///     - `strm` is `NULL`
-///     - `strm` satisfies the requirements of `&mut *strm` and was initialized with [`inflateBackInit_`]
+///     - `strm` was initialized with [`inflateBackInit_`]
 #[cfg_attr(feature = "export-symbols", export_name = prefix!(inflateBackEnd))]
 pub unsafe extern "C" fn inflateBackEnd(strm: z_streamp) -> c_int {
-    let Some(stream) = (unsafe { InflateStream::from_stream_mut(strm) }) else {
+    let Some(stream) = strm.cast::<MaybeUninit<z_stream>>().as_mut() else {
         return ReturnCode::StreamError as _;
     };
 
+    // SAFETY: `stream` is not null and the caller promised that `zalloc`,
+    // `zfree`, `opaque` and `state` were initialized by `inflateBackInit_`
     zlib_rs::inflate::back_end(stream);
 
     ReturnCode::Ok as _
@@ -992,15 +1022,44 @@ pub unsafe extern "C" fn inflateInit2_(
 ///     - `zfree`
 ///     - `opaque`
 unsafe extern "C" fn inflateInit2(strm: z_streamp, windowBits: c_int) -> c_int {
-    let Some(strm) = (unsafe { strm.as_mut() }) else {
+    if strm.is_null() {
         return ReturnCode::StreamError as _;
-    };
+    }
+
+    // The stream may only be partially initialized since we only require
+    // the `zalloc`, `zfree` and `opaque` fields to be initialized
+    // Therefore we construct a new, fully initialized stream and assign
+    // back all the fields that we initialize to the original stream
+    let mut stream = z_stream::default();
+
+    // SAFETY: the caller guarantees these fields are initialized
+    unsafe {
+        stream.zalloc = *core::ptr::addr_of!((*strm).zalloc);
+        stream.zfree = *core::ptr::addr_of!((*strm).zfree);
+        stream.opaque = *core::ptr::addr_of!((*strm).opaque);
+    }
 
     let config = InflateConfig {
         window_bits: windowBits,
     };
 
-    zlib_rs::inflate::init(strm, config) as _
+    let result = zlib_rs::inflate::init(&mut stream, config) as _;
+
+    // Assign back all the now-initialized fields from `stream` to the
+    // user-provided stream, which may only be partially initialized
+    unsafe {
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).zalloc), stream.zalloc);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).zfree), stream.zfree);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).opaque), stream.opaque);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).total_in), stream.total_in);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).total_out), stream.total_out);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).adler), stream.adler);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).msg), stream.msg);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).state), stream.state);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).data_type), stream.data_type);
+    }
+
+    result
 }
 
 /// Inserts bits in the inflate input stream.
@@ -1581,13 +1640,10 @@ pub extern "C" fn compressBound(sourceLen: c_ulong) -> c_ulong {
 ///     - `strm` satisfies the requirements of `&mut *strm` and was initialized with [`deflateInit_`] or similar
 #[cfg_attr(feature = "export-symbols", export_name = prefix!(deflateEnd))]
 pub unsafe extern "C" fn deflateEnd(strm: *mut z_stream) -> i32 {
-    match DeflateStream::from_stream_mut(strm) {
-        Some(stream) => match zlib_rs::deflate::end(stream) {
-            Ok(_) => ReturnCode::Ok as _,
-            Err(_) => ReturnCode::DataError as _,
-        },
-        None => ReturnCode::StreamError as _,
-    }
+    let Some(stream) = strm.cast::<MaybeUninit<z_stream>>().as_mut() else {
+        return ReturnCode::StreamError as _;
+    };
+    zlib_rs::deflate::end(stream) as _
 }
 
 /// This function is equivalent to [`deflateEnd`] followed by [`deflateInit_`], but does not free and reallocate the internal compression state.
@@ -1609,7 +1665,7 @@ pub unsafe extern "C" fn deflateEnd(strm: *mut z_stream) -> i32 {
 ///     - `strm` satisfies the requirements of `&mut *strm` and was initialized with [`deflateInit_`] or similar
 #[cfg_attr(feature = "export-symbols", export_name = prefix!(deflateReset))]
 pub unsafe extern "C" fn deflateReset(strm: *mut z_stream) -> i32 {
-    match DeflateStream::from_stream_mut(strm) {
+    match DeflateStreamPartiallyInit::from_stream_mut(strm) {
         Some(stream) => zlib_rs::deflate::reset(stream) as _,
         None => ReturnCode::StreamError as _,
     }
@@ -1625,7 +1681,7 @@ pub unsafe extern "C" fn deflateReset(strm: *mut z_stream) -> i32 {
 ///     - `strm` satisfies the requirements of `&mut *strm` and was initialized with [`deflateInit_`] or similar
 #[cfg_attr(feature = "export-symbols", export_name = prefix!(deflateResetKeep))]
 pub unsafe extern "C" fn deflateResetKeep(strm: *mut z_stream) -> c_int {
-    match DeflateStream::from_stream_mut(strm) {
+    match DeflateStreamPartiallyInit::from_stream_mut(strm) {
         Some(stream) => zlib_rs::deflate::reset_keep(stream) as _,
         None => ReturnCode::StreamError as _,
     }
@@ -1835,11 +1891,14 @@ pub unsafe extern "C" fn deflateUsed(strm: z_streamp, bits: *mut c_int) -> c_int
 ///     - `source` satisfies the requirements of `&mut *strm` and was initialized with [`deflateInit_`] or similar
 #[cfg_attr(feature = "export-symbols", export_name = prefix!(deflateCopy))]
 pub unsafe extern "C" fn deflateCopy(dest: z_streamp, source: z_streamp) -> c_int {
-    let Some(dest) = (unsafe { dest.cast::<MaybeUninit<DeflateStream>>().as_mut() }) else {
+    let Some(dest) = (unsafe {
+        dest.cast::<MaybeUninit<DeflateStreamPartiallyInit>>()
+            .as_mut()
+    }) else {
         return ReturnCode::StreamError as _;
     };
 
-    let Some(source) = (unsafe { DeflateStream::from_stream_mut(source) }) else {
+    let Some(source) = (unsafe { DeflateStreamPartiallyInit::from_stream_mut(source) }) else {
         return ReturnCode::StreamError as _;
     };
 
@@ -1941,7 +2000,7 @@ pub unsafe extern "C" fn deflateInit_(
 ///
 ///  The stream's `zalloc`, `zfree` and `opaque` fields must be initialized before by the caller.
 ///  If `zalloc` and `zfree` are set to `NULL`, [`deflateInit_`] updates them to use default allocation functions.
-///  The `total_in`, `total_out`, `adler`, and `msg` fields are initialized.
+///  The `total_in`, `total_out`, `adler`, `state`, `msg` and `data_type` fields are initialized.
 ///
 /// The compression level must be [`Z_DEFAULT_COMPRESSION`], or between `0` and `9`:
 ///
@@ -2017,9 +2076,22 @@ pub unsafe extern "C" fn deflateInit2_(
         return ReturnCode::VersionError as _;
     }
 
-    let Some(strm) = (unsafe { strm.as_mut() }) else {
+    if strm.is_null() {
         return ReturnCode::StreamError as _;
-    };
+    }
+
+    // The stream may only be partially initialized since we only require
+    // the `zalloc`, `zfree` and `opaque` fields to be initialized
+    // Therefore we construct a new, fully initialized stream and assign
+    // back all the fields that we initialize to the original stream
+    let mut stream = z_stream::default();
+
+    // SAFETY: the caller guarantees these fields are initialized
+    unsafe {
+        stream.zalloc = *core::ptr::addr_of!((*strm).zalloc);
+        stream.zfree = *core::ptr::addr_of!((*strm).zfree);
+        stream.opaque = *core::ptr::addr_of!((*strm).opaque);
+    }
 
     let Ok(method) = Method::try_from(method) else {
         return ReturnCode::StreamError as _;
@@ -2037,7 +2109,23 @@ pub unsafe extern "C" fn deflateInit2_(
         strategy,
     };
 
-    zlib_rs::deflate::init(strm, config) as _
+    let result = zlib_rs::deflate::init(&mut stream, config) as _;
+
+    // Assign back all the now-initialized fields from `stream` to the
+    // user-provided stream, which may only be partially initialized
+    unsafe {
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).zalloc), stream.zalloc);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).zfree), stream.zfree);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).opaque), stream.opaque);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).total_in), stream.total_in);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).total_out), stream.total_out);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).adler), stream.adler);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).msg), stream.msg);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).state), stream.state);
+        core::ptr::write(core::ptr::addr_of_mut!((*strm).data_type), stream.data_type);
+    }
+
+    result
 }
 
 /// Fine tune deflate's internal compression parameters.
@@ -2264,7 +2352,7 @@ pub const extern "C" fn zlibCompileFlags() -> c_ulong {
     flags
 }
 
-/// Returns the sliding dictionary being maintained by inflate.  
+/// Returns the sliding dictionary being maintained by inflate.
 ///
 /// `dictLength` is set to the number of bytes in the dictionary, and that many bytes are copied
 /// to `dictionary`. `dictionary` must have enough space, where `32768` bytes is
@@ -2302,7 +2390,7 @@ pub unsafe extern "C" fn inflateGetDictionary(
     ReturnCode::Ok as _
 }
 
-/// Returns the sliding dictionary being maintained by deflate.  
+/// Returns the sliding dictionary being maintained by deflate.
 ///
 /// `dictLength` is set to the number of bytes in the dictionary, and that many bytes are copied
 /// to `dictionary`. `dictionary` must have enough space, where `32768` bytes is

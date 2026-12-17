@@ -88,6 +88,40 @@ mod test {
     }
 
     #[test]
+    fn configured_size_survives_history_clone_and_reset() {
+        let mut storage = [0u8; 1024 + 64];
+        let mut copied = [0u8; 1024 + 64];
+        let mut window = unsafe { Window::from_raw_parts(storage.as_mut_ptr(), storage.len()) };
+        window.set_size(256);
+        let input: Vec<u8> = (0..600).map(|i| (i * 13 + 7) as u8).collect();
+        window.append_without_checksum(&input);
+
+        let mut copy = unsafe { window.clone_to(copied.as_mut_ptr(), copied.len()) };
+        assert_eq!(copy.size(), 256);
+        let mut output = [core::mem::MaybeUninit::uninit(); 256];
+        assert_eq!(copy.copy_history(&mut output), 256);
+        for (cell, expected) in output.iter().zip(&input[input.len() - 256..]) {
+            assert_eq!(unsafe { cell.assume_init() }, *expected);
+        }
+        copy.clear();
+        assert_eq!((copy.size(), copy.have(), copy.next()), (256, 0, 0));
+        let _ = copy.into_raw_parts();
+        let _ = window.into_raw_parts();
+        assert!(storage[256..].iter().all(|byte| *byte == 0));
+        assert!(copied[256..].iter().all(|byte| *byte == 0));
+    }
+
+    #[test]
+    fn unpadded_back_window_uses_the_entire_buffer() {
+        let mut storage = [0u8; 512];
+        let window =
+            unsafe { Window::from_unpadded_raw_parts(storage.as_mut_ptr(), storage.len()) };
+        assert_eq!(window.size(), 512);
+        assert_eq!(window.buffer_size(), 512);
+        let _ = window.into_raw_parts();
+    }
+
+    #[test]
     fn owned_window_survives_return_append_clone_and_recovery() {
         use core::mem::MaybeUninit;
 

@@ -257,7 +257,7 @@ mod tests {
                 .iter()
                 .chain(&output[7..])
                 .all(|byte| *byte == 0xa5));
-            let _ = crate::deflate::end(&mut stream);
+            let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -304,7 +304,7 @@ mod tests {
             .iter()
             .chain(&output[7..])
             .all(|byte| *byte == 0xa5));
-        let _ = crate::deflate::end(&mut stream);
+        let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
     }
 
     #[test]
@@ -351,7 +351,8 @@ mod tests {
                 assert_eq!(stream.avail_in, 0);
                 assert_eq!(stream.total_in as usize, input.len());
                 assert_eq!(stream.total_out as usize, encoded.len());
-                let _ = crate::deflate::end(&mut stream);
+                let _ =
+                    crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
                 let mut restored = vec![0xa5; input.len() + 1];
                 let (decoded, result) = crate::inflate::decompress_slice(
                     &mut restored,
@@ -439,7 +440,9 @@ mod tests {
                             assert_eq!(stream.state.bit_writer.bits_valid, 0);
                             assert_eq!(output[0], 0xa5);
                             assert!(output[written + 1..].iter().all(|byte| *byte == 0xa5));
-                            let _ = crate::deflate::end(&mut stream);
+                            let _ = crate::deflate::end(unsafe {
+                                stream.as_partially_init().as_maybe_uninit()
+                            });
                         }
                     }
                 }
@@ -520,7 +523,9 @@ mod tests {
                     assert_eq!(stream.total_out as usize, written);
                     assert_eq!(output[0], 0xa5);
                     assert!(output[written + 1..].iter().all(|byte| *byte == 0xa5));
-                    let _ = crate::deflate::end(&mut stream);
+                    let _ = crate::deflate::end(unsafe {
+                        stream.as_partially_init().as_maybe_uninit()
+                    });
                 }
             }
         }
@@ -620,7 +625,9 @@ mod tests {
                         assert_eq!(stream.adler, 101);
                         assert_eq!(output[0], 0xa5);
                         assert!(output[written + 1..].iter().all(|byte| *byte == 0xa5));
-                        let _ = crate::deflate::end(&mut stream);
+                        let _ = crate::deflate::end(unsafe {
+                            stream.as_partially_init().as_maybe_uninit()
+                        });
                     }
                 }
             }
@@ -679,7 +686,9 @@ mod tests {
                     assert!(stream.state.bit_writer.pending.pending().is_empty());
                     assert_eq!(stream.state.bit_writer.bits_valid, 0);
                     assert_eq!(stream.adler, 101);
-                    let _ = crate::deflate::end(&mut stream);
+                    let _ = crate::deflate::end(unsafe {
+                        stream.as_partially_init().as_maybe_uninit()
+                    });
                 }
             }
         }
@@ -759,7 +768,8 @@ mod tests {
                 );
                 assert_eq!(stream.total_out, 123);
                 assert_eq!(stream.adler, 456);
-                let _ = crate::deflate::end(&mut stream);
+                let _ =
+                    crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             }
         }
     }
@@ -811,7 +821,7 @@ mod tests {
             assert_eq!(stream.total_in, (count - 1) as _);
             assert_eq!(stream.adler, 123);
             assert!(stream.state.bit_writer.pending.pending().is_empty());
-            let _ = crate::deflate::end(&mut stream);
+            let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -849,7 +859,9 @@ mod tests {
                     assert_eq!(&output[1..expected + 1], &input[..expected]);
                     assert_eq!(output[0], 0xa5);
                     assert!(output[expected + 1..].iter().all(|&byte| byte == 0xa5));
-                    let _ = crate::deflate::end(&mut stream);
+                    let _ = crate::deflate::end(unsafe {
+                        stream.as_partially_init().as_maybe_uninit()
+                    });
                 }
             }
         }

@@ -41,6 +41,16 @@ macro_rules! assert_eq_rs_ng {
                 ) -> core::ffi::c_int;
 
                 #[allow(unused)]
+                fn deflatePending(
+                    strm: z_streamp,
+                    pending: *mut core::ffi::c_uint,
+                    bits: *mut core::ffi::c_int,
+                ) -> core::ffi::c_int;
+
+                #[allow(unused)]
+                fn deflateResetKeep(strm: *mut z_stream) -> core::ffi::c_int;
+
+                #[allow(unused)]
                 fn inflateGetDictionary(
                     strm: *const z_stream,
                     dictionary: *mut core::ffi::c_uchar,
@@ -1229,8 +1239,6 @@ mod null {
             );
             assert_eq!(err, Z_OK);
 
-            let _ = strm.assume_init_mut();
-
             let err = inflateEnd(strm.as_mut_ptr());
             assert_eq!(err, Z_OK);
         }
@@ -1989,15 +1997,13 @@ fn test_adler32_z() {
 
 #[test]
 fn test_adler32_combine64() {
-    use libz_rs_sys::z_off64_t;
-
     let a = 0x98AB_CDEF;
     let b = 0x1234_5678;
 
-    assert_eq_rs_ng!({ adler32_combine64(a, b, -1 as z_off64_t) });
-    assert_eq_rs_ng!({ adler32_combine64(a, b, 0 as z_off64_t) });
-    assert_eq_rs_ng!({ adler32_combine64(a, b, 32 as z_off64_t) });
-    assert_eq_rs_ng!({ adler32_combine64(a, b, i64::MAX as z_off64_t) });
+    assert_eq_rs_ng!({ adler32_combine64(a, b, -1 as _) });
+    assert_eq_rs_ng!({ adler32_combine64(a, b, 0 as _) });
+    assert_eq_rs_ng!({ adler32_combine64(a, b, 32 as _) });
+    assert_eq_rs_ng!({ adler32_combine64(a, b, i64::MAX as _) });
 }
 
 #[test]

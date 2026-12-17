@@ -17,7 +17,7 @@ A separate proof covers one retry step.
 |---|---|
 | One final uncompressed zlib block | For payloads of 0..65535 bytes, the decoder produces the exact payload. It reports success only when the supplied Adler32 trailer matches. |
 | Invalid two-byte zlib headers | With window value 15 and zlib-only configuration, the decoder rejects the modeled invalid headers, consumes two bytes, and produces no output. |
-| One retry after rejection | The retry returns `DataError`, replaces the error message, and makes no additional progress. |
+| One retry after rejection | The retry returns `DataError`, preserves the original error message, and makes no additional progress. |
 | Memory recovery | The programs construct State in physical memory, recover buffer permissions, and pass the entire allocation to a release function under an explicit contract. |
 
 These composed proofs are **x86-only**. The stored-block case uses a specific

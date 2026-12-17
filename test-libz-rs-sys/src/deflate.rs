@@ -3098,6 +3098,82 @@ fn test_issue_455() {
     );
 }
 
+#[test]
+fn total_out_wraps() {
+    let input = b"hello, hello! hello, hello! hello, hello!";
+
+    assert_eq_rs_ng!({
+        let mut strm = MaybeUninit::zeroed();
+        let err = deflateInit2_(
+            strm.as_mut_ptr(),
+            libz_rs_sys::Z_DEFAULT_COMPRESSION,
+            Z_DEFLATED,
+            15,
+            8,
+            Strategy::Default as i32,
+            VERSION,
+            STREAM_SIZE,
+        );
+        assert_eq!(ReturnCode::from(err), ReturnCode::Ok);
+
+        let strm = strm.assume_init_mut();
+        let start = c_ulong::MAX - 10;
+        strm.total_out = start;
+
+        let mut output = [0u8; 128];
+        strm.next_in = input.as_ptr() as *mut u8;
+        strm.avail_in = input.len() as _;
+        strm.next_out = output.as_mut_ptr();
+        strm.avail_out = output.len() as _;
+
+        let err = deflate(strm, DeflateFlush::Finish as i32);
+        assert_eq!(ReturnCode::from(err), ReturnCode::StreamEnd);
+
+        let written = output.len() - strm.avail_out as usize;
+        assert_eq!(strm.total_out, start.wrapping_add(written as c_ulong));
+
+        let err = deflateEnd(strm);
+        assert_eq!(ReturnCode::from(err), ReturnCode::Ok);
+    });
+}
+
+#[test]
+fn stored_total_in_wraps() {
+    let input = b"hello, hello! hello, hello!";
+
+    assert_eq_rs_ng!({
+        let mut strm = MaybeUninit::zeroed();
+        let err = deflateInit2_(
+            strm.as_mut_ptr(),
+            0,
+            Z_DEFLATED,
+            15,
+            8,
+            Strategy::Default as i32,
+            VERSION,
+            STREAM_SIZE,
+        );
+        assert_eq!(ReturnCode::from(err), ReturnCode::Ok);
+
+        let strm = strm.assume_init_mut();
+        let start = c_ulong::MAX - 3;
+        strm.total_in = start;
+
+        let mut output = [0u8; 128];
+        strm.next_in = input.as_ptr() as *mut u8;
+        strm.avail_in = input.len() as _;
+        strm.next_out = output.as_mut_ptr();
+        strm.avail_out = output.len() as _;
+
+        let err = deflate(strm, DeflateFlush::Finish as i32);
+        assert_eq!(ReturnCode::from(err), ReturnCode::StreamEnd);
+        assert_eq!(strm.total_in, start.wrapping_add(input.len() as c_ulong));
+
+        let err = deflateEnd(strm);
+        assert_eq!(ReturnCode::from(err), ReturnCode::Ok);
+    });
+}
+
 /// See https://github.com/trifectatechfoundation/zlib-rs/issues/459.
 mod deflate_reset_deterministic {
     use core::mem::MaybeUninit;
@@ -3179,6 +3255,232 @@ mod deflate_reset_deterministic {
 
             assert_eq!(a_compressed, a_compressed2);
         }
+    }
+}
+
+/// See https://github.com/trifectatechfoundation/zlib-rs/issues/599.
+fn reset_after_partial_gzip_header(keep: bool) {
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::zeroed();
+        let mut extra = [0x5au8; 600];
+        let mut input = *b"ABCABC";
+        let mut partial = [0u8; 511];
+        let mut compressed = [0u8; 2048];
+        let mut pending = 0;
+        let mut bits = 0;
+
+        assert_eq!(
+            deflateInit2_(
+                stream.as_mut_ptr(),
+                6,
+                Z_DEFLATED,
+                31,
+                1,
+                Z_DEFAULT_STRATEGY,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+
+        let stream = stream.assume_init_mut();
+
+        let mut header = MaybeUninit::<gz_header>::zeroed().assume_init();
+        header.extra = extra.as_mut_ptr();
+        header.extra_len = extra.len() as u32;
+        assert_eq!(deflateSetHeader(stream, &mut header), Z_OK);
+
+        stream.next_in = input.as_mut_ptr();
+        stream.avail_in = 0;
+        stream.next_out = partial.as_mut_ptr();
+        stream.avail_out = partial.len() as u32;
+        assert_eq!(deflate(stream, Z_NO_FLUSH), Z_OK);
+        assert_eq!((stream.total_in, stream.total_out), (0, 511));
+        assert_eq!(deflatePending(stream, &mut pending, &mut bits), Z_OK);
+        assert_eq!((pending, bits), (1, 0));
+
+        let result = if keep {
+            deflateResetKeep(stream)
+        } else {
+            deflateReset(stream)
+        };
+        assert_eq!(result, Z_OK);
+        assert_eq!((stream.total_in, stream.total_out), (0, 0));
+        assert_eq!(deflatePending(stream, &mut pending, &mut bits), Z_OK);
+        assert_eq!((pending, bits), (0, 0));
+        // Isolate pending capacity from retention of the custom gzip header.
+        assert_eq!(deflateSetHeader(stream, core::ptr::null_mut()), Z_OK);
+
+        stream.next_in = input.as_mut_ptr();
+        stream.avail_in = input.len() as u32;
+        stream.next_out = compressed.as_mut_ptr();
+        stream.avail_out = compressed.len() as u32;
+        let result = deflate(stream, Z_FINISH);
+        let compressed_len = stream.total_out as usize;
+        assert_eq!(deflateEnd(stream), Z_OK);
+        assert_eq!(result, Z_STREAM_END);
+        assert_eq!(stream.avail_in, 0);
+        assert_eq!(stream.total_in, input.len() as _);
+
+        let mut decoder = MaybeUninit::<z_stream>::zeroed();
+        let mut decoded = [0u8; 32];
+        assert_eq!(
+            inflateInit2_(
+                decoder.as_mut_ptr(),
+                31,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+
+        let decoder = decoder.assume_init_mut();
+        decoder.next_in = compressed.as_mut_ptr();
+        decoder.avail_in = compressed_len as u32;
+        decoder.next_out = decoded.as_mut_ptr();
+        decoder.avail_out = decoded.len() as u32;
+        let result = inflate(decoder, Z_FINISH);
+        assert_eq!(inflateEnd(decoder), Z_OK);
+        assert_eq!(result, Z_STREAM_END);
+        assert_eq!(decoder.avail_in, 0);
+        assert_eq!(&decoded[..decoder.total_out as usize], &input);
+    })
+}
+
+#[test]
+fn reset_reclaims_pending_capacity_after_partial_gzip_header() {
+    reset_after_partial_gzip_header(false);
+}
+
+#[test]
+fn reset_keep_reclaims_pending_capacity_after_partial_gzip_header() {
+    reset_after_partial_gzip_header(true);
+}
+
+mod deflate_prime {
+    use super::*;
+
+    fn compress_with_primes(primes: &[(i32, i32)]) -> Vec<u8> {
+        // FIXME: use assert_eq_rs_ng when upgrading zlib-ng from 2.3.3.
+        unsafe {
+            use libz_rs_sys::*;
+
+            let mut stream = MaybeUninit::<z_stream>::zeroed();
+            let mut input = *b"ABCABC";
+            let mut output = [0u8; 128];
+
+            assert_eq!(
+                deflateInit2_(
+                    stream.as_mut_ptr(),
+                    6,
+                    Z_DEFLATED,
+                    -15,
+                    8,
+                    Z_DEFAULT_STRATEGY,
+                    zlibVersion(),
+                    core::mem::size_of::<z_stream>() as i32,
+                ),
+                Z_OK
+            );
+
+            let stream = stream.assume_init_mut();
+
+            for &(bits, value) in primes {
+                assert_eq!(deflatePrime(stream, bits, value), Z_OK);
+            }
+            stream.next_in = input.as_mut_ptr();
+            stream.avail_in = input.len() as u32;
+            stream.next_out = output.as_mut_ptr();
+            stream.avail_out = output.len() as u32;
+            let result = deflate(stream, Z_FINISH);
+            assert_eq!(deflateEnd(stream), Z_OK);
+            assert_eq!(result, Z_STREAM_END);
+            assert_eq!(stream.avail_in, 0);
+
+            output[..stream.total_out as usize].to_vec()
+        }
+    }
+
+    #[test]
+    fn zero_width_prime_preserves_compressed_output() {
+        let mut expected = compress_with_primes(&[]);
+
+        assert_eq_rs_ng!({
+            let mut stream = MaybeUninit::<z_stream>::zeroed();
+            let mut decoded = [0u8; 32];
+
+            assert_eq!(
+                inflateInit2_(
+                    stream.as_mut_ptr(),
+                    -15,
+                    zlibVersion(),
+                    core::mem::size_of::<z_stream>() as i32,
+                ),
+                Z_OK
+            );
+
+            let stream = stream.assume_init_mut();
+            stream.next_in = expected.as_mut_ptr();
+            stream.avail_in = expected.len() as u32;
+            stream.next_out = decoded.as_mut_ptr();
+            stream.avail_out = decoded.len() as u32;
+            let result = inflate(stream, Z_FINISH);
+            assert_eq!(inflateEnd(stream), Z_OK);
+            assert_eq!(result, Z_STREAM_END);
+            assert_eq!(&decoded[..stream.total_out as usize], b"ABCABC");
+
+            for value in [-1, i32::MIN, i32::MAX, 0, 1] {
+                assert_eq!(
+                    compress_with_primes(&[(0, value)]),
+                    expected,
+                    "zero-width value: {value}"
+                );
+            }
+        })
+    }
+
+    #[test]
+    fn prime_ignores_bits_above_requested_width() {
+        for prefix in [None, Some((3, 5)), Some((8, 0xa5))] {
+            for bits in [1, 7, 8, 15, 16] {
+                for value in [-1, i32::MIN, i32::MAX, 0x1234_5678] {
+                    let mut actual = Vec::new();
+                    if let Some(prefix) = prefix {
+                        actual.push(prefix);
+                    }
+                    let mut expected = actual.clone();
+                    actual.push((bits, value));
+                    expected.push((bits, value & ((1 << bits) - 1)));
+                    assert_eq!(
+                        compress_with_primes(&actual),
+                        compress_with_primes(&expected),
+                        "prefix: {prefix:?}, bits: {bits}, value: {value}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn deflate_initializes_symbol_storage() {
+    use libz_rs_sys::*;
+    let mut stream = z_stream::default();
+    unsafe {
+        assert_eq!(
+            deflateInit2_(
+                &mut stream,
+                6,
+                Z_DEFLATED,
+                -15,
+                1,
+                Z_DEFAULT_STRATEGY,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+        assert_eq!(deflateEnd(&mut stream), Z_OK);
     }
 }
 
@@ -3287,7 +3589,7 @@ mod stable_api {
         }
 
         // Due to NoFlush there is data to write, but no buffer to write it into.
-        assert_eq!(d.set_level(9), Err(zlib_rs::DeflateError::StreamError));
+        assert_eq!(d.set_level(9), Ok(zlib_rs::Status::BufError));
     }
 
     /// Test that the Deflate state does not retain the dictionary.

@@ -643,6 +643,21 @@ impl State<'_> {
         self.inflate_leave(ReturnCode::DataError)
     }
 
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        ensures result == ReturnCode::DataError, final(self).same_control_payload(old(self)),
+            final(self).mode == old(self).mode,
+            final(self).error_message == match old(self).error_message {
+                Some(message) => Some(message),
+                None => Some("repeated call with bad state\0"),
+            },
+    ))]
+    pub(super) fn retry_bad(&mut self) -> ReturnCode {
+        if self.error_message.is_none() {
+            self.error_message = Some("repeated call with bad state\0");
+        }
+        self.inflate_leave(ReturnCode::DataError)
+    }
+
     // Outer inflate owns the actual exit accounting.
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>
         ensures result == return_code, *final(self) == *old(self),

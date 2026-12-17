@@ -46,7 +46,7 @@ pub(super) fn construct_and_reclaim_rejected_zlib_header(
         result.4@.is_range(state_ptr.addr() as int, vstd::layout::size_of::<State<'static>>() as int),
         result.4@.provenance() == state_ptr@.provenance,
         result.5 == (allocation_start, total_allocation_size),
-        result.6 == Some(if retry { "repeated call with bad state\0" } else { error@ }),
+        result.6 == Some(error@),
 {
     let tracked input_owner = input.get();
     let tracked mut output_owner = output.get();

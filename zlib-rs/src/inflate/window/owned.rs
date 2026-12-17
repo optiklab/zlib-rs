@@ -22,6 +22,7 @@ use vstd::{
 #[cfg_attr(not(verus_keep_ghost), derive(Debug))]
 pub struct Window<'a> {
     pub(super) buf: WeakSliceMut<'a, u8>,
+    size: usize,
     pub(super) have: usize,
     pub(super) next: usize,
     #[cfg(verus_keep_ghost)]
@@ -68,9 +69,9 @@ impl<'a> Window<'a> {
     // Internal distinction between owned and borrowed history storage.
     pub closed spec fn owns_storage(&self) -> bool { self.permission@.owned() }
     // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
-    // Internal ring size after excluding 64 padding bytes. That padding is not an RFC requirement.
+    // Configured history-ring size, independent of allocated capacity and implementation padding.
     pub closed spec fn size_spec(&self) -> usize {
-        if self.buf.length() >= 64 { (self.buf.length() - 64) as usize } else { 0 }
+        self.size
     }
     // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
     // Internal permission view of all history-buffer memory cells.
@@ -97,6 +98,8 @@ impl<'a> Window<'a> {
     // Internal ring-metadata and padding invariant supporting backward-copy history.
     pub closed spec fn ring_valid(&self) -> bool {
         (self.buf.length() == 0 || self.buf.length() >= 64)
+            && (self.buf.length() == 0 ==> self.size == 0)
+            && (self.buf.length() != 0 ==> self.size as nat + 64 <= self.buf.length())
             && planner::window_valid(self.have, self.next, self.size_spec())
     }
     // RFC mapping: DEFLATE (RFC 1951), sections 2 and 3.2.3 (history for backward copies).
@@ -110,6 +113,8 @@ impl<'a> Window<'a> {
     pub proof fn history_frame(&self)
         requires self.valid(), self.ring_valid(), self.storage_initialized(),
         ensures self.capacity_spec() == 0 || self.capacity_spec() >= 64,
+            self.size_spec() <= self.capacity_spec(),
+            self.capacity_spec() != 0 ==> self.size_spec() as nat + 64 <= self.capacity_spec(),
             self.contents().len() == self.capacity_spec(),
             self.next_spec() <= self.have_spec() <= self.size_spec(),
             self.history().len() == self.have_spec(),
@@ -180,6 +185,7 @@ impl<'a> Window<'a> {
         }
         Self {
             buf,
+            size: 0,
             have,
             next,
             #[cfg(verus_keep_ghost)]
@@ -211,6 +217,7 @@ impl<'a> Window<'a> {
         }
         Window {
             buf: unsafe { WeakSliceMut::from_raw_parts_mut(ptr, len) },
+            size: self.size,
             have: self.have,
             next: self.next,
             #[cfg(verus_keep_ghost)]
@@ -302,11 +309,48 @@ impl<'a> Window<'a> {
         let (have, next) = window_metadata::initial();
         Self {
             buf: unsafe { WeakSliceMut::from_raw_parts_mut(ptr, len) },
+            size: len.saturating_sub(64),
             have,
             next,
             #[cfg(verus_keep_ghost)]
             permission,
         }
+    }
+
+    /// Construct caller-owned inflateBack storage without SIMD padding.
+    ///
+    /// # Safety
+    ///
+    /// The caller must exclusively own the live range for `'a`, with bytes
+    /// initialized before any operation that reads them.
+    #[cfg_attr(verus_keep_ghost, cfg_eval)]
+    #[cfg_attr(verus_keep_ghost, verus_spec(result =>
+        requires permission@.current().matches_range(ptr, 0, len as nat),
+            permission@.current().len() == len,
+        ensures result.valid(), result.have_spec() == 0, result.next_spec() == 0,
+            result.capacity_spec() == len, result.size_spec() == len,
+            result.pointer_spec() == ptr,
+            result.storage_initialized() == permission@.current().initialized(0, len as nat),
+            result.contents() == permission@.current().view().contents,
+            result.history() == Seq::<u8>::empty(),
+            result.owns_storage() == permission@.owned(),
+            result.released() == permission@.released(),
+    ))]
+    pub unsafe fn from_unpadded_raw_parts(
+        ptr: *mut u8,
+        len: usize,
+        #[cfg(verus_keep_ghost)] permission: Tracked<StoragePermission<'a, u8>>,
+    ) -> Self {
+        let mut window = unsafe {
+            Self::from_raw_parts(
+                ptr,
+                len,
+                #[cfg(verus_keep_ghost)]
+                permission,
+            )
+        };
+        window.size = len;
+        window
     }
 
     /// # Safety
@@ -361,6 +405,7 @@ impl<'a> Window<'a> {
         }
         Self {
             buf: unsafe { WeakSliceMut::from_raw_parts_mut(ptr, len) },
+            size: self.size,
             have: self.have,
             next: self.next,
             #[cfg(verus_keep_ghost)]
@@ -404,11 +449,10 @@ impl<'a> Window<'a> {
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>
-        requires self.capacity_spec() == 0 || self.capacity_spec() >= 64,
-        ensures result <==> self.size_spec() == 0,
+        ensures result <==> self.capacity_spec() == 0,
     ))]
     pub fn is_empty(&self) -> bool {
-        self.size() == 0
+        self.buf.is_empty()
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>
@@ -416,8 +460,24 @@ impl<'a> Window<'a> {
         ensures result == self.size_spec(),
     ))]
     pub fn size(&self) -> usize {
-        assert!(self.buf.is_empty() || self.buf.len() >= Self::padding());
-        self.buf.len().saturating_sub(Self::padding())
+        self.size
+    }
+
+    #[cfg_attr(verus_keep_ghost, verus_spec(
+        requires old(self).valid(), size as nat + 64 <= old(self).capacity_spec(),
+            old(self).have_spec() == 0, old(self).next_spec() == 0,
+        ensures final(self).valid(), final(self).ring_valid(), final(self).size_spec() == size,
+            final(self).have_spec() == 0, final(self).next_spec() == 0,
+            final(self).capacity_spec() == old(self).capacity_spec(),
+            final(self).contents() == old(self).contents(),
+            final(self).pointer_spec() == old(self).pointer_spec(),
+            final(self).owns_storage() == old(self).owns_storage(),
+            final(self).released() == old(self).released(),
+            final(self).storage_initialized() == old(self).storage_initialized(),
+    ))]
+    pub(crate) fn set_size(&mut self, size: usize) {
+        assert!(size <= self.buf.len().saturating_sub(64));
+        self.size = size;
     }
 
     #[cfg_attr(verus_keep_ghost, verus_spec(result =>

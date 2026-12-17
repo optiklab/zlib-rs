@@ -401,6 +401,7 @@ pub(super) fn lazy_match(state: &mut State, use_slow: bool, max_distance: usize)
                             (state.strstart - result.1) as nat, result.0 as nat)
                         == input.take((position + result.0) as int),
 ))]
+#[inline]
 pub(super) fn longest_match(state: &State, cur_match: u16) -> (usize, u16) {
     let result = longest_match_help::<false>(state, cur_match);
     #[cfg(verus_keep_ghost)]
@@ -437,6 +438,7 @@ pub(super) fn longest_match(state: &State, cur_match: u16) -> (usize, u16) {
                             (state.strstart - result.1) as nat, result.0 as nat)
                         == input.take((position + result.0) as int),
 ))]
+#[inline]
 pub(super) fn longest_match_slow(state: &State, cur_match: u16) -> (usize, u16) {
     let result = longest_match_help::<true>(state, cur_match);
     #[cfg(verus_keep_ghost)]
@@ -468,6 +470,7 @@ pub(super) fn longest_match_slow(state: &State, cur_match: u16) -> (usize, u16) 
             || found_match(state, result.0, result.1),
 ))]
 #[cfg_attr(verus_keep_ghost, verifier::rlimit(40))]
+#[inline]
 fn longest_match_help<const SLOW: bool>(state: &State, mut cur_match: u16) -> (usize, u16) {
     let mut match_start = state.match_start;
 
@@ -926,7 +929,7 @@ mod tests {
                 assert!(restored[consumed..].iter().all(|byte| *byte == 0xa5));
             }
         }
-        let _ = crate::deflate::end(&mut stream);
+        let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
     }
 
     #[test]
@@ -1048,7 +1051,7 @@ mod tests {
                     }
                 }
             }
-            let _ = crate::deflate::end(&mut stream);
+            let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -1137,7 +1140,8 @@ mod tests {
                         assert!(output[length..].iter().all(|byte| *byte == 0xa5));
                     }
                 }
-                let _ = crate::deflate::end(&mut stream);
+                let _ =
+                    crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             }
         }
     }
@@ -1195,7 +1199,7 @@ mod tests {
                     }
                 }
             }
-            let _ = crate::deflate::end(&mut stream);
+            let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -1247,7 +1251,7 @@ mod tests {
                     }
                 }
             }
-            let _ = crate::deflate::end(&mut stream);
+            let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -1294,7 +1298,7 @@ mod tests {
                 }
             }
         }
-        let _ = crate::deflate::end(&mut stream);
+        let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
     }
 
     fn check_candidate_after_window_slide(
@@ -1468,7 +1472,7 @@ mod tests {
                     }
                 }
             }
-            let _ = crate::deflate::end(&mut stream);
+            let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -1553,7 +1557,7 @@ mod tests {
                     }
                 }
             }
-            let _ = crate::deflate::end(&mut stream);
+            let _ = crate::deflate::end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 }

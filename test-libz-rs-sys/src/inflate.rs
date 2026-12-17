@@ -9,6 +9,7 @@ use zlib_rs::inflate::{decompress_slice, set_mode_dict, InflateConfig, INFLATE_S
 use zlib_rs::{InflateFlush, ReturnCode, MAX_WBITS};
 
 use crate::assert_eq_rs_ng;
+use crate::helpers::gzip_wbits_15_lvl_9;
 
 const VERSION: *const c_char = libz_rs_sys::zlibVersion();
 const STREAM_SIZE: c_int = core::mem::size_of::<libz_rs_sys::z_stream>() as c_int;
@@ -3020,6 +3021,106 @@ fn inflate_copy_after_half_input() {
 }
 
 #[test]
+fn test_inflate_sync_preserves_buffered_bytes_after_bit_alignment() {
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        for padding in 0..8 {
+            let buffered = (0x00ff_0000u32 << padding) | ((1u32 << padding) - 1);
+            let mut tail = [0xffu8];
+
+            unsafe {
+                assert_eq!(
+                    inflateInit2_(
+                        stream.as_mut_ptr(),
+                        -15,
+                        zlibVersion(),
+                        core::mem::size_of::<z_stream>() as i32,
+                    ),
+                    Z_OK
+                );
+
+                let stream = stream.assume_init_mut();
+
+                assert_eq!(inflatePrime(stream, 16, (buffered & 0xffff) as i32), Z_OK);
+                assert_eq!(
+                    inflatePrime(stream, 8 + padding, (buffered >> 16) as i32),
+                    Z_OK
+                );
+                stream.next_in = tail.as_mut_ptr();
+                stream.avail_in = 1;
+                let result = inflateSync(stream);
+                assert_eq!(inflateEnd(stream), Z_OK);
+                assert_eq!(result, Z_OK, "alignment padding: {padding}");
+                assert_eq!(stream.next_in, tail.as_mut_ptr().add(1));
+                assert_eq!(stream.avail_in, 0);
+                assert_eq!((stream.total_in, stream.total_out), (1, 0));
+            }
+        }
+    })
+}
+
+#[test]
+fn test_inflate_sync() {
+    enum Version {
+        Complete,
+        Partial,
+        Control,
+    }
+
+    #[track_caller]
+    fn helper(version: Version) {
+        assert_eq_rs_ng!({
+            let mut stream = MaybeUninit::<z_stream>::zeroed();
+            let mut backing = [0u8];
+
+            assert_eq!(
+                inflateInit2_(
+                    stream.as_mut_ptr(),
+                    -15,
+                    zlibVersion(),
+                    core::mem::size_of::<z_stream>() as i32,
+                ),
+                Z_OK
+            );
+
+            let stream = stream.assume_init_mut();
+
+            if let Version::Partial = version {
+                assert_eq!(inflatePrime(stream, 8, 0), Z_OK);
+            } else {
+                assert_eq!(inflatePrime(stream, 16, 0), Z_OK);
+                assert_eq!(inflatePrime(stream, 16, 0xffff), Z_OK);
+            }
+            stream.next_in = match version {
+                Version::Control => backing.as_mut_ptr(),
+                Version::Partial | Version::Complete => core::ptr::null_mut(),
+            };
+            stream.avail_in = 0;
+            let supplied = stream.next_in;
+            let result = inflateSync(stream);
+            let cursor = stream.next_in;
+            let accounting = (stream.avail_in, stream.total_in, stream.total_out);
+
+            assert_eq!(inflateEnd(stream), Z_OK);
+            assert_eq!(
+                result,
+                match version {
+                    Version::Partial => Z_DATA_ERROR,
+                    Version::Complete | Version::Control => Z_OK,
+                }
+            );
+            assert_eq!(cursor, supplied);
+            assert_eq!(accounting, (0, 0, 0));
+        })
+    }
+
+    helper(Version::Complete);
+    helper(Version::Partial);
+    helper(Version::Control);
+}
+
+#[test]
 fn inflate_validate_toggles_checksum_update() {
     let input = include_bytes!("test-data/compression-corpus/The fastest WASM zlib.md.gzip-9.gz");
 
@@ -3176,4 +3277,469 @@ fn inflate_validate_toggles_checksum_update() {
 
         assert_eq!(inflateEnd(stream), Z_OK);
     });
+}
+
+#[test]
+fn total_in_wraps() {
+    const ORIGINAL: &str = "The quick brown fox jumped over the lazy dog\0";
+
+    const COMPRESSED: [u8; 52] = [
+        0x78, 0x9c, 0x0b, 0xc9, 0x48, 0x55, 0x28, 0x2c, 0xcd, 0x4c, 0xce, 0x56, 0x48, 0x2a, 0xca,
+        0x2f, 0xcf, 0x53, 0x48, 0xcb, 0xaf, 0x50, 0xc8, 0x2a, 0xcd, 0x2d, 0x48, 0x4d, 0x51, 0xc8,
+        0x2f, 0x4b, 0x2d, 0x52, 0x28, 0xc9, 0x48, 0x55, 0xc8, 0x49, 0xac, 0xaa, 0x54, 0x48, 0xc9,
+        0x4f, 0x07, 0x00, 0x6b, 0x93, 0x10, 0x30,
+    ];
+
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+        let err = inflateInit2_(stream.as_mut_ptr(), MAX_WBITS, VERSION, STREAM_SIZE);
+        assert_eq!(err, Z_OK);
+
+        let stream = stream.assume_init_mut();
+        stream.total_in = c_ulong::MAX - 10;
+
+        let mut uncompressed = [0u8; 64];
+        stream.next_in = COMPRESSED.as_ptr() as *mut u8;
+        stream.avail_in = COMPRESSED.len() as _;
+        stream.next_out = uncompressed.as_mut_ptr();
+        stream.avail_out = uncompressed.len() as _;
+
+        let err = inflate(stream, Z_NO_FLUSH);
+        assert_eq!(err, Z_STREAM_END);
+
+        assert_eq!(&uncompressed[..ORIGINAL.len()], ORIGINAL.as_bytes());
+        assert_eq!(
+            stream.total_in,
+            (c_ulong::MAX - 10).wrapping_add(COMPRESSED.len() as c_ulong)
+        );
+
+        let err = inflateEnd(stream);
+        assert_eq!(err, Z_OK);
+    });
+}
+
+#[test]
+fn sync_total_in_wraps() {
+    const INPUT: [u8; 7] = [0x12, 0x34, 0x56, 0x00, 0x00, 0xff, 0xff];
+
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+        let err = inflateInit2_(stream.as_mut_ptr(), MAX_WBITS, VERSION, STREAM_SIZE);
+        assert_eq!(err, Z_OK);
+
+        let stream = stream.assume_init_mut();
+        stream.total_in = c_ulong::MAX - 2;
+
+        stream.next_in = INPUT.as_ptr() as *mut u8;
+        stream.avail_in = INPUT.len() as _;
+
+        let err = inflateSync(stream);
+        assert_eq!(err, Z_OK);
+        assert_eq!(stream.avail_in, 0);
+        assert_eq!(
+            stream.total_in,
+            (c_ulong::MAX - 2).wrapping_add(INPUT.len() as c_ulong)
+        );
+
+        let err = inflateEnd(stream);
+        assert_eq!(err, Z_OK);
+    });
+}
+
+#[test]
+fn mark_includes_distance_bits_when_match_awaits_output() {
+    let mut input = [0x73u8, 0x04, 0x02, 0x00];
+    let mut output = [0u8; 2];
+
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        assert_eq!(
+            inflateInit2_(
+                stream.as_mut_ptr(),
+                -15,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+
+        let stream = stream.assume_init_mut();
+        stream.next_in = input.as_mut_ptr();
+        stream.avail_in = input.len() as u32;
+        stream.next_out = output.as_mut_ptr();
+        stream.avail_out = output.len() as u32;
+
+        let result = inflate(stream, Z_NO_FLUSH);
+        let mark = inflateMark(stream);
+
+        assert_eq!(inflateEnd(stream), Z_OK);
+        assert_eq!(result, Z_OK);
+        assert_eq!(output, *b"AA");
+        assert_eq!(stream.avail_out, 0);
+        assert_eq!(stream.total_out, 2);
+        assert_eq!((mark >> 16, mark & 0xffff), (12, 1));
+    })
+}
+
+#[test]
+fn mark_includes_distance_bits_after_input_resume() {
+    let mut input = [0x73u8, 0xc4, 0x02, 0x00];
+    let mut output = [0u8; 2];
+
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        assert_eq!(
+            inflateInit2_(
+                stream.as_mut_ptr(),
+                -15,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+
+        let stream = stream.assume_init_mut();
+        stream.next_in = input.as_mut_ptr();
+        stream.avail_in = 3;
+        stream.next_out = output.as_mut_ptr();
+        stream.avail_out = output.len() as u32;
+
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_OK);
+        let intermediate = inflateMark(stream);
+
+        assert_eq!((intermediate >> 16, intermediate & 0xffff), (9, 0));
+        assert_eq!(stream.avail_in, 0);
+        assert_eq!((stream.total_in, stream.total_out), (3, 1));
+        assert_eq!(stream.avail_out, 1);
+
+        stream.next_in = input.as_mut_ptr().add(3);
+        stream.avail_in = 1;
+
+        let result = inflate(stream, Z_NO_FLUSH);
+        let mark = inflateMark(stream);
+
+        assert_eq!(inflateEnd(stream), Z_OK);
+        assert_eq!(result, Z_OK);
+        assert_eq!(output, *b"AA");
+        assert_eq!((stream.avail_in, stream.avail_out), (0, 0));
+        assert_eq!((stream.total_in, stream.total_out), (4, 2));
+        assert_eq!((mark >> 16, mark & 0xffff), (14, 1));
+    })
+}
+
+#[test]
+fn gzip_inflate_rejects_distance_beyond_configured_window() {
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        let window_bits = 16 + 9;
+
+        assert_eq!(
+            inflateInit2_(
+                stream.as_mut_ptr(),
+                window_bits,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+
+        let stream = stream.assume_init_mut();
+        let mut input = gzip_wbits_15_lvl_9();
+        let mut output = [0u8; 256];
+
+        stream.next_in = input.as_mut_ptr();
+        stream.avail_in = input.len() as u32;
+
+        let result = loop {
+            stream.next_out = output.as_mut_ptr();
+            stream.avail_out = output.len() as u32;
+
+            let status = inflate(stream, Z_NO_FLUSH);
+
+            match status {
+                Z_DATA_ERROR => break status,
+                Z_STREAM_END => {
+                    panic!("accepted a distance beyond the configured window")
+                }
+                Z_OK | Z_BUF_ERROR => {}
+                other => panic!("unexpected inflate status: {other}"),
+            }
+        };
+
+        assert_eq!(result, Z_DATA_ERROR);
+        assert_eq!(inflateEnd(stream), Z_OK);
+    });
+}
+
+#[test]
+fn inflate_rejects_window_bits_0_window_over_32_kib() {
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        // A value of zero will use the window size from the zlib header.
+        let window_bits = 0;
+
+        assert_eq!(
+            inflateInit2_(
+                stream.as_mut_ptr(),
+                window_bits,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+
+        let stream = stream.assume_init_mut();
+        // 64KiB window
+        let mut input = [0x88, 0x98];
+        let mut output = [0u8; 256];
+
+        stream.next_in = input.as_mut_ptr();
+        stream.avail_in = input.len() as u32;
+
+        stream.next_out = output.as_mut_ptr();
+        stream.avail_out = output.len() as u32;
+
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_DATA_ERROR);
+        assert_eq!(inflateEnd(stream), Z_OK);
+    });
+}
+
+// This issue is not fixed in zlib-ng yet and therefore we cannot test against zlib-ng
+#[test]
+fn test_bit_buffer_with_whole_bytes_does_not_rewind_past_next_in() {
+    use libz_rs_sys::*;
+
+    unsafe {
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        assert_eq!(
+            inflateInit2_(
+                stream.as_mut_ptr(),
+                -15,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+
+        let stream = stream.assume_init_mut();
+
+        assert_eq!(inflatePrime(stream, 16, 3), Z_OK);
+        assert_eq!(inflatePrime(stream, 2, 0), Z_OK);
+
+        // Now, the input buffer is 0b11000000...
+        // which is a deflate block with BFINAL=1 and BTYPE=01
+        // followed by seven zero bits to encode symbol 256 (end of block)
+        // i.e. there is an entire valid final empty deflate block in the input stream now
+
+        let mut input = [0u8; 32];
+        let mut output = [0xa5u8; 128];
+
+        stream.next_in = input.as_mut_ptr();
+        stream.avail_in = input.len() as u32;
+        stream.next_out = output.as_mut_ptr();
+        stream.avail_out = output.len() as u32;
+
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_STREAM_END);
+        assert_eq!(inflateEnd(stream), Z_OK);
+        assert_eq!(stream.next_in, input.as_mut_ptr());
+        assert_eq!(stream.avail_in, input.len() as u32);
+        assert_eq!(stream.total_in, 0);
+        assert_eq!(stream.total_out, 0);
+        assert_eq!(output, [0xa5; 128]);
+    }
+}
+
+#[test]
+fn streaming_inflate_updates_adler_each_call() {
+    // Valid zlib stream with stored block "abc" and Adler-32 0x024d0127
+    let input = [
+        0x78u8, 0x01, 0x01, 0x03, 0x00, 0xfc, 0xff, b'a', b'b', b'c', 0x02, 0x4d, 0x01, 0x27,
+    ];
+
+    assert_eq_rs_ng!({
+        let mut out = [0u8; 3];
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        assert_eq!(
+            inflateInit_(stream.as_mut_ptr(), VERSION, STREAM_SIZE),
+            Z_OK
+        );
+        let stream = stream.assume_init_mut();
+        stream.next_in = input.as_ptr() as *mut u8;
+        stream.avail_in = input.len() as u32;
+
+        stream.next_out = out.as_mut_ptr();
+        stream.avail_out = 1;
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_OK);
+        assert_eq!(stream.total_out, 1);
+        assert_eq!(stream.adler, 0x0062_0062);
+
+        stream.avail_out = 1;
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_OK);
+        assert_eq!(stream.total_out, 2);
+        assert_eq!(stream.adler, 0x0126_00c4);
+
+        stream.avail_out = 1;
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_STREAM_END);
+        assert_eq!(stream.total_out, 3);
+        assert_eq!(stream.adler, 0x024d_0127);
+        assert_eq!(&out, b"abc");
+
+        assert_eq!(inflateEnd(stream), Z_OK);
+    });
+}
+
+#[test]
+fn stored_block_trees_resumes_payload() {
+    assert_eq_rs_ng!({
+        // Final stored block: len=4, payload="abcd"
+        let input = [0x01u8, 0x04, 0x00, 0xfb, 0xff, b'a', b'b', b'c', b'd'];
+        let mut output = [0u8; 16];
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        assert_eq!(
+            inflateInit2_(stream.as_mut_ptr(), -15, VERSION, STREAM_SIZE),
+            Z_OK
+        );
+        let stream = stream.assume_init_mut();
+        stream.next_in = input.as_ptr() as *mut u8;
+        stream.avail_in = input.len() as u32;
+        stream.next_out = output.as_mut_ptr();
+        stream.avail_out = output.len() as u32;
+
+        assert_eq!(inflate(stream, Z_TREES), Z_OK);
+        assert_eq!(stream.total_in, 5);
+        assert_eq!(stream.total_out, 0);
+        assert_eq!(stream.data_type, 64 | 256);
+
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_STREAM_END);
+        assert_eq!(stream.total_in, input.len() as _);
+        assert_eq!(stream.total_out, 4);
+        assert_eq!(&output[..4], b"abcd");
+        assert_eq!(inflateEnd(stream), Z_OK);
+    });
+
+    assert_eq_rs_ng!({
+        // Final stored block whose payload begins with a valid LEN/NLEN pair (len=1, nlen=0xfffe).
+        let input = [0x01u8, 0x05, 0x00, 0xfa, 0xff, 0x01, 0x00, 0xfe, 0xff, b'A'];
+        let mut output = [0u8; 16];
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        assert_eq!(
+            inflateInit2_(stream.as_mut_ptr(), -15, VERSION, STREAM_SIZE),
+            Z_OK
+        );
+        let stream = stream.assume_init_mut();
+        stream.next_in = input.as_ptr() as *mut u8;
+        stream.avail_in = input.len() as u32;
+        stream.next_out = output.as_mut_ptr();
+        stream.avail_out = output.len() as u32;
+
+        assert_eq!(inflate(stream, Z_TREES), Z_OK);
+        assert_eq!(stream.total_in, 5);
+        assert_eq!(stream.total_out, 0);
+        assert_eq!(stream.data_type, 64 | 256);
+
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_STREAM_END);
+        assert_eq!(stream.total_in, input.len() as _);
+        assert_eq!(stream.total_out, 5);
+        assert_eq!(&output[..5], &[0x01, 0x00, 0xfe, 0xff, b'A']);
+        assert_eq!(inflateEnd(stream), Z_OK);
+    });
+
+    assert_eq_rs_ng!({
+        // Non-final stored block "hi" followed by a final empty stored block.
+        let input = [
+            0x00u8, 0x02, 0x00, 0xfd, 0xff, b'h', b'i', 0x01, 0x00, 0x00, 0xff, 0xff,
+        ];
+        let mut output = [0u8; 16];
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        assert_eq!(
+            inflateInit2_(stream.as_mut_ptr(), -15, VERSION, STREAM_SIZE),
+            Z_OK
+        );
+        let stream = stream.assume_init_mut();
+        stream.next_in = input.as_ptr() as *mut u8;
+        stream.avail_in = input.len() as u32;
+        stream.next_out = output.as_mut_ptr();
+        stream.avail_out = output.len() as u32;
+
+        // First block header (non-final)
+        assert_eq!(inflate(stream, Z_TREES), Z_OK);
+        assert_eq!(stream.total_in, 5);
+        assert_eq!(stream.total_out, 0);
+        assert_eq!(stream.data_type, 256);
+
+        // First block payload + end-of-block boundary
+        assert_eq!(inflate(stream, Z_TREES), Z_OK);
+        assert_eq!(stream.total_in, 7);
+        assert_eq!(stream.total_out, 2);
+        assert_eq!(&output[..2], b"hi");
+        assert_eq!(stream.data_type, 128);
+
+        // Second block header (final, empty)
+        assert_eq!(inflate(stream, Z_TREES), Z_OK);
+        assert_eq!(stream.total_in, 12);
+        assert_eq!(stream.total_out, 2);
+        assert_eq!(stream.data_type, 64 | 256);
+
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_STREAM_END);
+        assert_eq!(stream.total_in, input.len() as _);
+        assert_eq!(stream.total_out, 2);
+        assert_eq!(&output[..2], b"hi");
+        assert_eq!(inflateEnd(stream), Z_OK);
+    });
+}
+
+#[test]
+fn mark_resets_back_after_fast_end_of_block() {
+    // A fixed block containing "AA", then a final stored block of 16 "B"s.
+    let mut input = [0x42u8; 24];
+    input[..8].copy_from_slice(&[0x72, 0x74, 0x04, 0x04, 0x10, 0x00, 0xef, 0xff]);
+    let mut output = [0u8; 300];
+
+    assert_eq_rs_ng!({
+        let mut stream = MaybeUninit::<z_stream>::zeroed();
+
+        assert_eq!(
+            inflateInit2_(
+                stream.as_mut_ptr(),
+                -15,
+                zlibVersion(),
+                core::mem::size_of::<z_stream>() as i32,
+            ),
+            Z_OK
+        );
+
+        let stream = stream.assume_init_mut();
+        stream.next_in = input.as_mut_ptr();
+        stream.avail_in = input.len() as u32;
+        stream.next_out = output.as_mut_ptr();
+
+        // Too little output space for the fast path: stop inside the block.
+        stream.avail_out = 1;
+        assert_eq!(inflate(stream, Z_BLOCK), Z_OK);
+        let mark = inflateMark(stream);
+        assert_eq!((mark >> 16, mark & 0xffff), (8, 0));
+
+        // Enough input and output: the fast path reaches the end of the block.
+        stream.avail_out = output.len() as u32 - 1;
+        let result = inflate(stream, Z_BLOCK);
+        let mark = inflateMark(stream);
+
+        assert_eq!(result, Z_OK);
+        assert_eq!(stream.data_type & 128, 128);
+        assert_eq!(stream.total_out, 2);
+        assert_eq!((mark >> 16, mark & 0xffff), (-1, 0));
+
+        assert_eq!(inflate(stream, Z_NO_FLUSH), Z_STREAM_END);
+        assert_eq!(&output[..18], b"AABBBBBBBBBBBBBBBB");
+        assert_eq!(inflateEnd(stream), Z_OK);
+    })
 }

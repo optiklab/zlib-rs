@@ -921,7 +921,7 @@ impl<'a> Pending<'a> {
         #[cfg(verus_keep_ghost)]
         proof! { broadcast use vstd::layout::group_layout_axioms; }
         *next = next.wrapping_add(number_of_bytes);
-        *total += number_of_bytes as core::ffi::c_ulong;
+        *total = total.wrapping_add(number_of_bytes as core::ffi::c_ulong);
         *available -= number_of_bytes as core::ffi::c_uint;
         self.advance(number_of_bytes);
     }

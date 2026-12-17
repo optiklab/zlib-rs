@@ -16,7 +16,7 @@ functions. A separate proof also covers one retry step.
 |---|---|
 | One zlib member | A final uncompressed block with 0..65535 payload bytes produces the exact payload. The supplied Adler32 trailer determines success or checksum error. |
 | Invalid zlib header | With window value 15 and zlib-only configuration, the decoder rejects the modeled invalid two-byte headers. It consumes two bytes and produces no output. |
-| One retry after rejection | The retry returns `DataError`, replaces the error message, and makes no additional progress. |
+| One retry after rejection | The retry returns `DataError`, preserves the original error message, and makes no additional progress. |
 | Memory recovery | The programs construct/reset State in physical memory, recover the original buffer permissions, and return the entire arena to a contracted release function. |
 
 An **arena** is the memory block for State and Window. A **contract** states

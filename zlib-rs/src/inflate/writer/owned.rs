@@ -763,6 +763,7 @@ impl<'a> Writer<'a> {
             final(self).contents().skip(final(self).filled_spec() as int)
                 == old(self).contents().skip(final(self).filled_spec() as int),
     ))]
+    #[cfg_attr(not(target_arch = "x86_64"), inline(always))]
     fn extend_from_window_runtime_dispatch(&mut self, window: &Window, range: Range<usize>) {
         // NOTE: the dynamic check for avx512 makes avx2 slower. Measure this carefully before re-enabling
         //
@@ -788,6 +789,11 @@ impl<'a> Writer<'a> {
 
         #[cfg(all(target_arch = "loongarch64", feature = "lsx"))]
         if crate::cpu_features::is_enabled_lsx() {
+            return self.extend_from_window_help::<16>(window, range);
+        }
+
+        #[cfg(all(target_arch = "powerpc64", feature = "altivec"))]
+        if crate::cpu_features::is_enabled_altivec() {
             return self.extend_from_window_help::<16>(window, range);
         }
 
@@ -961,6 +967,7 @@ impl<'a> Writer<'a> {
             final(self).contents().skip(final(self).filled_spec() as int)
                 == old(self).contents().skip(final(self).filled_spec() as int),
     ))]
+    #[cfg_attr(not(target_arch = "x86_64"), inline(always))]
     fn copy_match_runtime_dispatch(&mut self, offset_from_end: usize, length: usize) {
         // NOTE: the dynamic check for avx512 makes avx2 slower. Measure this carefully before re-enabling
         //
@@ -986,6 +993,11 @@ impl<'a> Writer<'a> {
 
         #[cfg(all(target_arch = "loongarch64", feature = "lsx"))]
         if crate::cpu_features::is_enabled_lsx() {
+            return self.copy_match_help::<16>(offset_from_end, length);
+        }
+
+        #[cfg(all(target_arch = "powerpc64", feature = "altivec"))]
+        if crate::cpu_features::is_enabled_altivec() {
             return self.copy_match_help::<16>(offset_from_end, length);
         }
 

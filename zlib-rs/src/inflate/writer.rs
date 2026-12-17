@@ -598,6 +598,11 @@ mod test {
             helper!(Writer::copy_match_help::<16>);
         }
 
+        #[cfg(all(target_arch = "powerpc64", feature = "altivec"))]
+        if crate::cpu_features::is_enabled_altivec() {
+            helper!(Writer::copy_match_help::<16>);
+        }
+
         #[cfg(target_arch = "wasm32")]
         if crate::cpu_features::is_enabled_simd128() {
             helper!(Writer::copy_match_help::<16>);

@@ -34,7 +34,7 @@ fn pending_copy_initializes_only_output_prefix_without_draining() {
 }
 
 #[test]
-fn pending_output_accounting_preserves_drain_and_overflow_order() {
+fn pending_output_accounting_preserves_drain_and_wraps_total() {
     let input = [3u8, 5, 7, 11, 13, 17, 19, 23];
     for amount in [0, 1, 7, 8] {
         for initial in [0, core::ffi::c_ulong::MAX - amount as core::ffi::c_ulong] {
@@ -75,22 +75,14 @@ fn pending_output_accounting_preserves_drain_and_overflow_order() {
     let mut next = start;
     let mut total = core::ffi::c_ulong::MAX;
     let mut available = 1;
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
+    unsafe {
         pending.flush_to_raw_output(&mut next, &mut total, &mut available, 1);
-    }));
+    }
     assert_eq!(next, start.wrapping_add(1));
     assert_eq!(unsafe { output[0].assume_init() }, input[0]);
-    if cfg!(debug_assertions) {
-        assert!(result.is_err());
-        assert_eq!(total, core::ffi::c_ulong::MAX);
-        assert_eq!(available, 1);
-        assert_eq!(pending.pending(), &input);
-    } else {
-        assert!(result.is_ok());
-        assert_eq!(total, 0);
-        assert_eq!(available, 0);
-        assert_eq!(pending.pending(), &input[1..]);
-    }
+    assert_eq!(total, 0);
+    assert_eq!(available, 0);
+    assert_eq!(pending.pending(), &input[1..]);
 }
 
 #[test]
@@ -167,24 +159,16 @@ fn bit_writer_output_flush_preserves_cache_and_zero_output() {
     let mut next = start;
     let mut total = core::ffi::c_ulong::MAX;
     let mut available = 1;
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
+    unsafe {
         writer.flush_to_raw_output(&mut next, &mut total, &mut available);
-    }));
+    }
     assert_eq!(next, start.wrapping_add(1));
     assert_eq!(unsafe { output[0].assume_init() }, 0x34);
     assert_eq!(writer.bit_buffer, 0);
     assert_eq!(writer.bits_valid, 0);
-    if cfg!(debug_assertions) {
-        assert!(result.is_err());
-        assert_eq!(total, core::ffi::c_ulong::MAX);
-        assert_eq!(available, 1);
-        assert_eq!(writer.pending.pending(), &[0x34, 0x12]);
-    } else {
-        assert!(result.is_ok());
-        assert_eq!(total, 0);
-        assert_eq!(available, 0);
-        assert_eq!(writer.pending.pending(), &[0x12]);
-    }
+    assert_eq!(total, 0);
+    assert_eq!(available, 0);
+    assert_eq!(writer.pending.pending(), &[0x12]);
 }
 
 #[test]

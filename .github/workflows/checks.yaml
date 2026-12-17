@@ -31,6 +31,9 @@ jobs:
       # powerpc64le-unknown-linux-gnu
       CARGO_TARGET_POWERPC64LE_UNKNOWN_LINUX_GNU_LINKER: powerpc64le-linux-gnu-gcc
       CARGO_TARGET_POWERPC64LE_UNKNOWN_LINUX_GNU_RUNNER: qemu-ppc64le -L /usr/powerpc64le-linux-gnu
+      # powerpc64-unknown-linux-gnu
+      CARGO_TARGET_POWERPC64_UNKNOWN_LINUX_GNU_LINKER: powerpc64-linux-gnu-gcc
+      CARGO_TARGET_POWERPC64_UNKNOWN_LINUX_GNU_RUNNER: qemu-ppc64 -L /usr/powerpc64-linux-gnu
       # loongarch64-unknown-linux-gnu
       CARGO_TARGET_LOONGARCH64_UNKNOWN_LINUX_GNU_LINKER: loongarch64-linux-gnu-gcc
       CARGO_TARGET_LOONGARCH64_UNKNOWN_LINUX_GNU_RUNNER: qemu-loongarch64 -L /usr/loongarch64-linux-gnu
@@ -82,10 +85,19 @@ jobs:
             codecov: false
             packages: gcc-s390x-linux-gnu g++-s390x-linux-gnu qemu-user qemu-user-binfmt
 
-          - target: "powerpc64le-unknown-linux-gnu"
+          - rust: nightly
+            target: "powerpc64le-unknown-linux-gnu"
             os: ubuntu-26.04
             codecov: false
+            flags: "--features=altivec"
             packages: gcc-powerpc64le-linux-gnu g++-powerpc64le-linux-gnu qemu-user qemu-user-binfmt
+
+          - rust: nightly
+            target: "powerpc64-unknown-linux-gnu"
+            os: ubuntu-26.04
+            codecov: false
+            flags: "--features=altivec"
+            packages: gcc-powerpc64-linux-gnu g++-powerpc64-linux-gnu qemu-user qemu-user-binfmt
 
           - rust: nightly
             target: "loongarch64-unknown-linux-gnu"
@@ -142,11 +154,15 @@ jobs:
         with:
           packages: "${{ matrix.packages }}"
           version: 2
-      - name: Download wasmtime & wasi-sdk
-        if: ${{ contains(matrix.target, 'wasm') }}
+      - name: Install wasmtime
+        if: startsWith(matrix.target, 'wasm')
+        uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+        with:
+          tool: wasmtime
+      - name: Download wasi-sdk
+        if: startsWith(matrix.target, 'wasm')
         run: |
-          curl https://wasmtime.dev/install.sh -sSf | bash
-          echo "$HOME/.wasmtime/bin" >> $GITHUB_PATH
+          set -o pipefail
           curl -L https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-24/wasi-sdk-24.0-x86_64-linux.tar.gz | tar xz --directory /tmp
 
       # build
@@ -418,37 +434,37 @@ jobs:
       - name: "cdylib: default settings"
         working-directory: libz-rs-sys-cdylib
         env:
-          LD_LIBRARY_PATH: "target/${{matrix.target}}/release/deps"
+          LD_LIBRARY_PATH: "target/${{matrix.target}}/release"
         run: |
           cargo build --release --target ${{matrix.target}}
-          cc -o zpipe zpipe.c target/${{matrix.target}}/release/deps/libz_rs.so
+          cc -o zpipe zpipe.c target/${{matrix.target}}/release/libz_rs.so
           ./zpipe < Cargo.toml | ./zpipe -d > out.txt
           cmp -s Cargo.toml out.txt
       - name: "cdylib: rust-allocator"
         env:
-          LD_LIBRARY_PATH: "target/${{matrix.target}}/release/deps"
+          LD_LIBRARY_PATH: "target/${{matrix.target}}/release"
         working-directory: libz-rs-sys-cdylib
         run: |
           cargo build --release --target ${{matrix.target}} --no-default-features --features="rust-allocator"
-          cc -o zpipe zpipe.c target/${{matrix.target}}/release/deps/libz_rs.so
+          cc -o zpipe zpipe.c target/${{matrix.target}}/release/libz_rs.so
           ./zpipe < Cargo.toml | ./zpipe -d > out.txt
           cmp -s Cargo.toml out.txt
       - name: "cdylib: no_std"
         env:
-          LD_LIBRARY_PATH: "target/${{matrix.target}}/release/deps"
+          LD_LIBRARY_PATH: "target/${{matrix.target}}/release"
         working-directory: libz-rs-sys-cdylib
         run: |
           cargo build --release --target ${{matrix.target}} --no-default-features
-          cc -DNO_STD -o zpipe zpipe.c target/${{matrix.target}}/release/deps/libz_rs.so
+          cc -DNO_STD -o zpipe zpipe.c target/${{matrix.target}}/release/libz_rs.so
           ./zpipe < Cargo.toml | ./zpipe -d > out.txt
           cmp -s Cargo.toml out.txt
       - name: "cdylib: no_std (`rust-allocator` feature)"
         env:
-          LD_LIBRARY_PATH: "target/${{matrix.target}}/release/deps"
+          LD_LIBRARY_PATH: "target/${{matrix.target}}/release"
         working-directory: libz-rs-sys-cdylib
         run: |
           cargo build --release --target ${{matrix.target}} --no-default-features --features="rust-allocator"
-          cc -DNO_STD -o zpipe zpipe.c target/${{matrix.target}}/release/deps/libz_rs.so
+          cc -DNO_STD -o zpipe zpipe.c target/${{matrix.target}}/release/libz_rs.so
           ./zpipe < Cargo.toml | ./zpipe -d > out.txt
           cmp -s Cargo.toml out.txt
       - name: "cdylib: custom-prefix"
@@ -457,16 +473,16 @@ jobs:
           LIBZ_RS_SYS_PREFIX: "MY_CUSTOM_PREFIX_"
         run: |
           cargo build --release --target ${{matrix.target}} --features=custom-prefix
-          objdump -tT target/${{matrix.target}}/release/deps/libz_rs.so | grep -q "MY_CUSTOM_PREFIX_uncompress" || (echo "symbol not found!" && exit 1)
+          objdump -tT target/${{matrix.target}}/release/libz_rs.so | grep -q "MY_CUSTOM_PREFIX_uncompress" || (echo "symbol not found!" && exit 1)
       - name: "cdylib: semver-prefix"
         working-directory: libz-rs-sys-cdylib
         run: |
           cargo build --release --target ${{matrix.target}} --features=semver-prefix
-          objdump -tT target/${{matrix.target}}/release/deps/libz_rs.so | grep -q -E "LIBZ_RS_SYS_v0.[0-9]+.x_uncompress" || (echo "symbol not found!" && exit 1)
+          objdump -tT target/${{matrix.target}}/release/libz_rs.so | grep -q -E "LIBZ_RS_SYS_v0.[0-9]+.x_uncompress" || (echo "symbol not found!" && exit 1)
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends valgrind
       - name: "cdylib: example.c"
         env:
-          LD_LIBRARY_PATH: "target/${{matrix.target}}/release/deps"
+          LD_LIBRARY_PATH: "target/${{matrix.target}}/release"
         working-directory: libz-rs-sys-cdylib
         run: |
           rustup toolchain install nightly
@@ -476,12 +492,12 @@ jobs:
           valgrind --track-origins=yes --error-exitcode=1 ./example
       - name: "cdylib: example.c with our .h files"
         env:
-          LD_LIBRARY_PATH: "target/${{matrix.target}}/release/deps"
+          LD_LIBRARY_PATH: "target/${{matrix.target}}/release"
         working-directory: libz-rs-sys-cdylib
         run: |
           ls target/${{matrix.target}}/release
           echo "----"
-          ls target/${{matrix.target}}/release/deps
+          ls target/${{matrix.target}}/release
           cc -o example example.c target/${{matrix.target}}/release/libz_rs.so -I../libz-rs-sys/include/
           ./example
           valgrind --track-origins=yes --error-exitcode=1 ./example
@@ -710,14 +726,17 @@ jobs:
 
   miri-simd:
     name: "Miri SIMD"
-    runs-on: ubuntu-24.04-arm # so we don't need to install gcc 
     strategy:
       matrix:
         include:
           - target: aarch64-unknown-linux-gnu
+            os: ubuntu-26.04-arm
           # Errors out on miri atm, see https://github.com/rust-lang/miri/pull/5075.
           # - target: aarch64_be-unknown-linux-gnu
           - target: loongarch64-unknown-linux-gnu
+            os: ubuntu-26.04
+            packages: gcc-loongarch64-linux-gnu g++-loongarch64-linux-gnu
+    runs-on: ${{ matrix.os }}
     env:
       QUICKCHECK_TESTS: 10
     steps:
@@ -725,6 +744,13 @@ jobs:
         uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
         with:
           persist-credentials: false
+
+      - name: Cache apt packages
+        if: matrix.packages != ''
+        uses: awalsh128/cache-apt-pkgs-action@2c09a5e66da6c8016428a2172bd76e5e4f14bb17
+        with:
+          packages: "${{ matrix.packages }}"
+          version: 2
 
       - name: Install Miri
         run: |
@@ -742,9 +768,7 @@ jobs:
           RUSTFLAGS: "-Ctarget-feature=+crc"
       - name: Test loongarch64
         if: ${{ contains(matrix.target, 'loongarch64') }}
-        # FIXME: the -p zlib-rs is needed because github's ubuntu
-        # does not have loongarch64 gcc for building our C dependencies.
-        run: "cargo +nightly miri test  --target ${{ matrix.target }} -p zlib-rs -- crc32 adler32 compare256"
+        run: "cargo +nightly miri test  --target ${{ matrix.target }} -- crc32 adler32 compare256"
 
   run-flate2-test-suite:
     name: run flate2 test suite

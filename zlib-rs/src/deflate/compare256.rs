@@ -24,6 +24,31 @@ pub(crate) fn compare256_slice(src0: &[u8], src1: &[u8]) -> usize {
     }
 }
 
+/// On aarch64, we compare 64 bytes to start, whereas on other targets, it's
+/// 16 (WASM, LoongArch, x86_64 with AVX512) or 32 (x86_64 with AVX2), which
+/// makes the optimization here redundant or not worth it.
+#[cfg(not(target_arch = "aarch64"))]
+pub(crate) use compare256_slice as compare256_quick_slice;
+
+/// `compare256_slice` optimized for `deflate_quick`, which finds many short matches.
+#[cfg(target_arch = "aarch64")]
+#[inline]
+pub fn compare256_quick_slice(src0: &[u8], src1: &[u8]) -> usize {
+    let src0 = first_chunk::<_, 256>(src0).unwrap();
+    let src1 = first_chunk::<_, 256>(src1).unwrap();
+
+    // `neon::compare256` only returns after comparing 64 bytes, so check the first 16 here.
+    let a = u128::from_ne_bytes(*first_chunk(src0).unwrap());
+    let b = u128::from_ne_bytes(*first_chunk(src1).unwrap());
+
+    let diff = a ^ b;
+    if diff != 0 {
+        return (diff.trailing_zeros() / 8) as usize;
+    }
+
+    compare256(src0, src1)
+}
+
 #[cfg(not(target_arch = "x86"))]
 fn compare256(src0: &[u8; 256], src1: &[u8; 256]) -> usize {
     #[cfg(feature = "avx512")]
@@ -45,6 +70,11 @@ fn compare256(src0: &[u8; 256], src1: &[u8; 256]) -> usize {
     #[cfg(all(target_arch = "loongarch64", feature = "lsx"))]
     if crate::cpu_features::is_enabled_lsx() {
         return unsafe { lsx::compare256(src0, src1) };
+    }
+
+    #[cfg(all(target_arch = "powerpc64", feature = "altivec"))]
+    if crate::cpu_features::is_enabled_power9_vector() {
+        return unsafe { power9::compare256(src0, src1) };
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -191,6 +221,7 @@ mod rust {
 
             let match_len = compare256(&str1, &str2);
             assert_eq!(match_len, i);
+            assert_eq!(super::compare256_quick_slice(&str1, &str2), i);
             assert_eq!(compare256(&str2, &str1), i);
 
             str2[i] = b'a';
@@ -1090,6 +1121,62 @@ mod lsx {
     #[test]
     fn test_compare256() {
         if crate::cpu_features::is_enabled_lsx() {
+            let str1 = [b'a'; super::MAX_COMPARE_SIZE];
+            let mut str2 = [b'a'; super::MAX_COMPARE_SIZE];
+
+            for i in 0..str1.len() {
+                str2[i] = 0;
+
+                let match_len = unsafe { compare256(&str1, &str2) };
+                assert_eq!(match_len, i);
+
+                str2[i] = b'a';
+            }
+        }
+    }
+}
+
+#[cfg(all(target_arch = "powerpc64", feature = "altivec"))]
+mod power9 {
+    use core::arch::powerpc64::{vec_cmpne, vec_cntlz_lsbb, vec_xl, vector_unsigned_char};
+    use core::mem::transmute;
+
+    #[target_feature(enable = "power9-vector")]
+    pub fn compare256(src0: &[u8; 256], src1: &[u8; 256]) -> usize {
+        let src0 = src0.chunks_exact(16);
+        let src1 = src1.chunks_exact(16);
+
+        let mut len = 0;
+
+        unsafe {
+            for (chunk0, chunk1) in src0.zip(src1) {
+                // AltiVec requires aligned loads and will silently round down
+                // the address, so use the unaligned VSX loads.
+                let a = vec_xl(0, chunk0.as_ptr());
+                let b = vec_xl(0, chunk1.as_ptr());
+
+                // Every byte in vc will either be all ones or all zeroes
+                // Ones if the elements are not equal, zero if they are equal
+                let vc = vec_cmpne(a, b);
+
+                // ...therefore the number of consecutive bytes where the LSB
+                // is zero is the length of the match
+                let match_len = vec_cntlz_lsbb(transmute::<_, vector_unsigned_char>(vc)) as usize;
+
+                if match_len != 16 {
+                    return len + match_len;
+                }
+
+                len += 16;
+            }
+        }
+
+        256
+    }
+
+    #[test]
+    fn test_compare256() {
+        if crate::cpu_features::is_enabled_power9_vector() {
             let str1 = [b'a'; super::MAX_COMPARE_SIZE];
             let mut str2 = [b'a'; super::MAX_COMPARE_SIZE];
 

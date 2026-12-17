@@ -92,6 +92,27 @@ pub use stream::InflateStream;
 unsafe impl Sync for InflateStream<'_> {}
 unsafe impl Send for InflateStream<'_> {}
 
+// SAFETY: This struct must have the same layout as [`z_stream`], so that casts and transmutations
+// between the two can work without UB.
+#[repr(C)]
+pub struct InflateStreamPartiallyInit<'a> {
+    pub(crate) next_in: MaybeUninit<*mut crate::c_api::Bytef>,
+    pub(crate) avail_in: MaybeUninit<crate::c_api::uInt>,
+    pub(crate) total_in: crate::c_api::z_size,
+    pub(crate) next_out: MaybeUninit<*mut crate::c_api::Bytef>,
+    pub(crate) avail_out: MaybeUninit<crate::c_api::uInt>,
+    pub(crate) total_out: crate::c_api::z_size,
+    pub(crate) msg: *mut core::ffi::c_char,
+    pub(crate) state: &'a mut State<'a>,
+    pub(crate) alloc: Allocator<'a>,
+    pub(crate) data_type: core::ffi::c_int,
+    pub(crate) adler: crate::c_api::z_checksum,
+    pub(crate) reserved: MaybeUninit<crate::c_api::uLong>,
+}
+
+unsafe impl Sync for InflateStreamPartiallyInit<'_> {}
+unsafe impl Send for InflateStreamPartiallyInit<'_> {}
+
 #[cfg(feature = "__internal-test")]
 #[doc(hidden)]
 pub const INFLATE_STATE_SIZE: usize = core::mem::size_of::<crate::inflate::State>();
@@ -142,7 +163,7 @@ impl<'a> InflateStream<'a> {
         }
 
         // Safety: InflateStream has an equivalent layout as z_stream
-        unsafe { strm.cast::<InflateStream>().as_ref() }
+        unsafe { strm.cast::<Self>().as_ref() }
     }
 
     /// # Safety
@@ -169,12 +190,15 @@ impl<'a> InflateStream<'a> {
         }
 
         // Safety: InflateStream has an equivalent layout as z_stream
-        unsafe { strm.cast::<InflateStream>().as_mut() }
+        unsafe { strm.cast::<Self>().as_mut() }
     }
 
-    fn as_z_stream_mut(&mut self) -> &mut z_stream {
-        // safety: a valid &mut InflateStream is also a valid &mut z_stream
-        unsafe { &mut *(self as *mut _ as *mut z_stream) }
+    /// # Safety
+    ///
+    /// Writing uninit into any of the fields of the stream is forbidden.
+    pub(crate) unsafe fn as_partially_init(&mut self) -> &mut InflateStreamPartiallyInit<'_> {
+        // SAFETY: a valid &mut InflateStream is also a valid &mut InflateStreamPartiallyInit
+        unsafe { &mut *(self as *mut Self as *mut InflateStreamPartiallyInit) }
     }
 
     pub fn new(config: InflateConfig) -> Self {
@@ -185,6 +209,93 @@ impl<'a> InflateStream<'a> {
 
         unsafe { core::mem::transmute(inner) }
     }
+}
+
+impl<'a> InflateStreamPartiallyInit<'a> {
+    // z_stream and InflateStreamPartiallyInit must have the same layout. Do our best to check if this is true.
+    // (imperfect check, but should catch most mistakes.)
+    const _S: () = assert!(core::mem::size_of::<z_stream>() == core::mem::size_of::<Self>());
+    const _A: () = assert!(core::mem::align_of::<z_stream>() == core::mem::align_of::<Self>());
+
+    /// # Safety
+    ///
+    /// Behavior is undefined if any of the following conditions are violated:
+    ///
+    /// - if not `NULL`, `strm` must have been initialized using [`init`] or similar
+    #[inline(always)]
+    pub unsafe fn from_stream_mut(strm: *mut z_stream) -> Option<&'a mut Self> {
+        if strm.is_null() {
+            return None;
+        }
+
+        unsafe {
+            // SAFETY: zalloc, zfree and state are required to be initialized
+            (*core::ptr::addr_of!((*strm).zalloc))?;
+            (*core::ptr::addr_of!((*strm).zfree))?;
+            if (*core::ptr::addr_of!((*strm).state)).is_null() {
+                return None;
+            }
+
+            // SAFETY: the layout of InflateStreamPartiallyInit is equivalent to z_stream
+            strm.cast::<Self>().as_mut()
+        }
+    }
+
+    /// # Safety
+    ///
+    /// Behavior is undefined if any of the following conditions are violated:
+    ///
+    /// - if not `NULL`, `strm` has been initialized using [`init`] or similar
+    #[inline(always)]
+    pub unsafe fn from_stream_ref(strm: *const z_stream) -> Option<&'a Self> {
+        if strm.is_null() {
+            return None;
+        }
+
+        unsafe {
+            // SAFETY: zalloc, zfree and state are required to be initialized
+            (*core::ptr::addr_of!((*strm).zalloc))?;
+            (*core::ptr::addr_of!((*strm).zfree))?;
+            if (*core::ptr::addr_of!((*strm).state)).is_null() {
+                return None;
+            }
+
+            // SAFETY: the layout of InflateStreamPartiallyInit is equivalent to z_stream
+            strm.cast::<Self>().as_ref()
+        }
+    }
+
+    /// # Safety
+    ///
+    /// Writing uninit into the [`z_stream`] is forbidden.
+    #[inline(always)]
+    pub unsafe fn as_maybe_uninit(&mut self) -> &mut MaybeUninit<z_stream> {
+        // SAFETY: InflateStreamPartiallyInit has the same layout as z_stream
+        unsafe { &mut *(self as *mut Self as *mut z_stream as *mut MaybeUninit<z_stream>) }
+    }
+}
+
+/// # Safety
+///
+/// `allocation_start` must point to a valid allocation on `alloc` of
+/// `total_allocation_size` bytes, which are pointed to by the `state` of the
+/// `stream`.
+unsafe fn clear_stream_state(
+    allocation_start: *mut u8,
+    total_allocation_size: usize,
+    alloc: Allocator,
+    stream: &mut MaybeUninit<z_stream>,
+) {
+    // Overwrite the state with a null pointer
+    unsafe {
+        core::ptr::write(
+            core::ptr::addr_of_mut!((*(stream.as_mut_ptr())).state),
+            core::ptr::null_mut(),
+        )
+    };
+
+    // Deallocate the old state
+    unsafe { alloc.deallocate(allocation_start, total_allocation_size) };
 }
 
 const MAX_BITS: u8 = 15; // maximum number of bits in a code
@@ -303,7 +414,8 @@ pub fn uncompress2<'a>(
 
     let avail_out = stream.avail_out;
 
-    end(stream);
+    // SAFETY: We're not writing uninit into the stream or any of its fields
+    end(unsafe { stream.as_partially_init().as_maybe_uninit() });
 
     let ret = match err {
         ReturnCode::StreamEnd => ReturnCode::Ok,
@@ -658,6 +770,7 @@ impl State<'_> {
                             header.done = -1;
                         }
 
+                        let infer_window_size = self.wbits == 0;
                         let dictionary = match self.start_zlib_header() {
                             Ok(header) => header,
                             Err(message) => {
@@ -665,6 +778,9 @@ impl State<'_> {
                                 break 'label self.bad(message);
                             }
                         };
+                        if infer_window_size {
+                            self.window.set_size(1 << self.wbits);
+                        }
 
                         if dictionary {
                             break 'blk Mode::DictId;
@@ -1165,7 +1281,7 @@ impl State<'_> {
                         break 'label ReturnCode::StreamEnd;
                     }
                     Mode::Bad => {
-                        break 'label self.bad("repeated call with bad state\0");
+                        break 'label self.retry_bad();
                     }
                     Mode::Mem => {
                         break 'label ReturnCode::MemError;
@@ -1440,6 +1556,7 @@ unsafe fn inflate_fast_help_impl<const FEATURES: usize>(state: &mut State, _star
                 continue 'dolen;
             } else if op & 32 != 0 {
                 // end of block
+                state.back = usize::MAX;
                 state.mode = Mode::Type;
                 break 'outer;
             } else {
@@ -1563,7 +1680,8 @@ pub fn init(stream: &mut z_stream, config: InflateConfig) -> ReturnCode {
         let ret = reset_with_config(stream, config);
 
         if ret != ReturnCode::Ok {
-            end(stream);
+            // SAFETY: We're not writing uninit into stream or any of its fields
+            end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
 
         ret
@@ -1581,6 +1699,11 @@ pub fn reset_with_config(stream: &mut InflateStream, config: InflateConfig) -> R
         return ReturnCode::StreamError;
     }
 
+    let bits = stream.state.wbits;
+    stream
+        .state
+        .window
+        .set_size(1 << if bits == 0 { MAX_WBITS as u8 } else { bits });
     reset_keep(stream)
 }
 
@@ -1708,7 +1831,7 @@ pub fn sync(stream: &mut InflateStream) -> ReturnCode {
     }
 
     // search available input
-    let slice = if stream.avail_in == 0 {
+    let slice = if stream.next_in.is_null() || stream.avail_in == 0 {
         &[]
     } else {
         // SAFETY: user guarantees that pointer and length are valid.
@@ -1845,19 +1968,47 @@ pub fn set_dictionary(stream: &mut InflateStream, dictionary: &[u8]) -> ReturnCo
     stream.state.set_dictionary(dictionary)
 }
 
-pub fn end<'a>(stream: &'a mut InflateStream<'_>) -> &'a mut z_stream {
-    let alloc = stream.alloc;
-    let allocation_start = stream.state.allocation_start;
-    let total_allocation_size = stream.state.total_allocation_size;
+pub fn end(stream: &mut MaybeUninit<z_stream>) -> ReturnCode {
+    // SAFETY: The allocator part of the z_stream must be initialized
+    if (unsafe { *core::ptr::addr_of!((*stream.as_mut_ptr()).zalloc) }).is_none() {
+        return ReturnCode::StreamError;
+    }
+    if (unsafe { *core::ptr::addr_of!((*stream.as_mut_ptr()).zfree) }).is_none() {
+        return ReturnCode::StreamError;
+    }
+    // SAFETY: The state part of the z_stream must be initialized
+    if (unsafe { *core::ptr::addr_of!((*stream.as_mut_ptr()).state) }).is_null() {
+        return ReturnCode::StreamError;
+    }
 
-    let _ = stream.state.window.take().into_raw_parts();
+    // SAFETY: InflateStream and z_stream have the same layout
+    let alloc =
+        unsafe { *core::ptr::addr_of!((*(stream.as_mut_ptr() as *mut InflateStream)).alloc) };
 
-    let stream = stream.as_z_stream_mut();
-    let _ = core::mem::replace(&mut stream.state, core::ptr::null_mut());
+    let (allocation_start, total_allocation_size) = {
+        // SAFETY: The state field of the z_stream must be initialized and hence points to a valid state.
+        // We have checked that it is not null.
+        // InflateStream and z_stream have the same layout
+        let State {
+            allocation_start,
+            total_allocation_size,
+            window,
+            ..
+        } = unsafe {
+            &mut *core::ptr::addr_of_mut!((*(stream.as_mut_ptr() as *mut InflateStream)).state)
+        };
 
-    unsafe { alloc.deallocate(allocation_start, total_allocation_size) };
+        let mut empty_window = Window::empty();
+        core::mem::swap(&mut empty_window, window);
 
-    stream
+        (*allocation_start, *total_allocation_size)
+    };
+
+    // SAFETY: We are passing a valid allocation on `alloc`, which is pointed
+    // to by the `state` of the `stream`.
+    unsafe { clear_stream_state(allocation_start, total_allocation_size, alloc, stream) };
+
+    ReturnCode::Ok
 }
 
 /// # Safety
@@ -1980,7 +2131,7 @@ mod tests {
                         assert_eq!(decoded, expected);
                         assert_eq!(stream.state.checksum, if check { checksum } else { 1 });
                         assert_eq!(stream.total_in as usize, input.len());
-                        end(&mut stream);
+                        end(unsafe { stream.as_partially_init().as_maybe_uninit() });
                     }
                 }
             }
@@ -2041,7 +2192,7 @@ mod tests {
                         assert_eq!(stream.next_out, output[length..].as_mut_ptr());
                         assert_eq!(&output[..length], payload);
                         assert!(output[length..].iter().all(|byte| *byte == 0xa5));
-                        end(&mut stream);
+                        end(unsafe { stream.as_partially_init().as_maybe_uninit() });
                     }
                 }
             }
@@ -2138,7 +2289,7 @@ mod tests {
                             .iter()
                             .all(|byte| *byte == 0xa5));
                         assert_eq!(&input[11 + length..], &[0x55, 0xaa, 0x33]);
-                        end(&mut stream);
+                        end(unsafe { stream.as_partially_init().as_maybe_uninit() });
                     }
                 }
             }
@@ -2255,7 +2406,7 @@ mod tests {
                         }
                         assert_eq!(offset, length);
                         assert_eq!(&input[11 + length..], &[0x55, 0xaa, 0x33]);
-                        end(&mut stream);
+                        end(unsafe { stream.as_partially_init().as_maybe_uninit() });
                     }
                 }
             }
@@ -2383,7 +2534,7 @@ mod tests {
                     assert_eq!(offset, length);
                     assert_eq!(empty_output, [0xa5]);
                     assert_eq!(&input[11 + length..], &[0x55, 0xaa, 0x33]);
-                    end(&mut stream);
+                    end(unsafe { stream.as_partially_init().as_maybe_uninit() });
                 }
             }
         }
@@ -2511,7 +2662,7 @@ mod tests {
                             assert_eq!(offset, length);
                             assert_eq!(empty_output, [0xa5]);
                             assert_eq!(&input[11 + length..], &[0x55, 0xaa, 0x33]);
-                            end(&mut stream);
+                            end(unsafe { stream.as_partially_init().as_maybe_uninit() });
                         }
                     }
                 }
@@ -2660,7 +2811,10 @@ mod tests {
                                 assert_eq!((stream.avail_in, stream.avail_out), (3, 17));
                                 assert_eq!(&output[..length], payload);
                                 assert!(output[length..].iter().all(|&byte| byte == 0xa5));
-                                assert!(end(&mut stream).state.is_null());
+                                let raw_end =
+                                    unsafe { stream.as_partially_init().as_maybe_uninit() };
+                                assert_eq!(end(raw_end), ReturnCode::Ok);
+                                assert!(unsafe { (*raw_end.as_ptr()).state }.is_null());
                                 assert_eq!(input, original_input);
                                 assert_eq!(&output[..length], payload);
                                 assert!(output[length..].iter().all(|&byte| byte == 0xa5));
@@ -2752,7 +2906,9 @@ mod tests {
                             assert_eq!(stream.avail_in, 3);
                             assert_eq!(stream.avail_out as usize, last.len() - remaining);
                             assert_eq!(stream.next_out, last[remaining..].as_mut_ptr());
-                            assert!(end(&mut stream).state.is_null());
+                            let raw_end = unsafe { stream.as_partially_init().as_maybe_uninit() };
+                            assert_eq!(end(raw_end), ReturnCode::Ok);
+                            assert!(unsafe { (*raw_end.as_ptr()).state }.is_null());
                             assert_eq!(input, original_input);
                             assert_eq!(first, first_after_call);
                             assert_eq!(&last[..remaining], &payload[copied..]);
@@ -2847,7 +3003,9 @@ mod tests {
                     assert_eq!(stream.total_in as usize, 11 + length);
                     assert_eq!(stream.total_out as usize, length);
                     assert_eq!(stream.adler, checksum as z_checksum);
-                    assert!(end(&mut stream).state.is_null());
+                    let raw_end = unsafe { stream.as_partially_init().as_maybe_uninit() };
+                    assert_eq!(end(raw_end), ReturnCode::Ok);
+                    assert!(unsafe { (*raw_end.as_ptr()).state }.is_null());
                     assert_eq!(input, original_input);
                     let mut recovered = Vec::new();
                     for (buffer, count) in buffers.iter().zip(filled) {
@@ -2996,7 +3154,9 @@ mod tests {
                             ),
                             allocation
                         );
-                        assert!(end(stream).state.is_null());
+                        let raw_end = unsafe { stream.as_partially_init().as_maybe_uninit() };
+                        assert_eq!(end(raw_end), ReturnCode::Ok);
+                        assert!(unsafe { (*raw_end.as_ptr()).state }.is_null());
                         assert_eq!(&output[..length], payload);
                         assert!(output[length..].iter().all(|&byte| byte == 0xa5));
                     }
@@ -3070,7 +3230,9 @@ mod tests {
                     ),
                     allocation
                 );
-                assert!(end(stream).state.is_null());
+                let raw_end = unsafe { stream.as_partially_init().as_maybe_uninit() };
+                assert_eq!(end(raw_end), ReturnCode::Ok);
+                assert!(unsafe { (*raw_end.as_ptr()).state }.is_null());
                 assert_eq!(input, original_input);
                 assert_eq!(output, [0xa5; 9]);
             }
@@ -3100,6 +3262,9 @@ mod tests {
                 ReturnCode::DataError
             );
             let data_type = stream.data_type;
+            let original_message = unsafe { core::ffi::CStr::from_ptr(stream.msg) }
+                .to_bytes()
+                .to_vec();
             let allocation = (
                 stream.state.allocation_start,
                 stream.state.total_allocation_size,
@@ -3125,7 +3290,7 @@ mod tests {
                         assert!(!stream.msg.is_null());
                         assert_eq!(
                             unsafe { core::ffi::CStr::from_ptr(stream.msg) }.to_bytes(),
-                            b"repeated call with bad state"
+                            original_message.as_slice()
                         );
                         assert_eq!(
                             (
@@ -3137,7 +3302,9 @@ mod tests {
                     }
                 }
             }
-            assert!(end(stream).state.is_null());
+            let raw_end = unsafe { stream.as_partially_init().as_maybe_uninit() };
+            assert_eq!(end(raw_end), ReturnCode::Ok);
+            assert!(unsafe { (*raw_end.as_ptr()).state }.is_null());
             assert_eq!(input, header);
             assert_eq!(first_output, [0xa5; 1]);
             assert_eq!(retry_input, [9, 8, 7, 6]);
@@ -3193,7 +3360,7 @@ mod tests {
                     matches!(stream.state.mode, Mode::Done)
                 });
                 assert_eq!(stream.msg.is_null(), !corrupt);
-                end(&mut stream);
+                end(unsafe { stream.as_partially_init().as_maybe_uninit() });
 
                 output.fill(0xa5);
                 let mut next_in = input.as_mut_ptr();
@@ -3332,7 +3499,7 @@ mod tests {
             let stream = unsafe { InflateStream::from_stream_mut(&mut raw) }.unwrap();
             assert_eq!(stream.state.wbits, bits as u8);
             assert_eq!(stream.state.window.buffer_size(), size);
-            back_end(stream);
+            unsafe { back_end(stream.as_partially_init().as_maybe_uninit()) };
             assert!(raw.state.is_null());
             assert!(bytes.iter().all(|byte| *byte == 0xa5));
         }
@@ -3377,7 +3544,7 @@ mod tests {
                 assert_eq!(stream.state.flags.0, flags);
             }
         }
-        end(&mut stream);
+        end(unsafe { stream.as_partially_init().as_maybe_uninit() });
     }
 
     #[test]
@@ -3410,7 +3577,7 @@ mod tests {
             assert_eq!(actual, expected);
             assert_eq!(unsafe { output[have].assume_init() }, 0xa5);
         }
-        end(&mut stream);
+        end(unsafe { stream.as_partially_init().as_maybe_uninit() });
     }
 
     #[test]
@@ -3511,7 +3678,7 @@ mod tests {
                 );
             }
         }
-        end(stream);
+        end(unsafe { stream.as_partially_init().as_maybe_uninit() });
     }
 
     #[test]
@@ -3634,7 +3801,7 @@ mod tests {
                     stream.state.error_message,
                     if keep { Some("old error") } else { None }
                 );
-                end(stream);
+                end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             }
         }
     }
@@ -3692,7 +3859,7 @@ mod tests {
             };
             let initialized = bytes.iter().all(|&byte| byte == 0);
             assert_eq!((window.have(), window.next()), (0, 0));
-            end(stream);
+            end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             assert!(backing.freed);
             assert_eq!(backing.bytes[0], 0xa5);
             assert_eq!(backing.bytes[backing.bytes.len() - 1], 0xa5);
@@ -3821,7 +3988,7 @@ mod tests {
                 assert!(output[..prefix].iter().all(|byte| *byte == b'A'));
                 assert_eq!(&output[prefix..prefix + 4], b"JAAA");
                 assert!(output[prefix + 4..].iter().all(|byte| *byte == 0xa5));
-                end(&mut stream);
+                end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             }
         }
     }
@@ -3882,7 +4049,7 @@ mod tests {
                 );
                 assert!(output[..output_len].iter().all(|byte| *byte == b'A'));
                 assert!(output[output_len..].iter().all(|byte| *byte == 0xa5));
-                end(&mut stream);
+                end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             }
         }
     }
@@ -3972,7 +4139,7 @@ mod tests {
             }
             assert_eq!(stream.total_in as usize, input_len);
             assert_eq!((stream.total_out, output), (0, [0xa5]));
-            end(&mut stream);
+            end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -4042,7 +4209,7 @@ mod tests {
                 assert_eq!((stream.avail_in, stream.total_in), (0, 12));
                 assert_eq!((stream.state.nlen, stream.state.ndist), (257, 2));
                 assert_eq!((stream.total_out, output), (0, [0xa5]));
-                end(&mut stream);
+                end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             }
             assert_eq!(seen, [true; 3]);
         }
@@ -4121,7 +4288,7 @@ mod tests {
                 assert!(matches!(stream.state.dist_table.codes, Codes::Dist));
                 assert_eq!((stream.avail_in, stream.total_in), (0, 12));
                 assert_eq!((stream.total_out, output), (0, [0xa5]));
-                end(&mut stream);
+                end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             }
         }
     }
@@ -4162,13 +4329,10 @@ mod tests {
                 ReturnCode::DataError
             );
             assert!(matches!(stream.state.mode, Mode::Bad));
-            assert_eq!(
-                stream.state.error_message,
-                Some("repeated call with bad state\0")
-            );
+            assert_eq!(stream.state.error_message, Some(message));
             assert_eq!(stream.total_in, consumed);
             assert_eq!((stream.total_out, output), (0, [0xa5]));
-            end(&mut stream);
+            end(unsafe { stream.as_partially_init().as_maybe_uninit() });
         }
     }
 
@@ -4193,7 +4357,7 @@ mod tests {
             let avail_in = stream.avail_in;
             let total_in = stream.total_in;
             let total_out = stream.total_out;
-            end(&mut stream);
+            end(unsafe { stream.as_partially_init().as_maybe_uninit() });
             assert_eq!(result, ReturnCode::StreamEnd, "primed bits: {buffered}");
             assert_eq!(
                 next_in,
@@ -4221,5 +4385,43 @@ mod tests {
 
         let (_decompressed, err) = decompress_slice(&mut output, &input, config);
         assert_eq!(err, ReturnCode::DataError);
+    }
+
+    #[test]
+    fn check_total_wraps() {
+        const ORIGINAL: &str = "The quick brown fox jumped over the lazy dog";
+
+        const COMPRESSED: [u8; 52] = [
+            0x78, 0x9c, 0x0b, 0xc9, 0x48, 0x55, 0x28, 0x2c, 0xcd, 0x4c, 0xce, 0x56, 0x48, 0x2a,
+            0xca, 0x2f, 0xcf, 0x53, 0x48, 0xcb, 0xaf, 0x50, 0xc8, 0x2a, 0xcd, 0x2d, 0x48, 0x4d,
+            0x51, 0xc8, 0x2f, 0x4b, 0x2d, 0x52, 0x28, 0xc9, 0x48, 0x55, 0xc8, 0x49, 0xac, 0xaa,
+            0x54, 0x48, 0xc9, 0x4f, 0x07, 0x00, 0x6b, 0x93, 0x10, 0x30,
+        ];
+
+        let mut stream = z_stream::default();
+        let err = init(&mut stream, InflateConfig { window_bits: 15 });
+        assert_eq!(err, ReturnCode::Ok);
+
+        let stream = unsafe { InflateStream::from_stream_mut(&mut stream) }.unwrap();
+        let start = usize::MAX - 10;
+        stream.state.total = start;
+
+        let mut output = [0u8; 64];
+        stream.next_in = COMPRESSED.as_ptr() as *mut u8;
+        stream.avail_in = COMPRESSED.len() as _;
+        stream.next_out = output.as_mut_ptr();
+        stream.avail_out = output.len() as _;
+
+        let err = unsafe { inflate(stream, InflateFlush::NoFlush) };
+        assert_eq!(err, ReturnCode::StreamEnd);
+
+        assert_eq!(stream.avail_out as usize, output.len() - ORIGINAL.len());
+        assert_eq!(&output[..ORIGINAL.len()], ORIGINAL.as_bytes());
+        assert_eq!(
+            stream.total_out,
+            start.wrapping_add(ORIGINAL.len()) as crate::c_api::z_size
+        );
+
+        end(unsafe { stream.as_partially_init().as_maybe_uninit() });
     }
 }

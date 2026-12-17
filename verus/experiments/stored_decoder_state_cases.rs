@@ -1556,7 +1556,10 @@ fn retry_bad_zlib_stream<'storage>(
         result.0 == old(stream).state.writer, result.0.valid(),
         final(stream).state.writer == output,
         final(stream).state.mode == Mode::Bad,
-        final(stream).state.error_message == Some("repeated call with bad state\0"),
+        final(stream).state.error_message == match old(stream).state.error_message {
+            Some(message) => Some(message),
+            None => Some("repeated call with bad state\0"),
+        },
         zlib_output_resources_same(*final(stream), *old(stream)),
         final(stream).state.window.have_spec() == old(stream).state.window.have_spec(),
         final(stream).state.window.history() == old(stream).state.window.history(),
@@ -1591,7 +1594,7 @@ fn retry_bad_zlib_stream<'storage>(
     assert(entry);
     unsafe { stream.state.prepare_call_input(ptr, len, flush, start, permission); }
     let previous = stream.state.install_call_output(output, len, capacity);
-    let code = stream.state.bad("repeated call with bad state\0");
+    let code = stream.state.retry_bad();
     let (consumed, written) = stream.settle_empty_output();
     proof {
         vstd::arithmetic::div_mod::lemma_small_mod(
@@ -1640,6 +1643,7 @@ spec fn zlib_stored_header_phase(
 }
 
 #[cfg(target_arch = "x86")]
+#[verifier::rlimit(40)]
 proof fn zlib_stored_header_control(state: &State<'_>, frame: StoredFrame, accepted: nat, len: nat)
     requires
         crate::stored_block_specs::body(frame.body, frame.payload),

@@ -154,9 +154,9 @@ The input and all output cells keep their original contents and initialization s
 | Pointers | The output pointer is unchanged. The input pointer advances by two bytes and keeps its provenance. |
 | `data_type` | `data_type = 16 - zlib_header_specs::consumed(word, true)`. The value is 12 or 16, according to the rejection point. |
 | No retry | With `retry = false`, the returned Rust error option is `Some(error)`. |
-| One retry | With `retry = true`, the returned Rust error option is `Some("repeated call with bad state\0")`. |
+| One retry | With `retry = true`, the returned Rust error option preserves the original header-rejection message. |
 
-The retry replaces the original error message.
+The retry preserves the original error message.
 It offers the same remaining input and output, with their original permissions.
 It uses `Finish` and makes no additional progress.
 Both choices recover the memory and call the release function under its contract.

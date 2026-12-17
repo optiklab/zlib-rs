@@ -59,7 +59,7 @@ fn allocated_rejected_zlib_header<
         result.0.code == ReturnCode::MemError ==> result.0.output@ == output@ && result.1.is_none(),
         result.0.metadata.is_some() ==> {
             let metadata = result.0.metadata.unwrap();
-            &&& result.1 == Some(if retry { "repeated call with bad state\0" } else { error@ })
+            &&& result.1 == Some(error@)
             &&& metadata.0 == ReturnCode::DataError
             &&& metadata.1 == 2 && metadata.2 == 0 && metadata.3 == 1
             &&& metadata.4 == capacity

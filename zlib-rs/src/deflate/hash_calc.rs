@@ -332,7 +332,7 @@ mod tests {
                 );
             }
         }
-        let _ = crate::deflate::end(&mut stream);
+        let _ = stream.end_for_test();
     }
 
     #[test]
